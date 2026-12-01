@@ -110,24 +110,26 @@ Versions as built on 2026-11-17:
 cargo test -p omacontrol-core          # Core tests, no TV needed
 cargo test -p omacontrol-core --release -- --ignored   # + Android TV pairing against a fake TV
 cargo run -p omacontrol                # the UI on your desktop
+cargo run -p omacontrol-host           # the LAN pairing service; approve phones in this terminal
 cargo apk run --lib -p omacontrol      # on your Android phone (NDK + cargo-apk)
 ios/generate.sh && open ios/OmaControl.xcodeproj   # on your iPhone (macOS, Xcode, xcodegen)
 ```
 
-Every push to `main` builds an APK (`omacontrol-apk`), an x86_64 Linux bundle (`omacontrol-linux-x86_64`) and an iOS app (`omacontrol-ios`) in GitHub Actions. **Every tagged release ships all three**: the Android APK, the Linux tarball and the unsigned iOS `.ipa`. Android release builds require the permanent signing key to be configured as GitHub Actions secrets.
+Every push to `main` builds an APK (`omacontrol-apk`), an x86_64 Linux bundle (`omacontrol-linux-x86_64`) and an iOS app (`omacontrol-ios`) in GitHub Actions. **Every tagged release ships all three**: the Android APK, the Linux tarball (including the host daemon) and the unsigned iOS `.ipa`. Android release builds require the permanent signing key to be configured as GitHub Actions secrets.
 
 ### Omarchy/Linux desktop
 
-The x86_64 Linux release bundle includes the app, a desktop launcher and its icon. On Omarchy, download `omacontrol-linux-x86_64.tar.gz` from the [latest release](https://github.com/abraham-ukachi/omacontrol/releases/latest), then install it:
+The x86_64 Linux release bundle includes the app, `omacontrol-host`, a desktop launcher and its icon. On Omarchy, download `omacontrol-linux-x86_64.tar.gz` from [Releases](https://github.com/abraham-ukachi/omacontrol/releases) (the list includes beta releases), then install it:
 
 ```sh
 tar -xzf omacontrol-linux-x86_64.tar.gz
 install -Dm755 omacontrol ~/.local/bin/omacontrol
+install -Dm755 omacontrol-host ~/.local/bin/omacontrol-host
 install -Dm644 io.github.abraham_ukachi.omacontrol.desktop ~/.local/share/applications/io.github.abraham_ukachi.omacontrol.desktop
 install -Dm644 omacontrol.png ~/.local/share/icons/hicolor/512x512/apps/omacontrol.png
 ```
 
-The desktop entry makes OmaControl available in the app launcher. You can also launch it from a terminal with `omacontrol`. The bundle targets x86_64 Omarchy/Arch Linux and uses the system Wayland, Fontconfig and xkbcommon libraries.
+The desktop entry makes OmaControl available in the app launcher. Start the host service in a terminal with `omacontrol-host`; keep it running while pairing, and approve the phone's displayed request in that terminal. On Android, open Settings → Omarchy host → Discover, then tap the host you want to pair with. The bundle targets x86_64 Omarchy/Arch Linux and uses the system Wayland, Fontconfig and xkbcommon libraries.
 
 ### iPhone and iPad (iOS 15+)
 

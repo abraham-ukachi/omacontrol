@@ -4,9 +4,8 @@
 #   scripts/install_release.sh            # the latest release
 #   scripts/install_release.sh v0.6.1-beta  # a specific tag
 #
-# The release tarball holds the binary, the 512x512 icon and the desktop entry; all three
-# go where a user install lives (~/.local), and the binary is checked against the tarball's
-# digest so what you launch is exactly what CI built.
+# The release tarball holds both app binaries, the 512x512 icon and desktop entry. The
+# installed app and host daemon are checked against the tarball's digests.
 set -euo pipefail
 
 repo="abraham-ukachi/omacontrol"
@@ -46,6 +45,7 @@ tar xzf "$work/$asset" -C "$work"
 
 mkdir -p "$bin_dir" "$icon_dir" "$app_dir"
 install -m 755 "$work/omacontrol" "$bin_dir/omacontrol"
+install -m 755 "$work/omacontrol-host" "$bin_dir/omacontrol-host"
 install -m 644 "$work/omacontrol.png" "$icon_dir/omacontrol.png"
 install -m 644 "$work/io.github.abraham_ukachi.omacontrol.desktop" \
     "$app_dir/io.github.abraham_ukachi.omacontrol.desktop"
@@ -60,5 +60,11 @@ if [ "$built" != "$installed" ]; then
     echo "digest mismatch: installed $installed, release $built" >&2
     exit 1
 fi
+host_built="$(sha256sum "$work/omacontrol-host" | cut -d' ' -f1)"
+host_installed="$(sha256sum "$bin_dir/omacontrol-host" | cut -d' ' -f1)"
+if [ "$host_built" != "$host_installed" ]; then
+    echo "host daemon digest mismatch: installed $host_installed, release $host_built" >&2
+    exit 1
+fi
 
-echo "installed $tag to $bin_dir/omacontrol (${installed:0:12})"
+echo "installed $tag to $bin_dir/omacontrol and $bin_dir/omacontrol-host"

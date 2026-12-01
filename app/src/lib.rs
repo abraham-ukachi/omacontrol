@@ -14,7 +14,7 @@ use std::time::Duration;
 use std::cell::{Cell, RefCell};
 
 use omacontrol_core::feedback::{Feedback as FeedbackForm, Kind as FeedbackKind};
-use omacontrol_core::host::{open_host_session, pair_host, HostIdentity};
+use omacontrol_core::host::{open_host_session, pair_host, HostAnnouncement, HostIdentity};
 use omacontrol_core::ir::Pattern;
 use omacontrol_core::store::PairedHost;
 use omacontrol_core::tv::androidtv::{Identity, Pairing};
@@ -261,6 +261,7 @@ const NEC_SCAN_STEP_GAP_MS: u64 = 350;
 enum Job {
     Scan,
     HostDiscover,
+    HostSelect(i32),
     /// A TV added by IP: find its brand, then connect.
     Probe(String),
     Connect(Device),
@@ -665,9 +666,15 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
         if let Some(host) = s.paired_host.as_ref() {
             ui.set_host_status_code("paired".into());
             ui.set_host_status_detail(host.accepted.host_name.clone().into());
+            ui.set_hosts(ModelRc::from(Rc::new(VecModel::from(vec![format!(
+                "{} ({})",
+                host.announcement.name, host.announcement.host
+            )
+            .into()]))));
         } else {
             ui.set_host_status_code("unpaired".into());
             ui.set_host_status_detail("".into());
+            ui.set_hosts(ModelRc::default());
         }
         if let Some(d) = s.current.as_deref().and_then(|ip| s.device(ip)) {
             if d.is_ac() {
@@ -1328,6 +1335,10 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
     ui.on_host_discover(move || {
         let _ = tx.send(Job::HostDiscover);
     });
+    let tx = jobs.clone();
+    ui.on_host_select(move |index| {
+        let _ = tx.send(Job::HostSelect(index));
+    });
 
     // Settings.
     ui.on_open_url(|url| open_url(&url));
@@ -1441,14 +1452,47 @@ fn spawn_worker(
         let mut voice_error = false;
         // An Android TV showing its pairing code, waiting for the user to type it.
         let mut pending: Option<(Device, Pairing)> = None;
+        let mut discovered_hosts = Vec::<HostAnnouncement>::new();
         for job in rx {
             match job {
                 Job::HostDiscover => {
-                    update_host_status(&weak, "discovering", "Looking for an Omarchy host…");
-                    let hosts = omacontrol_core::host::discover(Duration::from_secs(3))
-                        .unwrap_or_default();
-                    let Some(host) = hosts.into_iter().next() else {
+                    update_host_status(&weak, "discovering", "Looking for an OmaControl host…");
+                    let hosts = match omacontrol_core::host::discover(Duration::from_secs(3)) {
+                        Ok(hosts) => hosts,
+                        Err(error) => {
+                            discovered_hosts.clear();
+                            let _ =
+                                weak.upgrade_in_event_loop(|ui| ui.set_hosts(ModelRc::default()));
+                            update_host_status(&weak, "error", &error.to_string());
+                            continue;
+                        }
+                    };
+                    discovered_hosts = hosts;
+                    let host_rows = discovered_hosts
+                        .iter()
+                        .map(|host| format!("{} ({})", host.name, host.host).into())
+                        .collect::<Vec<SharedString>>();
+                    let has_hosts = !host_rows.is_empty();
+                    let _ = weak.upgrade_in_event_loop(move |ui| {
+                        ui.set_hosts(ModelRc::from(Rc::new(VecModel::from(host_rows))));
+                    });
+                    if !has_hosts {
                         update_host_status(&weak, "error", "No OmaControl host found on this network.");
+                    } else {
+                        update_host_status(&weak, "unpaired", "Select a host to pair.");
+                    }
+                }
+                Job::HostSelect(index) => {
+                    let Ok(index) = usize::try_from(index) else {
+                        update_host_status(&weak, "error", "Invalid host selection.");
+                        continue;
+                    };
+                    let Some(host) = discovered_hosts.get(index).cloned() else {
+                        update_host_status(
+                            &weak,
+                            "error",
+                            "That host is no longer available. Discover again.",
+                        );
                         continue;
                     };
                     let identity = match host_identity(&store) {
@@ -1458,12 +1502,29 @@ fn spawn_worker(
                             continue;
                         }
                     };
-                    update_host_status(&weak, "pairing", "Approve this phone on the host.");
-                    let pairing = match store.lock().unwrap().paired_host.clone() {
-                        Some(pairing) if pairing.accepted.host_id == host.id => {
-                            Some(pairing)
+                    let existing = store
+                        .lock()
+                        .unwrap()
+                        .paired_host
+                        .clone()
+                        .filter(|pairing| pairing.accepted.host_id == host.id);
+                    if existing.is_some() {
+                        update_host_status(&weak, "paired", "Connecting to the paired host.");
+                    } else {
+                        update_host_status(&weak, "pairing", "Approve this phone on the host.");
+                    }
+                    let pairing = match existing {
+                        Some(mut pairing) => {
+                            pairing.announcement = host.clone();
+                            let mut s = store.lock().unwrap();
+                            s.paired_host = Some(pairing.clone());
+                            if let Err(error) = s.save() {
+                                update_host_status(&weak, "error", &error.to_string());
+                                continue;
+                            }
+                            pairing
                         }
-                        _ => match pair_host(&host, "OmaControl Phone", &identity) {
+                        None => match pair_host(&host, "OmaControl Phone", &identity) {
                             Ok(accepted) => {
                                 let pairing = PairedHost {
                                     announcement: host.clone(),
@@ -1472,37 +1533,35 @@ fn spawn_worker(
                                 let mut s = store.lock().unwrap();
                                 s.paired_host = Some(pairing.clone());
                                 if let Err(error) = s.save() {
-                                    log::warn!("could not save paired host: {error}");
+                                    update_host_status(&weak, "error", &error.to_string());
+                                    continue;
                                 }
-                                Some(pairing)
+                                pairing
                             }
                             Err(error) => {
                                 update_host_status(&weak, "error", &error.to_string());
-                                None
+                                continue;
                             }
                         },
                     };
-                    let Some(pairing) = pairing else {
-                        continue;
-                    };
-                    match open_host_session(
+                    let connected = match open_host_session(
                         &pairing.announcement,
                         &identity,
                         &pairing.accepted.host_cert_pem,
                         &identity.id,
                     ) {
                         Ok(mut session) => match session.ping() {
-                            Ok(()) => update_host_status(
-                                &weak,
-                                "connected",
-                                &pairing.accepted.host_name,
-                            ),
-                            Err(error) => update_host_status(
-                                &weak,
-                                "paired",
-                                &format!("{} · {}", pairing.accepted.host_name, error),
-                            ),
+                            Ok(()) => session.close(),
+                            Err(error) => Err(error),
                         },
+                        Err(error) => Err(error),
+                    };
+                    match connected {
+                        Ok(()) => update_host_status(
+                            &weak,
+                            "connected",
+                            &pairing.accepted.host_name,
+                        ),
                         Err(error) => update_host_status(
                             &weak,
                             "paired",

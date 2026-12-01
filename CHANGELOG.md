@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. Versions follow [SemVer](https://semver.org), see [CONTRIBUTING.md](./CONTRIBUTING.md#git-commit-messages) for the commit guidelines.
 
+## [0.7.2-beta] - 2026-12-01
+
+### Fixed
+- :mag: Settings' Omarchy host page is accessible, lists discovered hosts, and only starts pairing after a host is selected.
+- :white_check_mark: Discovery and pairing errors are shown instead of silently treating discovery failures as no hosts.
+
+### Added
+- :computer: The Linux release bundle and installer include `omacontrol-host`, the LAN pairing daemon.
+
 ## [0.7.1-beta] - 2026-12-01
 
 ### Added

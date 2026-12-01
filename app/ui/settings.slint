@@ -102,6 +102,7 @@ export component SettingsPage inherits Rectangle {
     in property <string> version;
     in property <string> host-status-code: "unpaired";
     in property <string> host-status-detail;
+    in property <[string]> hosts;
     // 0 = the list, 1 = About, 2 = Feedback, 3 = Omarchy host.
     in-out property <int> tab: 0;
     // The bottom drawer: "", "theme" or "language".
@@ -121,6 +122,7 @@ export component SettingsPage inherits Rectangle {
     in property <bool> fb-sending;
     callback send-feedback();
     callback host-discover();
+    callback host-select(int);
     // The on-screen keyboard's height, so the form can scroll above it.
     in property <length> kb-height;
 
@@ -247,24 +249,29 @@ export component SettingsPage inherits Rectangle {
                     }
                 }
             }
-            if root.tab == 3: Flickable {
-                vertical-stretch: 1;
-                VerticalLayout {
-                    alignment: start;
+        }
+        if root.tab == 3: Flickable {
+            vertical-stretch: 1;
+            VerticalLayout {
+                alignment: start;
+                spacing: Theme.gap;
+                padding-top: 6px;
+                Text { x: 8px; text: root.host-status-detail == "" ? @tr("Find and pair this phone with an OmaControl host on your LAN.") : root.host-status-detail; color: Theme.muted; font-size: 14px; wrap: word-wrap; }
+                SettingRow { label: @tr("Omarchy host"); value: root.host-status(); }
+                for host[i] in root.hosts: SettingRow {
+                    label: host;
+                    value: "›";
+                    clicked => { root.host-select(i); }
+                }
+                HorizontalLayout {
+                    height: 60px;
                     spacing: Theme.gap;
-                    padding-top: 6px;
-                    Text { x: 8px; text: root.host-status-detail == "" ? @tr("Find and pair this phone with an OmaControl host on your LAN.") : root.host-status-detail; color: Theme.muted; font-size: 14px; wrap: word-wrap; }
-                    SettingRow { label: @tr("Omarchy host"); value: root.host-status(); }
-                    HorizontalLayout {
-                        height: 60px;
-                        spacing: Theme.gap;
-                        Key {
-                            horizontal-stretch: 1;
-                            label: root.host-status-code == "discovering" || root.host-status-code == "pairing" ? "…" : @tr("Discover");
-                            kind: KeyKind.primary;
-                            font-size: 18px;
-                            clicked => { if root.host-status-code != "discovering" && root.host-status-code != "pairing" { root.host-discover(); } }
-                        }
+                    Key {
+                        horizontal-stretch: 1;
+                        label: root.host-status-code == "discovering" || root.host-status-code == "pairing" ? "…" : @tr("Discover");
+                        kind: KeyKind.primary;
+                        font-size: 18px;
+                        clicked => { if root.host-status-code != "discovering" && root.host-status-code != "pairing" { root.host-discover(); } }
                     }
                 }
             }
