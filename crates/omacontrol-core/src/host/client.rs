@@ -64,7 +64,9 @@ impl HostSession {
         match read_json(&mut self.stream)? {
             HostEvent::Pong => Ok(()),
             HostEvent::Error { message } => Err(Error::Protocol(message)),
-            HostEvent::Closed { reason } => Err(Error::Protocol(format!("session closed: {reason}"))),
+            HostEvent::Closed { reason } => {
+                Err(Error::Protocol(format!("session closed: {reason}")))
+            }
         }
     }
 

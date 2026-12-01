@@ -4,8 +4,8 @@ use std::time::{Duration, Instant};
 
 use crate::{Error, Result};
 
-use super::protocol::{HostCapabilities};
 pub use super::protocol::HostAnnouncement;
+use super::protocol::HostCapabilities;
 
 pub const SERVICE_TYPE: &str = "_omacontrol-host._tcp.local";
 const MDNS: &str = "224.0.0.251:5353";
@@ -49,10 +49,7 @@ pub(crate) fn parse_response(msg: &[u8]) -> Option<HostAnnouncement> {
     let id = txt.get("id").cloned().unwrap_or_else(|| instance.clone());
     let name = txt.get("name").cloned().unwrap_or_else(|| instance.clone());
     let version = txt.get("v").cloned().unwrap_or_default();
-    let caps = txt
-        .get("caps")
-        .map(|c| parse_caps(c))
-        .unwrap_or_default();
+    let caps = txt.get("caps").map(|c| parse_caps(c)).unwrap_or_default();
     Some(HostAnnouncement {
         name,
         host: txt.get("host").cloned().unwrap_or_default(),
@@ -126,10 +123,16 @@ fn dns_records(msg: &[u8]) -> Vec<DnsRecord<'_>> {
         let Some((_, next)) = dns_name(msg, pos) else {
             break;
         };
-        let Some(kind) = msg.get(next..next + 2).map(|b| u16::from_be_bytes([b[0], b[1]])) else {
+        let Some(kind) = msg
+            .get(next..next + 2)
+            .map(|b| u16::from_be_bytes([b[0], b[1]]))
+        else {
             break;
         };
-        let Some(len) = msg.get(next + 8..next + 10).map(|b| u16::from_be_bytes([b[0], b[1]]) as usize) else {
+        let Some(len) = msg
+            .get(next + 8..next + 10)
+            .map(|b| u16::from_be_bytes([b[0], b[1]]) as usize)
+        else {
             break;
         };
         let data_start = next + 10;

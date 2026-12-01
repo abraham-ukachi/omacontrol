@@ -14,7 +14,9 @@ use std::time::Duration;
 use std::cell::{Cell, RefCell};
 
 use omacontrol_core::feedback::{Feedback as FeedbackForm, Kind as FeedbackKind};
+use omacontrol_core::host::{open_host_session, pair_host, HostIdentity};
 use omacontrol_core::ir::Pattern;
+use omacontrol_core::store::PairedHost;
 use omacontrol_core::tv::androidtv::{Identity, Pairing};
 use omacontrol_core::{
     connect, connect_android_tv, discover, AcChange, AcProtocol, App, Brand, Device, Error,
@@ -108,6 +110,15 @@ fn update_tv_status(weak: &slint::Weak<AppWindow>, status: TvStatus, online: boo
         ui.set_tv_status_code(code.into());
         ui.set_tv_status_detail(detail.into());
         ui.set_online(online);
+    });
+}
+
+fn update_host_status(weak: &slint::Weak<AppWindow>, code: &str, detail: &str) {
+    let code = code.to_string();
+    let detail = detail.to_string();
+    let _ = weak.upgrade_in_event_loop(move |ui| {
+        ui.set_host_status_code(code.into());
+        ui.set_host_status_detail(detail.into());
     });
 }
 
@@ -249,6 +260,7 @@ const NEC_SCAN_STEP_GAP_MS: u64 = 350;
 
 enum Job {
     Scan,
+    HostDiscover,
     /// A TV added by IP: find its brand, then connect.
     Probe(String),
     Connect(Device),
@@ -650,6 +662,13 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
         ui.set_voice_supported(false);
         ui.set_devices(rows(&s, ui.get_archived_view()));
         ui.set_channels(channel_rows(&s));
+        if let Some(host) = s.paired_host.as_ref() {
+            ui.set_host_status_code("paired".into());
+            ui.set_host_status_detail(host.accepted.host_name.clone().into());
+        } else {
+            ui.set_host_status_code("unpaired".into());
+            ui.set_host_status_detail("".into());
+        }
         if let Some(d) = s.current.as_deref().and_then(|ip| s.device(ip)) {
             if d.is_ac() {
                 show_ac(&ui, d);
@@ -1305,6 +1324,10 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
     ui.on_cancel_pair(move || {
         let _ = tx.send(Job::CancelPair);
     });
+    let tx = jobs.clone();
+    ui.on_host_discover(move || {
+        let _ = tx.send(Job::HostDiscover);
+    });
 
     // Settings.
     ui.on_open_url(|url| open_url(&url));
@@ -1420,6 +1443,73 @@ fn spawn_worker(
         let mut pending: Option<(Device, Pairing)> = None;
         for job in rx {
             match job {
+                Job::HostDiscover => {
+                    update_host_status(&weak, "discovering", "Looking for an Omarchy host…");
+                    let hosts = omacontrol_core::host::discover(Duration::from_secs(3))
+                        .unwrap_or_default();
+                    let Some(host) = hosts.into_iter().next() else {
+                        update_host_status(&weak, "error", "No OmaControl host found on this network.");
+                        continue;
+                    };
+                    let identity = match host_identity(&store) {
+                        Ok(identity) => identity,
+                        Err(error) => {
+                            update_host_status(&weak, "error", &error.to_string());
+                            continue;
+                        }
+                    };
+                    update_host_status(&weak, "pairing", "Approve this phone on the host.");
+                    let pairing = match store.lock().unwrap().paired_host.clone() {
+                        Some(pairing) if pairing.accepted.host_id == host.id => {
+                            Some(pairing)
+                        }
+                        _ => match pair_host(&host, "OmaControl Phone", &identity) {
+                            Ok(accepted) => {
+                                let pairing = PairedHost {
+                                    announcement: host.clone(),
+                                    accepted,
+                                };
+                                let mut s = store.lock().unwrap();
+                                s.paired_host = Some(pairing.clone());
+                                if let Err(error) = s.save() {
+                                    log::warn!("could not save paired host: {error}");
+                                }
+                                Some(pairing)
+                            }
+                            Err(error) => {
+                                update_host_status(&weak, "error", &error.to_string());
+                                None
+                            }
+                        },
+                    };
+                    let Some(pairing) = pairing else {
+                        continue;
+                    };
+                    match open_host_session(
+                        &pairing.announcement,
+                        &identity,
+                        &pairing.accepted.host_cert_pem,
+                        &identity.id,
+                    ) {
+                        Ok(mut session) => match session.ping() {
+                            Ok(()) => update_host_status(
+                                &weak,
+                                "connected",
+                                &pairing.accepted.host_name,
+                            ),
+                            Err(error) => update_host_status(
+                                &weak,
+                                "paired",
+                                &format!("{} · {}", pairing.accepted.host_name, error),
+                            ),
+                        },
+                        Err(error) => update_host_status(
+                            &weak,
+                            "paired",
+                            &format!("{} · {}", pairing.accepted.host_name, error),
+                        ),
+                    }
+                }
                 Job::Scan => {
                     let _ = weak.upgrade_in_event_loop(|ui| ui.set_scanning(true));
                     let found = discover(Duration::from_secs(3)).unwrap_or_default();
@@ -1791,6 +1881,17 @@ fn android_identity(store: &Arc<Mutex<Store>>) -> omacontrol_core::Result<Identi
     let mut s = store.lock().unwrap();
     s.android_tv_identity = Some(id.clone());
     let _ = s.save();
+    Ok(id)
+}
+
+fn host_identity(store: &Arc<Mutex<Store>>) -> omacontrol_core::Result<HostIdentity> {
+    if let Some(id) = store.lock().unwrap().host_identity.clone() {
+        return Ok(id);
+    }
+    let id = HostIdentity::generate("OmaControl Phone")?;
+    let mut s = store.lock().unwrap();
+    s.host_identity = Some(id.clone());
+    s.save()?;
     Ok(id)
 }
 

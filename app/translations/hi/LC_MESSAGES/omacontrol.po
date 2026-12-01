@@ -497,3 +497,24 @@ msgstr "“{}” · भेजने के लिए छोड़ें"
 
 msgid "“{}” · tap the mic to send"
 msgstr "“{}” · भेजने के लिए माइक टैप करें"
+
+msgid "Connected"
+msgstr "कनेक्टेड"
+
+msgid "Discover"
+msgstr "खोजें"
+
+msgid "Find and pair this phone with an OmaControl host on your LAN."
+msgstr "अपने LAN पर इस फोन को OmaControl होस्ट से खोजें और जोड़ें।"
+
+msgid "Looking…"
+msgstr "खोज रहे हैं…"
+
+msgid "Paired"
+msgstr "जुड़ा हुआ"
+
+msgid "Omarchy host"
+msgstr "Omarchy होस्ट"
+
+msgid "Not connected"
+msgstr "कनेक्ट नहीं है"

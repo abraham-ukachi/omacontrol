@@ -4,8 +4,8 @@
 //! pair with an explicit host-approved code, then open an authenticated mutual-TLS session.
 //! 1.0 is LAN-only: no relay, no unsolicited internet access, no silent grant of control.
 
-pub mod discovery;
 pub mod client;
+pub mod discovery;
 pub mod identity;
 pub mod pairing;
 pub mod protocol;
@@ -22,9 +22,10 @@ pub const DEFAULT_PORT: u16 = 8765;
 /// Mutual-TLS session port, adjacent to the pairing port.
 pub const SESSION_PORT: u16 = 8766;
 
-pub use wire::{read_json, write_json};
+pub use client::{open_host_session, pair_host, HostSession};
 pub use identity::{
     fingerprint, pairing_client_config, pairing_server_config, session_client_config,
     session_server_config, HostIdentity,
 };
 pub use pairing::{generate_code, verify_code, PairedDevice, PendingPairing};
+pub use wire::{read_json, write_json};

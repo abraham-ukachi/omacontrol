@@ -45,6 +45,8 @@ export component AppWindow inherits Window {
     in-out property <string> language: "system";
     in property <string> version;
     in property <bool> has-ir;
+    in property <string> host-status-code: "unpaired";
+    in property <string> host-status-detail;
 
     // Channels saved by name for the current TV, and Android TV pairing.
     in property <[ChannelRow]> channels;
@@ -132,6 +134,7 @@ export component AppWindow inherits Window {
     callback move-device(string, int);
     callback voice-start();
     callback voice-stop();
+    callback host-discover();
 
     function open-menu() {
         root.back-page = root.page;
@@ -315,6 +318,9 @@ export component AppWindow inherits Window {
             fb-status-code: root.fb-status-code;
             fb-status-detail: root.fb-status-detail;
             fb-sending: root.fb-sending;
+            host-status-code: root.host-status-code;
+            host-status-detail: root.host-status-detail;
+            host-discover => { root.host-discover(); }
             send-feedback => { root.send-feedback(); }
             kb-height: root.virtual-keyboard-size.height;
         }

@@ -497,3 +497,24 @@ msgstr "«{}» · solte para enviar"
 
 msgid "“{}” · tap the mic to send"
 msgstr "«{}» · toque no microfone para enviar"
+
+msgid "Connected"
+msgstr "Conectado"
+
+msgid "Discover"
+msgstr "Pesquisar"
+
+msgid "Find and pair this phone with an OmaControl host on your LAN."
+msgstr "Encontre e emparelhe este telefone com um host OmaControl na sua LAN."
+
+msgid "Looking…"
+msgstr "Procurando…"
+
+msgid "Paired"
+msgstr "Emparelhado"
+
+msgid "Omarchy host"
+msgstr "Host Omarchy"
+
+msgid "Not connected"
+msgstr "Não conectado"

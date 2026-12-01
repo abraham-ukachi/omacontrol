@@ -497,3 +497,24 @@ msgstr "「{}」 · 指を離すと送信"
 
 msgid "“{}” · tap the mic to send"
 msgstr "「{}」 · マイクをタップして送信"
+
+msgid "Connected"
+msgstr "接続済み"
+
+msgid "Discover"
+msgstr "検索"
+
+msgid "Find and pair this phone with an OmaControl host on your LAN."
+msgstr "LAN 上の OmaControl ホストを見つけて、このスマートフォンをペアリングします。"
+
+msgid "Looking…"
+msgstr "検索中…"
+
+msgid "Paired"
+msgstr "ペアリング済み"
+
+msgid "Omarchy host"
+msgstr "Omarchy ホスト"
+
+msgid "Not connected"
+msgstr "未接続"

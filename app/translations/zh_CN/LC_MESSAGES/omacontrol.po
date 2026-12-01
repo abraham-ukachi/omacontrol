@@ -497,3 +497,24 @@ msgstr "“{}” · 松开发送"
 
 msgid "“{}” · tap the mic to send"
 msgstr "“{}” · 点按麦克风发送"
+
+msgid "Connected"
+msgstr "已连接"
+
+msgid "Discover"
+msgstr "搜索"
+
+msgid "Find and pair this phone with an OmaControl host on your LAN."
+msgstr "在局域网中查找 OmaControl 主机，并将这部手机配对。"
+
+msgid "Looking…"
+msgstr "正在搜索…"
+
+msgid "Paired"
+msgstr "已配对"
+
+msgid "Omarchy host"
+msgstr "Omarchy 主机"
+
+msgid "Not connected"
+msgstr "未连接"

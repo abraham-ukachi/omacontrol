@@ -497,3 +497,24 @@ msgstr "“{}” · göndermek için bırakın"
 
 msgid "“{}” · tap the mic to send"
 msgstr "“{}” · göndermek için mikrofona dokunun"
+
+msgid "Connected"
+msgstr "Bağlandı"
+
+msgid "Discover"
+msgstr "Bul"
+
+msgid "Find and pair this phone with an OmaControl host on your LAN."
+msgstr "Bu telefonu LAN'ınızdaki bir OmaControl ana bilgisayarıyla bulun ve eşleştirin."
+
+msgid "Looking…"
+msgstr "Aranıyor…"
+
+msgid "Paired"
+msgstr "Eşleştirildi"
+
+msgid "Omarchy host"
+msgstr "Omarchy ana bilgisayarı"
+
+msgid "Not connected"
+msgstr "Bağlı değil"

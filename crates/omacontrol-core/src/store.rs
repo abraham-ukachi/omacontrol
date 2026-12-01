@@ -11,12 +11,19 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::host::{HostAnnouncement, HostIdentity, PairAccept};
 use crate::tv::Device;
 
 const FILE: &str = "omacontrol.json";
 const BACKUP: &str = "omacontrol.json.bak";
 const TEMP: &str = "omacontrol.json.tmp";
 const CORRUPT: &str = "omacontrol.json.corrupt";
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PairedHost {
+    pub announcement: HostAnnouncement,
+    pub accepted: PairAccept,
+}
 
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 pub struct Store {
@@ -32,6 +39,11 @@ pub struct Store {
     /// Our certificate for Android TV / Google TV (made on first pairing, shared by every such TV).
     #[serde(default)]
     pub android_tv_identity: Option<crate::tv::androidtv::Identity>,
+    /// Our certificate identity and paired host for the Omarchy host service.
+    #[serde(default)]
+    pub host_identity: Option<HostIdentity>,
+    #[serde(default)]
+    pub paired_host: Option<PairedHost>,
     /// The remote's D-pad: round (a ring around OK) instead of boxy keys.
     #[serde(default)]
     pub dpad_round: bool,

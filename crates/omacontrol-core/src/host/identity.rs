@@ -1,15 +1,15 @@
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use rcgen::{CertificateParams, DnType, KeyPair, PKCS_ED25519};
-use serde::{Deserialize, Serialize};
+use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
 use rustls::crypto::ring::default_provider;
+use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 use rustls::server::WebPkiClientVerifier;
+use rustls::{ClientConfig, DigitallySignedStruct, SignatureScheme};
 use rustls::{RootCertStore, ServerConfig};
 use rustls_pemfile::{certs, private_key};
-use std::io::{Cursor, BufReader};
+use serde::{Deserialize, Serialize};
+use std::io::{BufReader, Cursor};
 use std::sync::Arc;
-use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
-use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
-use rustls::{ClientConfig, DigitallySignedStruct, SignatureScheme};
 
 use crate::{Error, Result};
 
@@ -109,7 +109,9 @@ impl ServerCertVerifier for PinnedHostVerifier {
         _now: UnixTime,
     ) -> std::result::Result<ServerCertVerified, rustls::Error> {
         if end_entity.as_ref() != self.cert_der.as_ref() {
-            return Err(rustls::Error::General("host certificate fingerprint mismatch".into()));
+            return Err(rustls::Error::General(
+                "host certificate fingerprint mismatch".into(),
+            ));
         }
         Ok(ServerCertVerified::assertion())
     }
@@ -193,9 +195,7 @@ impl ServerCertVerifier for AnyHostVerifier {
     }
 
     fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
-        self.0
-            .signature_verification_algorithms
-            .supported_schemes()
+        self.0.signature_verification_algorithms.supported_schemes()
     }
 }
 

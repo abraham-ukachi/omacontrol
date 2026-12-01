@@ -100,7 +100,9 @@ export component SettingsPage inherits Rectangle {
     in property <[string]> languages;
     in-out property <string> language: "system";
     in property <string> version;
-    // 0 = the list, 1 = About, 2 = Feedback.
+    in property <string> host-status-code: "unpaired";
+    in property <string> host-status-detail;
+    // 0 = the list, 1 = About, 2 = Feedback, 3 = Omarchy host.
     in-out property <int> tab: 0;
     // The bottom drawer: "", "theme" or "language".
     property <string> picker;
@@ -118,6 +120,7 @@ export component SettingsPage inherits Rectangle {
     in property <string> fb-status-detail;
     in property <bool> fb-sending;
     callback send-feedback();
+    callback host-discover();
     // The on-screen keyboard's height, so the form can scroll above it.
     in property <length> kb-height;
 
@@ -146,11 +149,20 @@ export component SettingsPage inherits Rectangle {
         return "简体中文";
     }
 
+    function host-status() -> string {
+        if root.host-status-code == "discovering" { return @tr("Looking…"); }
+        if root.host-status-code == "pairing" { return @tr("Pairing…"); }
+        if root.host-status-code == "connected" { return @tr("Connected"); }
+        if root.host-status-code == "paired" { return @tr("Paired"); }
+        if root.host-status-code == "error" { return @tr("Not connected"); }
+        return @tr("Not paired");
+    }
+
 
     VerticalLayout {
         spacing: Theme.gap;
         Header {
-            title: root.tab == 0 ? @tr("Settings") : root.tab == 1 ? @tr("About") : @tr("Feedback");
+            title: root.tab == 0 ? @tr("Settings") : root.tab == 1 ? @tr("About") : root.tab == 2 ? @tr("Feedback") : @tr("Omarchy host");
             subtitle: root.tab == 0 ? "v" + root.version : @tr("Settings");
             tappable: root.tab != 0;
             title-clicked => { root.tab = 0; }
@@ -165,6 +177,7 @@ export component SettingsPage inherits Rectangle {
                 spacing: Theme.gap;
                 SettingRow { label: @tr("Theme"); value: Theme.name; clicked => { root.picker = "theme"; } }
                 SettingRow { label: @tr("Language"); value: root.language-name(root.language); clicked => { root.picker = "language"; } }
+                SettingRow { label: @tr("Omarchy host"); value: root.host-status(); clicked => { root.tab = 3; } }
                 SettingRow { label: @tr("Feedback"); value: "›"; clicked => { root.tab = 2; } }
                 SettingRow { label: @tr("About"); value: "v" + root.version; clicked => { root.tab = 1; } }
             }
@@ -231,6 +244,27 @@ export component SettingsPage inherits Rectangle {
                         kind: KeyKind.primary;
                         font-size: 18px;
                         clicked => { if !root.fb-sending { root.send-feedback(); } }
+                    }
+                }
+            }
+            if root.tab == 3: Flickable {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    alignment: start;
+                    spacing: Theme.gap;
+                    padding-top: 6px;
+                    Text { x: 8px; text: root.host-status-detail == "" ? @tr("Find and pair this phone with an OmaControl host on your LAN.") : root.host-status-detail; color: Theme.muted; font-size: 14px; wrap: word-wrap; }
+                    SettingRow { label: @tr("Omarchy host"); value: root.host-status(); }
+                    HorizontalLayout {
+                        height: 60px;
+                        spacing: Theme.gap;
+                        Key {
+                            horizontal-stretch: 1;
+                            label: root.host-status-code == "discovering" || root.host-status-code == "pairing" ? "…" : @tr("Discover");
+                            kind: KeyKind.primary;
+                            font-size: 18px;
+                            clicked => { if root.host-status-code != "discovering" && root.host-status-code != "pairing" { root.host-discover(); } }
+                        }
                     }
                 }
             }
