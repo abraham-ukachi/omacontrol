@@ -22,6 +22,7 @@ use crate::store::HostStore;
 pub struct HostConfig {
     pub name: String,
     pub port: u16,
+    pub session_port: u16,
     pub data_dir: PathBuf,
     pub capabilities: HostCapabilities,
     pub approve: ApproveFn,
@@ -32,6 +33,7 @@ impl Default for HostConfig {
         Self {
             name: "Omarchy".into(),
             port: DEFAULT_PORT,
+            session_port: DEFAULT_PORT + 1,
             data_dir: default_dir(),
             capabilities: HostCapabilities::default(),
             approve: Arc::new(|_, _| false),
@@ -68,6 +70,12 @@ impl HostServer {
 }
 
 pub fn start(config: HostConfig) -> std::io::Result<HostServer> {
+    if config.port == u16::MAX || config.session_port == config.port {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "host pairing and session ports must be distinct",
+        ));
+    }
     let store = Arc::new(Mutex::new(HostStore::load(&config.data_dir)));
     let identity = {
         let mut s = store.lock().unwrap();
@@ -97,7 +105,7 @@ pub fn start(config: HostConfig) -> std::io::Result<HostServer> {
         name: config.name.clone(),
         host: String::new(),
         port: config.port,
-        session_port: config.port.saturating_add(1),
+        session_port: config.session_port,
         id: identity.id.clone(),
         version: env!("CARGO_PKG_VERSION").into(),
         capabilities: config.capabilities.clone(),
@@ -106,13 +114,7 @@ pub fn start(config: HostConfig) -> std::io::Result<HostServer> {
 
     let listener = TcpListener::bind(("0.0.0.0", config.port))?;
     listener.set_nonblocking(true)?;
-    if config.port == u16::MAX {
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::InvalidInput,
-            "host pairing port cannot be 65535",
-        ));
-    }
-    let session_port = config.port.saturating_add(1);
+    let session_port = config.session_port;
     let session_listener = TcpListener::bind(("0.0.0.0", session_port))?;
     session_listener.set_nonblocking(true)?;
     let stop = Arc::new(AtomicBool::new(false));
@@ -281,6 +283,7 @@ fn handle_session_client(
     let connection = ServerConnection::new(config)
         .map_err(std::io::Error::other)?;
     let mut stream = StreamOwned::new(connection, stream);
+    let _ = stream.get_mut().set_read_timeout(Some(Duration::from_millis(500)));
     let hello: SessionHello = read_json(&mut stream).map_err(std::io::Error::other)?;
     if hello.protocol != 1 {
         write_json(
@@ -342,8 +345,29 @@ fn handle_session_client(
     )
     .map_err(std::io::Error::other)?;
 
-    while let Ok(command) = read_json(&mut stream) {
-        let command: HostCommand = command;
+    loop {
+        if !state.lock().unwrap().sessions.contains_key(&session_id) {
+            break;
+        }
+        let command: HostCommand = match read_json(&mut stream) {
+            Ok(command) => command,
+            Err(error) => {
+                if state.lock().unwrap().sessions.contains_key(&session_id) {
+                    match error {
+                        omacontrol_core::Error::Io(ref io)
+                            if matches!(
+                                io.kind(),
+                                std::io::ErrorKind::WouldBlock
+                                    | std::io::ErrorKind::TimedOut
+                            ) => {}
+                        omacontrol_core::Error::Io(_) => break,
+                        _ => log::debug!("host session frame: {error}"),
+                    }
+                }
+                thread::sleep(Duration::from_millis(50));
+                continue;
+            }
+        };
         match command {
             HostCommand::Ping => {
                 write_json(&mut stream, &HostEvent::Pong)
@@ -382,4 +406,77 @@ pub fn revoke_device(store: &Arc<Mutex<HostStore>>, state: &Arc<Mutex<HostState>
 
 pub fn service_type() -> &'static str {
     SERVICE_TYPE
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use omacontrol_core::host::{open_host_session, pair_host, HostIdentity};
+    use std::fs;
+    use std::net::TcpListener;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn free_pair_port() -> u16 {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        listener.local_addr().unwrap().port()
+    }
+
+    fn temp_dir() -> PathBuf {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        std::env::temp_dir().join(format!("omacontrol-host-test-{nanos}-{}", std::process::id()))
+    }
+
+    #[test]
+    fn pairs_pings_and_closes_over_loopback() {
+        let pairing_port = free_pair_port();
+        let session_port = pairing_port.checked_add(1).unwrap();
+        let data_dir = temp_dir();
+        fs::create_dir_all(&data_dir).unwrap();
+        let server = start(HostConfig {
+            name: "Test Host".into(),
+            port: pairing_port,
+            session_port,
+            data_dir: data_dir.clone(),
+            capabilities: HostCapabilities {
+                keyboard: true,
+                pointer: true,
+                ..HostCapabilities::default()
+            },
+            approve: Arc::new(|_, _| true),
+        })
+        .unwrap();
+
+        thread::sleep(Duration::from_millis(150));
+        let host = HostAnnouncement {
+            name: "Test Host".into(),
+            host: "127.0.0.1".into(),
+            port: pairing_port,
+            session_port,
+            id: "test-host".into(),
+            version: "test".into(),
+            capabilities: HostCapabilities::default(),
+        };
+        let identity = HostIdentity::generate("OmaControl Test Phone").unwrap();
+        let accepted = pair_host(&host, "Test Phone", &identity).unwrap();
+        let mut session =
+            open_host_session(&host, &identity, &accepted.host_cert_pem, &identity.id).unwrap();
+        assert_eq!(session.welcome.host_name, "Test Host");
+        session.ping().unwrap();
+        session.close().unwrap();
+        server.stop();
+        let _ = fs::remove_dir_all(data_dir);
+    }
+
+    #[test]
+    fn host_config_requires_distinct_ports() {
+        let result = start(HostConfig {
+            port: 8765,
+            session_port: 8765,
+            ..HostConfig::default()
+        });
+        assert!(result.is_err());
+    }
 }

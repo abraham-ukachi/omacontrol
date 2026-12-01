@@ -10,6 +10,10 @@ fn main() {
             .ok()
             .and_then(|v| v.parse().ok())
             .unwrap_or(omacontrol_core::host::DEFAULT_PORT),
+        session_port: std::env::var("OMACONTROL_HOST_SESSION_PORT")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(omacontrol_core::host::SESSION_PORT),
         data_dir: omacontrol_host::server::default_dir(),
         capabilities: HostCapabilities::default(),
         approve: Arc::new(|req, code| {
