@@ -7,7 +7,7 @@
 
 
 <p align="center" style="width:512px; margin:0 auto;">
-  <b>OmaControl</b> is a dead-simple remote for any smart TV (and soon, anything with an IR receiver), written in <b>Rust</b> 🦀 with <b>Omarchy</b>'s look & feel.
+  <b>OmaControl</b> is one remote for your TVs and ACs — over Wi-Fi or IR, written in <b>Rust</b> 🦀 with <b>Omarchy</b>'s look & feel.
 </p>
 
 <p align="center" style="margin-top:12px;">

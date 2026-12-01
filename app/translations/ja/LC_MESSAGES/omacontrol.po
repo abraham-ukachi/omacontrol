@@ -81,8 +81,8 @@ msgstr "+ 保存"
 msgid "6 characters, 0-9 and A-F. It stays on the TV for a minute."
 msgstr "6 文字（0～9、A～F）。コードはテレビに1分間表示されます。"
 
-msgid "A dead-simple remote for TVs and air conditioners, in Omarchy's colors."
-msgstr "Omarchyカラーの、テレビとエアコン用シンプルリモコン。"
+msgid "One remote for your TVs and ACs — over Wi-Fi or IR, with Omarchy’s look & feel"
+msgstr "テレビとエアコンを1つのリモコンで — Wi-FiまたはIRで、Omarchyのルック＆フィール"
 
 msgid "About"
 msgstr "アプリ情報"

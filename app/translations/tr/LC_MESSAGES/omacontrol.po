@@ -81,8 +81,8 @@ msgstr "+ kaydet"
 msgid "6 characters, 0-9 and A-F. It stays on the TV for a minute."
 msgstr "6 karakter, 0-9 ve A-F. Kod TV'de bir dakika görünür."
 
-msgid "A dead-simple remote for TVs and air conditioners, in Omarchy's colors."
-msgstr "Omarchy renklerinde TV ve klimalar için sade bir uzaktan kumanda."
+msgid "One remote for your TVs and ACs — over Wi-Fi or IR, with Omarchy’s look & feel"
+msgstr "TV'leriniz ve klimalarınız için tek uzaktan kumanda — Wi-Fi veya IR üzerinden, Omarchy görünümüyle"
 
 msgid "About"
 msgstr "Hakkında"

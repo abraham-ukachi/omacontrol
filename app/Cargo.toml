@@ -1,6 +1,6 @@
 [package]
 name = "omacontrol"
-description = "A dead-simple remote for any smart TV, with Omarchy's look & feel"
+description = "One remote for your TVs and ACs — over Wi-Fi or IR, with Omarchy's look & feel"
 version.workspace = true
 edition.workspace = true
 authors.workspace = true

@@ -81,8 +81,8 @@ msgstr "+ salva"
 msgid "6 characters, 0-9 and A-F. It stays on the TV for a minute."
 msgstr "6 caratteri, da 0 a 9 e da A a F. Il codice resta sul TV per un minuto."
 
-msgid "A dead-simple remote for TVs and air conditioners, in Omarchy's colors."
-msgstr "Un telecomando semplice per TV e condizionatori, nei colori di Omarchy."
+msgid "One remote for your TVs and ACs — over Wi-Fi or IR, with Omarchy’s look & feel"
+msgstr "Un solo telecomando per TV e condizionatori — via Wi-Fi o IR, con lo stile di Omarchy"
 
 msgid "About"
 msgstr "Informazioni"

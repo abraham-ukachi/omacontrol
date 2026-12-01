@@ -81,8 +81,8 @@ msgstr "+ сохранить"
 msgid "6 characters, 0-9 and A-F. It stays on the TV for a minute."
 msgstr "6 символов: от 0 до 9 и от A до F. Код будет показан на телевизоре в течение минуты."
 
-msgid "A dead-simple remote for TVs and air conditioners, in Omarchy's colors."
-msgstr "Простой пульт для телевизоров и кондиционеров в цветах Omarchy."
+msgid "One remote for your TVs and ACs — over Wi-Fi or IR, with Omarchy’s look & feel"
+msgstr "Один пульт для ваших ТВ и кондиционеров — по Wi-Fi или ИК, в стиле Omarchy"
 
 msgid "About"
 msgstr "О приложении"
