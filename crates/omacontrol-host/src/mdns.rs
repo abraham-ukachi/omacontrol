@@ -93,6 +93,7 @@ fn response_packet(a: &HostAnnouncement) -> Vec<u8> {
         format!("id={}", a.id),
         format!("name={}", a.name),
         format!("port={}", a.port),
+        format!("sport={}", a.session_port),
         format!("v={}", a.version),
         format!("caps={caps}"),
     ];
@@ -147,6 +148,7 @@ mod tests {
             name: "Desk".into(),
             host: "192.168.1.2".into(),
             port: 8765,
+            session_port: 8766,
             id: "host1".into(),
             version: "0.1.0".into(),
             capabilities: HostCapabilities { keyboard: true, ..Default::default() },

@@ -23,6 +23,8 @@ pub struct HostAnnouncement {
     pub name: String,
     pub host: String,
     pub port: u16,
+    #[serde(default)]
+    pub session_port: u16,
     pub id: String,
     pub version: String,
     #[serde(default)]

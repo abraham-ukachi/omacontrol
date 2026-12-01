@@ -18,7 +18,12 @@ pub use protocol::{
 
 /// Default TCP port for the host service.
 pub const DEFAULT_PORT: u16 = 8765;
+/// Mutual-TLS session port, adjacent to the pairing port.
+pub const SESSION_PORT: u16 = 8766;
 
 pub use wire::{read_json, write_json};
-pub use identity::{fingerprint, HostIdentity};
+pub use identity::{
+    fingerprint, pairing_server_config, session_client_config, session_server_config,
+    HostIdentity,
+};
 pub use pairing::{generate_code, verify_code, PairedDevice, PendingPairing};

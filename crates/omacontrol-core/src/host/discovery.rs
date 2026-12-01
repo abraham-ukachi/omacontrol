@@ -42,6 +42,10 @@ pub(crate) fn parse_response(msg: &[u8]) -> Option<HostAnnouncement> {
         .get("port")
         .and_then(|v| v.parse::<u16>().ok())
         .unwrap_or(super::DEFAULT_PORT);
+    let session_port = txt
+        .get("sport")
+        .and_then(|v| v.parse::<u16>().ok())
+        .unwrap_or(port.saturating_add(1));
     let id = txt.get("id").cloned().unwrap_or_else(|| instance.clone());
     let name = txt.get("name").cloned().unwrap_or_else(|| instance.clone());
     let version = txt.get("v").cloned().unwrap_or_default();
@@ -53,6 +57,7 @@ pub(crate) fn parse_response(msg: &[u8]) -> Option<HostAnnouncement> {
         name,
         host: txt.get("host").cloned().unwrap_or_default(),
         port,
+        session_port,
         id,
         version,
         capabilities: caps,

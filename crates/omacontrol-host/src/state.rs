@@ -13,6 +13,7 @@ pub struct SessionInfo {
 
 #[derive(Debug, Default)]
 pub struct HostState {
+    pub host_name: String,
     pub capabilities: HostCapabilities,
     pub paired: HashMap<String, PairedDevice>,
     pub pending: Option<PendingPairing>,
@@ -22,6 +23,7 @@ pub struct HostState {
 impl HostState {
     pub fn new(capabilities: HostCapabilities) -> Self {
         Self {
+            host_name: "Omarchy".into(),
             capabilities,
             ..Self::default()
         }
