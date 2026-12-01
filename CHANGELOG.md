@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. Versions follow [SemVer](https://semver.org), see [CONTRIBUTING.md](./CONTRIBUTING.md#git-commit-messages) for the commit guidelines.
 
+## [0.7.1-beta] - 2026-12-01
+
+### Added
+- :lock: The Omarchy/Linux host now advertises pairing and mutual-TLS session ports, requires explicit approval, persists paired devices, and supports revocable sessions.
+- :sparkles: Settings includes host discovery, pairing state, persisted host identity, and mutual-TLS session Ping/Pong connectivity.
+- :white_check_mark: Loopback integration coverage verifies host pairing, mutual-TLS sessions, Ping/Pong, Close, and distinct listener ports.
+
 ## [0.7.0-beta] - 2026-11-18
 
 ### Added
