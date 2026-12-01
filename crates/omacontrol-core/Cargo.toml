@@ -10,7 +10,7 @@ repository.workspace = true
 [dependencies]
 base64 = "0.22"
 rand = "0.8"
-rcgen = { version = "0.13", default-features = false, features = ["ring", "crypto"] }
+rcgen = { version = "0.13", default-features = false, features = ["ring", "crypto", "pem"] }
 ring = "0.17"
 rsa = "0.9"
 log = "0.4"

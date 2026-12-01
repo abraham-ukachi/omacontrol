@@ -1,0 +1,15 @@
+[package]
+name = "omacontrol-host"
+description = "Omarchy/Linux host service for OmaControl"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+omacontrol-core = { path = "../omacontrol-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+log = "0.4"

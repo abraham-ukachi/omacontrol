@@ -1,0 +1,183 @@
+use std::collections::HashMap;
+use std::net::{SocketAddr, UdpSocket};
+use std::time::{Duration, Instant};
+
+use crate::{Error, Result};
+
+use super::protocol::{HostCapabilities};
+pub use super::protocol::HostAnnouncement;
+
+pub const SERVICE_TYPE: &str = "_omacontrol-host._tcp.local";
+const MDNS: &str = "224.0.0.251:5353";
+
+pub fn discover(wait: Duration) -> Result<Vec<HostAnnouncement>> {
+    let socket = UdpSocket::bind("0.0.0.0:0")?;
+    socket.set_read_timeout(Some(Duration::from_millis(250)))?;
+    let to: SocketAddr = MDNS.parse().expect("valid mDNS address");
+    socket.send_to(&crate::discovery::mdns_query(SERVICE_TYPE), to)?;
+
+    let mut found: HashMap<String, HostAnnouncement> = HashMap::new();
+    let started = Instant::now();
+    let mut buf = [0u8; 4096];
+    while started.elapsed() < wait {
+        let Ok((n, from)) = socket.recv_from(&mut buf) else {
+            continue;
+        };
+        if let Some(mut host) = parse_response(&buf[..n]) {
+            if host.host.is_empty() {
+                host.host = from.ip().to_string();
+            }
+            found.insert(host.id.clone(), host);
+        }
+    }
+    let mut hosts = found.into_values().collect::<Vec<_>>();
+    hosts.sort_by(|a, b| a.name.cmp(&b.name));
+    Ok(hosts)
+}
+
+pub(crate) fn parse_response(msg: &[u8]) -> Option<HostAnnouncement> {
+    let instance = crate::discovery::mdns_instance(msg, SERVICE_TYPE)?;
+    let txt = txt_records(msg);
+    let port = txt
+        .get("port")
+        .and_then(|v| v.parse::<u16>().ok())
+        .unwrap_or(super::DEFAULT_PORT);
+    let id = txt.get("id").cloned().unwrap_or_else(|| instance.clone());
+    let name = txt.get("name").cloned().unwrap_or_else(|| instance.clone());
+    let version = txt.get("v").cloned().unwrap_or_default();
+    let caps = txt
+        .get("caps")
+        .map(|c| parse_caps(c))
+        .unwrap_or_default();
+    Some(HostAnnouncement {
+        name,
+        host: txt.get("host").cloned().unwrap_or_default(),
+        port,
+        id,
+        version,
+        capabilities: caps,
+    })
+}
+
+fn parse_caps(raw: &str) -> HostCapabilities {
+    let mut caps = HostCapabilities::default();
+    for cap in raw.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+        match cap {
+            "keyboard" => caps.keyboard = true,
+            "pointer" => caps.pointer = true,
+            "desktop_view" => caps.desktop_view = true,
+            "displays" => caps.displays = true,
+            "audio_out" => caps.audio_out = true,
+            "mic_in" => caps.mic_in = true,
+            _ => {}
+        }
+    }
+    caps
+}
+
+fn txt_records(msg: &[u8]) -> HashMap<String, String> {
+    let mut out = HashMap::new();
+    for rr in dns_records(msg) {
+        if rr.kind != 16 {
+            continue;
+        }
+        let mut pos = 0usize;
+        while pos < rr.data.len() {
+            let len = rr.data[pos] as usize;
+            pos += 1;
+            if pos + len > rr.data.len() {
+                break;
+            }
+            let entry = String::from_utf8_lossy(&rr.data[pos..pos + len]);
+            pos += len;
+            if let Some((k, v)) = entry.split_once('=') {
+                out.insert(k.to_ascii_lowercase(), v.to_string());
+            }
+        }
+    }
+    out
+}
+
+struct DnsRecord<'a> {
+    kind: u16,
+    data: &'a [u8],
+}
+
+fn dns_records(msg: &[u8]) -> Vec<DnsRecord<'_>> {
+    if msg.len() < 12 || msg[2] & 0x80 == 0 {
+        return Vec::new();
+    }
+    let count = |i: usize| u16::from_be_bytes([msg[i], msg[i + 1]]) as usize;
+    let (questions, records) = (count(4), count(6) + count(8) + count(10));
+    let mut pos = 12;
+    for _ in 0..questions {
+        let Some((_, next)) = dns_name(msg, pos) else {
+            return Vec::new();
+        };
+        pos = next + 4;
+    }
+    let mut out = Vec::new();
+    for _ in 0..records {
+        let Some((_, next)) = dns_name(msg, pos) else {
+            break;
+        };
+        let Some(kind) = msg.get(next..next + 2).map(|b| u16::from_be_bytes([b[0], b[1]])) else {
+            break;
+        };
+        let Some(len) = msg.get(next + 8..next + 10).map(|b| u16::from_be_bytes([b[0], b[1]]) as usize) else {
+            break;
+        };
+        let data_start = next + 10;
+        let Some(data_end) = data_start.checked_add(len).filter(|&e| e <= msg.len()) else {
+            break;
+        };
+        out.push(DnsRecord {
+            kind,
+            data: &msg[data_start..data_end],
+        });
+        pos = data_end;
+    }
+    out
+}
+
+fn dns_name(msg: &[u8], mut pos: usize) -> Option<(Vec<String>, usize)> {
+    let mut labels = Vec::new();
+    let mut end = None;
+    for _ in 0..64 {
+        let len = *msg.get(pos)? as usize;
+        if len == 0 {
+            return Some((labels, end.unwrap_or(pos + 1)));
+        }
+        if len & 0xC0 == 0xC0 {
+            let ptr = ((len & 0x3F) << 8) | *msg.get(pos + 1)? as usize;
+            end.get_or_insert(pos + 2);
+            pos = ptr;
+            continue;
+        }
+        labels.push(String::from_utf8_lossy(msg.get(pos + 1..pos + 1 + len)?).into_owned());
+        pos += 1 + len;
+    }
+    None
+}
+
+pub fn mdns_query(service: &str) -> Vec<u8> {
+    crate::discovery::mdns_query(service)
+}
+
+pub fn service_error(msg: impl Into<String>) -> Error {
+    Error::Protocol(msg.into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_caps() {
+        let caps = parse_caps("keyboard,pointer,desktop_view");
+        assert!(caps.keyboard);
+        assert!(caps.pointer);
+        assert!(caps.desktop_view);
+        assert!(!caps.audio_out);
+    }
+}

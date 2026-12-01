@@ -15,6 +15,7 @@
 pub mod ac;
 pub mod discovery;
 pub mod feedback;
+pub mod host;
 pub mod ir;
 pub mod ir_import;
 pub mod key;

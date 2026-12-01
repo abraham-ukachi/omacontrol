@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/omacontrol-core", "app"]
+members = ["crates/omacontrol-core", "crates/omacontrol-host", "app"]
 
 [workspace.package]
 version = "0.7.0-beta"

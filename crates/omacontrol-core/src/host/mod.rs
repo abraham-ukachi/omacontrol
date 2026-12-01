@@ -1,0 +1,24 @@
+//! LAN host pairing and control protocol.
+//!
+//! The Linux host advertises `_omacontrol-host._tcp.local.` over mDNS. Phones discover it,
+//! pair with an explicit host-approved code, then open an authenticated mutual-TLS session.
+//! 1.0 is LAN-only: no relay, no unsolicited internet access, no silent grant of control.
+
+pub mod discovery;
+pub mod identity;
+pub mod pairing;
+pub mod protocol;
+pub mod wire;
+
+pub use discovery::{discover, HostAnnouncement, SERVICE_TYPE};
+pub use protocol::{
+    HostCapabilities, HostCommand, HostError, HostEvent, PairAccept, PairRequest, SessionHello,
+    SessionWelcome,
+};
+
+/// Default TCP port for the host service.
+pub const DEFAULT_PORT: u16 = 8765;
+
+pub use wire::{read_json, write_json};
+pub use identity::{fingerprint, HostIdentity};
+pub use pairing::{generate_code, verify_code, PairedDevice, PendingPairing};
