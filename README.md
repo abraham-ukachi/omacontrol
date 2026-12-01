@@ -179,7 +179,7 @@ The [GitHub 1.0 milestone](https://github.com/abraham-ukachi/omacontrol/mileston
 
 ### Required for 1.0
 
-- [ ] 🐧 **Omarchy/Linux desktop app**: install and run on Omarchy; follow changes to `~/.local/state/omarchy/current/theme/colors.toml` without restarting.
+- [x] 🐧 **Omarchy/Linux desktop app**: install and run on Omarchy; follow changes to `~/.local/state/omarchy/current/theme/colors.toml` without restarting.
 - [ ] 🔐 **Paired Linux host**: a discoverable host component for phone-to-computer features. LAN-only for 1.0, with authenticated/encrypted sessions and explicit pairing and host approval; no cloud relay.
 - [ ] 🖥️ **Remote desktop and display controls**: view and control the Omarchy desktop from the phone, including useful display controls such as brightness and monitor selection.
 - [ ] 🖐️ **Phone as computer input**: keyboard, one-to-five-finger trackpad gestures, and gyroscope-driven air-mouse cursor control.
