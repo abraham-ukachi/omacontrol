@@ -5,6 +5,7 @@
 //! 1.0 is LAN-only: no relay, no unsolicited internet access, no silent grant of control.
 
 pub mod discovery;
+pub mod client;
 pub mod identity;
 pub mod pairing;
 pub mod protocol;
@@ -23,7 +24,7 @@ pub const SESSION_PORT: u16 = 8766;
 
 pub use wire::{read_json, write_json};
 pub use identity::{
-    fingerprint, pairing_server_config, session_client_config, session_server_config,
-    HostIdentity,
+    fingerprint, pairing_client_config, pairing_server_config, session_client_config,
+    session_server_config, HostIdentity,
 };
 pub use pairing::{generate_code, verify_code, PairedDevice, PendingPairing};

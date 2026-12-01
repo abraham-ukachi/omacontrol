@@ -149,6 +149,68 @@ impl ServerCertVerifier for PinnedHostVerifier {
     }
 }
 
+#[derive(Debug)]
+struct AnyHostVerifier(Arc<rustls::crypto::CryptoProvider>);
+
+impl ServerCertVerifier for AnyHostVerifier {
+    fn verify_server_cert(
+        &self,
+        _end_entity: &CertificateDer<'_>,
+        _intermediates: &[CertificateDer<'_>],
+        _server_name: &ServerName<'_>,
+        _ocsp_response: &[u8],
+        _now: UnixTime,
+    ) -> std::result::Result<ServerCertVerified, rustls::Error> {
+        Ok(ServerCertVerified::assertion())
+    }
+
+    fn verify_tls12_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &DigitallySignedStruct,
+    ) -> std::result::Result<HandshakeSignatureValid, rustls::Error> {
+        rustls::crypto::verify_tls12_signature(
+            message,
+            cert,
+            dss,
+            &self.0.signature_verification_algorithms,
+        )
+    }
+
+    fn verify_tls13_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &DigitallySignedStruct,
+    ) -> std::result::Result<HandshakeSignatureValid, rustls::Error> {
+        rustls::crypto::verify_tls13_signature(
+            message,
+            cert,
+            dss,
+            &self.0.signature_verification_algorithms,
+        )
+    }
+
+    fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
+        self.0
+            .signature_verification_algorithms
+            .supported_schemes()
+    }
+}
+
+pub fn pairing_client_config() -> crate::Result<Arc<ClientConfig>> {
+    let provider = Arc::new(default_provider());
+    let verifier = AnyHostVerifier(provider.clone());
+    let config = ClientConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .map_err(|e| crate::Error::Protocol(format!("TLS versions: {e}")))?
+        .dangerous()
+        .with_custom_certificate_verifier(Arc::new(verifier))
+        .with_no_client_auth();
+    Ok(Arc::new(config))
+}
+
 pub fn session_client_config(
     client_identity: &HostIdentity,
     host_cert_pem: &str,
@@ -202,6 +264,7 @@ mod tests {
         let host = HostIdentity::generate("OmaControl Host").unwrap();
         let client = HostIdentity::generate("OmaControl Phone").unwrap();
         assert!(pairing_server_config(&host).is_ok());
+        assert!(pairing_client_config().is_ok());
         assert!(session_server_config(&host, std::slice::from_ref(&client.cert_pem)).is_ok());
         assert!(session_client_config(&client, &host.cert_pem).is_ok());
     }
