@@ -19,6 +19,9 @@ path = "src/main.rs"
 log = "0.4"
 omacontrol-core = { path = "../crates/omacontrol-core" }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+omacontrol-host = { path = "../crates/omacontrol-host" }
+
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 slint = "1"
 

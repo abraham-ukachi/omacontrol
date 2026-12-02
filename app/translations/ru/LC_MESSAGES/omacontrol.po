@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.3.6\n"
+"Project-Id-Version: OmaControl 0.8.0-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Russian\n"
@@ -515,6 +515,24 @@ msgstr "Сопряжено"
 
 msgid "Omarchy host"
 msgstr "Хост Omarchy"
+
+msgid "Omarchy Laptop"
+msgstr "Ноутбук Omarchy"
+
+msgid "IP address"
+msgstr "IP-адрес"
+
+msgid "Unavailable"
+msgstr "Недоступно"
+
+msgid "Pair request"
+msgstr "Запрос на сопряжение"
+
+msgid "{} wants to pair with this laptop."
+msgstr "{} хочет выполнить сопряжение с этим ноутбуком."
+
+msgid "Approve"
+msgstr "Разрешить"
 
 msgid "Not connected"
 msgstr "Нет подключения"

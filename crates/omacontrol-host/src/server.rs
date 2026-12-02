@@ -110,13 +110,12 @@ pub fn start(config: HostConfig) -> std::io::Result<HostServer> {
         version: env!("CARGO_PKG_VERSION").into(),
         capabilities: config.capabilities.clone(),
     };
-    let mdns_stop = mdns::spawn(announcement);
-
     let listener = TcpListener::bind(("0.0.0.0", config.port))?;
     listener.set_nonblocking(true)?;
     let session_port = config.session_port;
     let session_listener = TcpListener::bind(("0.0.0.0", session_port))?;
     session_listener.set_nonblocking(true)?;
+    let mdns_stop = mdns::spawn(announcement);
     let stop = Arc::new(AtomicBool::new(false));
     let stop_flag = stop.clone();
     let session_stop = stop.clone();

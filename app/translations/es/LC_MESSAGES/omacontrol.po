@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.3.6\n"
+"Project-Id-Version: OmaControl 0.8.0-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Spanish\n"
@@ -515,6 +515,24 @@ msgstr "Vinculado"
 
 msgid "Omarchy host"
 msgstr "Host Omarchy"
+
+msgid "Omarchy Laptop"
+msgstr "Portátil Omarchy"
+
+msgid "IP address"
+msgstr "Dirección IP"
+
+msgid "Unavailable"
+msgstr "No disponible"
+
+msgid "Pair request"
+msgstr "Solicitud de emparejamiento"
+
+msgid "{} wants to pair with this laptop."
+msgstr "{} quiere vincularse con este portátil."
+
+msgid "Approve"
+msgstr "Aprobar"
 
 msgid "Not connected"
 msgstr "Sin conexión"

@@ -44,13 +44,13 @@ And it wears every **Omarchy theme** 🎨: Tokyo Night, Gruvbox, Rose Pine, Flex
 
 | No. | Screen | What it does |
 |:----|:-------|:-------------|
-| 1 | *`Devices`* | Scans your network (SSDP + mDNS) behind an ASCII radar; **Add** by IP or over IR; swipe to remove after confirmation; long-press for rename, archive, move or remove; reorder in Move mode |
+| 1 | *`Devices`* | Scans your network (SSDP + mDNS) behind an ASCII radar; **Add** by IP, IR or **Omarchy Laptop**; shows this app's LAN IP; swipe to remove after confirmation; long-press for rename, archive, move or remove; reorder in Move mode |
 | 2 | *`Remote`* | Power, input, mute, the D-pad with an inverted-ink **OK**, back / home / menu, **VOL** & **CH** rockers, rewind / play / fast-forward, an in-place number pad (**123**) and trackpad, and a D-pad you can swipe round. Android TVs ask for their **pairing code** here, once, and get a mic: hold it to talk and let go to send, or tap it to listen hands-free and tap again to send (a TV that won't take the phone's audio gets the phone's own speech recognizer instead) |
 | 3 | *`Channels & apps`* | A big monospace channel display, **saved channels** (`4002` → **BFMTV**: type the number, **+ save**, name it; tap to tune, **long-press** to rename, **swipe up** to delete), streaming shortcuts, a number pad with CH / VOL keys, and **type to TV** |
 | 4 | *`Menu`* | Devices, Remote, Channels & apps, Settings |
 | 5 | *`AC`* | Air conditioners over IR: power, mode, fan, − 22° +, timer, sleep & swing |
 | 6 | *`AC setup`* | Tries each protocol or a pasted code (**Pronto**, raw, Flipper `.ir` or LIRC); long-press **Test** for a warned, cancellable 675-candidate NEC sweep; review a match with **Previous**/**Next** to replay candidates before saving |
-| 7 | *`Settings`* | **Language** (system default or a supported language), **Theme** (all 23 Omarchy themes), **About** and **Feedback** |
+| 7 | *`Settings`* | **Language** (system default or a supported language), **Theme** (all 23 Omarchy themes), **About** (including this app's LAN IP) and **Feedback**; Omarchy host discovery can be cancelled |
 
 > TIP: Tap the device's name at the top of the Remote, Channels or AC screen to jump back to your devices.
 
@@ -110,7 +110,7 @@ Versions as built on 2026-11-17:
 cargo test -p omacontrol-core          # Core tests, no TV needed
 cargo test -p omacontrol-core --release -- --ignored   # + Android TV pairing against a fake TV
 cargo run -p omacontrol                # the UI on your desktop
-cargo run -p omacontrol-host           # the LAN pairing service; approve phones in this terminal
+cargo run -p omacontrol-host           # optional standalone LAN pairing service
 cargo apk run --lib -p omacontrol      # on your Android phone (NDK + cargo-apk)
 ios/generate.sh && open ios/OmaControl.xcodeproj   # on your iPhone (macOS, Xcode, xcodegen)
 ```
@@ -129,7 +129,7 @@ install -Dm644 io.github.abraham_ukachi.omacontrol.desktop ~/.local/share/applic
 install -Dm644 omacontrol.png ~/.local/share/icons/hicolor/512x512/apps/omacontrol.png
 ```
 
-The desktop entry makes OmaControl available in the app launcher. Start the host service in a terminal with `omacontrol-host`; keep it running while pairing, and approve the phone's displayed request in that terminal. On Android, open Settings → Omarchy host → Discover, then tap the host you want to pair with. The bundle targets x86_64 Omarchy/Arch Linux and uses the system Wayland, Fontconfig and xkbcommon libraries.
+The desktop entry makes OmaControl available in the app launcher. The Linux app starts the LAN host service when launched if it is not already active, and asks you to approve each pairing request in the app. On Android, tap **Add → Omarchy Laptop** to open host discovery; it searches for up to one minute and can be stopped at any time. Both devices must be on the same LAN; allow mDNS on UDP `5353` and the host pairing/session ports (TCP `8765` and `8766`) through the firewall. The standalone `omacontrol-host` binary remains available when you want to run the service separately; it asks for approval in its terminal. The bundle targets x86_64 Omarchy/Arch Linux and uses the system Wayland, Fontconfig and xkbcommon libraries.
 
 ### iPhone and iPad (iOS 15+)
 

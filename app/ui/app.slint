@@ -1,5 +1,6 @@
 import "fonts/iAWriterMonoS-Regular.ttf";
 import { Theme, Feedback } from "theme.slint";
+import { Confirm } from "widgets.slint";
 import { DevicesPage, DeviceRow } from "devices.slint";
 import { RemotePage } from "remote.slint";
 import { KeypadPage, ChannelRow } from "keypad.slint";
@@ -44,10 +45,13 @@ export component AppWindow inherits Window {
     in property <[string]> languages;
     in-out property <string> language: "system";
     in property <string> version;
+    in property <string> ip-address;
+    in property <bool> can-add-host;
     in property <bool> has-ir;
     in property <string> host-status-code: "unpaired";
     in property <string> host-status-detail;
     in property <[string]> hosts;
+    in property <string> host-approval-name;
 
     // Channels saved by name for the current TV, and Android TV pairing.
     in property <[ChannelRow]> channels;
@@ -136,7 +140,9 @@ export component AppWindow inherits Window {
     callback voice-start();
     callback voice-stop();
     callback host-discover();
+    callback host-discover-cancel();
     callback host-select(int);
+    callback host-approve(bool);
 
     function open-menu() {
         root.back-page = root.page;
@@ -155,12 +161,19 @@ export component AppWindow inherits Window {
             devices: root.devices;
             scanning: root.scanning;
             subnet: root.subnet;
+            ip-address: root.ip-address;
+            can-add-host: root.can-add-host;
             archived-view <=> root.archived-view;
             kb-top: root.virtual-keyboard-position.y;
             kb-height: root.virtual-keyboard-size.height;
             menu => { root.open-menu(); }
             pick(i) => { root.pick(i); }
             rescan => { root.rescan(); }
+            add-host => {
+                root.settings-tab = 3;
+                root.page = 6;
+                root.host-discover();
+            }
             add-ip(ip) => { root.add-ip(ip); }
             has-ir: root.has-ir;
             add-ir(b) => { root.add-ir(b); }
@@ -308,6 +321,7 @@ export component AppWindow inherits Window {
             languages: root.languages;
             language <=> root.language;
             version: root.version;
+            ip-address: root.ip-address;
             tab <=> root.settings-tab;
             menu => { root.open-menu(); }
             pick-theme(t) => { root.pick-theme(t); }
@@ -324,9 +338,17 @@ export component AppWindow inherits Window {
             host-status-detail: root.host-status-detail;
             hosts: root.hosts;
             host-discover => { root.host-discover(); }
+            host-discover-cancel => { root.host-discover-cancel(); }
             host-select(i) => { root.host-select(i); }
             send-feedback => { root.send-feedback(); }
             kb-height: root.virtual-keyboard-size.height;
+        }
+        if root.host-approval-name != "": Confirm {
+            title: @tr("Pair request");
+            message: @tr("{} wants to pair with this laptop.", root.host-approval-name);
+            action: @tr("Approve");
+            confirmed => { root.host-approve(true); }
+            cancelled => { root.host-approve(false); }
         }
     }
 }

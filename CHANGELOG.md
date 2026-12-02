@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. Versions follow [SemVer](https://semver.org), see [CONTRIBUTING.md](./CONTRIBUTING.md#git-commit-messages) for the commit guidelines.
 
+## [0.8.0-beta] - 2026-12-02
+
+### Added
+- :computer: The Linux desktop app starts the LAN host service when launched, unless it is already active, and handles pairing approvals in-app.
+- :iphone: Mobile Devices → Add includes **Omarchy Laptop** and opens cancellable host discovery for up to one minute.
+- :globe_with_meridians: The app's LAN IP address appears below the Devices title and in About.
+
+### Changed
+- :memo: README documents automatic host startup, pairing approval, firewall ports and the mobile discovery flow.
+
 ## [0.7.2-beta] - 2026-12-01
 
 ### Fixed

@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.3.6\n"
+"Project-Id-Version: OmaControl 0.8.0-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Hindi\n"
@@ -515,6 +515,24 @@ msgstr "जुड़ा हुआ"
 
 msgid "Omarchy host"
 msgstr "Omarchy होस्ट"
+
+msgid "Omarchy Laptop"
+msgstr "Omarchy लैपटॉप"
+
+msgid "IP address"
+msgstr "IP पता"
+
+msgid "Unavailable"
+msgstr "उपलब्ध नहीं"
+
+msgid "Pair request"
+msgstr "पेयरिंग अनुरोध"
+
+msgid "{} wants to pair with this laptop."
+msgstr "{} इस लैपटॉप के साथ पेयर होना चाहता है।"
+
+msgid "Approve"
+msgstr "स्वीकृत करें"
 
 msgid "Not connected"
 msgstr "कनेक्ट नहीं है"

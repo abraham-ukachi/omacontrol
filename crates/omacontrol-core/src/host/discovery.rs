@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 use std::net::{SocketAddr, UdpSocket};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use crate::{Error, Result};
@@ -11,23 +12,42 @@ pub const SERVICE_TYPE: &str = "_omacontrol-host._tcp.local";
 const MDNS: &str = "224.0.0.251:5353";
 
 pub fn discover(wait: Duration) -> Result<Vec<HostAnnouncement>> {
+    discover_cancellable(wait, &AtomicBool::new(false))
+}
+
+pub fn discover_cancellable(wait: Duration, cancel: &AtomicBool) -> Result<Vec<HostAnnouncement>> {
     let socket = UdpSocket::bind("0.0.0.0:0")?;
     socket.set_read_timeout(Some(Duration::from_millis(250)))?;
     let to: SocketAddr = MDNS.parse().expect("valid mDNS address");
     socket.send_to(&crate::discovery::mdns_query(SERVICE_TYPE), to)?;
 
+    collect_responses(&socket, wait, cancel)
+}
+
+fn collect_responses(
+    socket: &UdpSocket,
+    wait: Duration,
+    cancel: &AtomicBool,
+) -> Result<Vec<HostAnnouncement>> {
     let mut found: HashMap<String, HostAnnouncement> = HashMap::new();
     let started = Instant::now();
     let mut buf = [0u8; 4096];
-    while started.elapsed() < wait {
-        let Ok((n, from)) = socket.recv_from(&mut buf) else {
-            continue;
-        };
-        if let Some(mut host) = parse_response(&buf[..n]) {
-            if host.host.is_empty() {
-                host.host = from.ip().to_string();
+    while started.elapsed() < wait && !cancel.load(Ordering::Relaxed) {
+        match socket.recv_from(&mut buf) {
+            Ok((n, from)) => {
+                if let Some(mut host) = parse_response(&buf[..n]) {
+                    if host.host.is_empty() {
+                        host.host = from.ip().to_string();
+                    }
+                    found.insert(host.id.clone(), host);
+                }
             }
-            found.insert(host.id.clone(), host);
+            Err(error)
+                if matches!(
+                    error.kind(),
+                    std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+                ) => {}
+            Err(error) => return Err(error.into()),
         }
     }
     let mut hosts = found.into_values().collect::<Vec<_>>();
@@ -179,6 +199,10 @@ pub fn service_error(msg: impl Into<String>) -> Error {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::net::UdpSocket;
+    use std::sync::atomic::AtomicBool;
+    use std::sync::Arc;
+    use std::thread;
 
     #[test]
     fn parses_caps() {
@@ -187,5 +211,26 @@ mod tests {
         assert!(caps.pointer);
         assert!(caps.desktop_view);
         assert!(!caps.audio_out);
+    }
+
+    #[test]
+    fn discovery_can_be_cancelled_before_timeout() {
+        let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
+        socket
+            .set_read_timeout(Some(Duration::from_millis(20)))
+            .unwrap();
+        let cancel = Arc::new(AtomicBool::new(false));
+        let stop = cancel.clone();
+        let canceller = thread::spawn(move || {
+            thread::sleep(Duration::from_millis(60));
+            stop.store(true, Ordering::Relaxed);
+        });
+
+        let started = Instant::now();
+        let hosts = collect_responses(&socket, Duration::from_secs(5), &cancel).unwrap();
+        canceller.join().unwrap();
+
+        assert!(hosts.is_empty());
+        assert!(started.elapsed() < Duration::from_secs(1));
     }
 }

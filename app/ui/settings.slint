@@ -52,6 +52,18 @@ component Link inherits Rectangle {
     touch := TouchArea { clicked => { root.clicked(); } }
 }
 
+component InfoRow inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    height: 50px;
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        Text { text: root.label; color: Theme.muted; font-size: 15px; vertical-alignment: center; }
+        Text { text: root.value; color: Theme.fg; font-size: 15px; vertical-alignment: center; horizontal-alignment: right; overflow: elide; }
+    }
+}
+
 
 // One Settings row, laid out like a device on Home: the setting, then its current value.
 component SettingRow inherits Rectangle {
@@ -100,6 +112,7 @@ export component SettingsPage inherits Rectangle {
     in property <[string]> languages;
     in-out property <string> language: "system";
     in property <string> version;
+    in property <string> ip-address;
     in property <string> host-status-code: "unpaired";
     in property <string> host-status-detail;
     in property <[string]> hosts;
@@ -122,6 +135,7 @@ export component SettingsPage inherits Rectangle {
     in property <bool> fb-sending;
     callback send-feedback();
     callback host-discover();
+    callback host-discover-cancel();
     callback host-select(int);
     // The on-screen keyboard's height, so the form can scroll above it.
     in property <length> kb-height;
@@ -210,6 +224,7 @@ export component SettingsPage inherits Rectangle {
                 Link { label: @tr("Source"); value: "github.com/abraham-ukachi/omacontrol"; clicked => { root.open-url("https://github.com/abraham-ukachi/omacontrol"); } }
                 Link { label: @tr("License"); value: "MIT"; clicked => { root.open-url("https://github.com/abraham-ukachi/omacontrol/blob/main/LICENSE"); } }
                 Link { label: @tr("Version"); value: root.version; clicked => { root.open-url("https://github.com/abraham-ukachi/omacontrol/releases"); } }
+                InfoRow { label: @tr("IP address"); value: root.ip-address == "" ? @tr("Unavailable") : root.ip-address; }
                 Rectangle { height: 16px; }
                 Text { x: 8px; text: @tr("MOTTO: We'll always do more"); color: Theme.muted; font-size: 13px; }
             }
@@ -268,10 +283,16 @@ export component SettingsPage inherits Rectangle {
                     spacing: Theme.gap;
                     Key {
                         horizontal-stretch: 1;
-                        label: root.host-status-code == "discovering" || root.host-status-code == "pairing" ? "…" : @tr("Discover");
+                        label: root.host-status-code == "discovering" ? @tr("Cancel") : root.host-status-code == "pairing" ? "…" : @tr("Discover");
                         kind: KeyKind.primary;
                         font-size: 18px;
-                        clicked => { if root.host-status-code != "discovering" && root.host-status-code != "pairing" { root.host-discover(); } }
+                        clicked => {
+                            if root.host-status-code == "discovering" {
+                                root.host-discover-cancel();
+                            } else if root.host-status-code != "pairing" {
+                                root.host-discover();
+                            }
+                        }
                     }
                 }
             }

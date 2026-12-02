@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.3.6\n"
+"Project-Id-Version: OmaControl 0.8.0-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Simplified Chinese\n"
@@ -515,6 +515,24 @@ msgstr "已配对"
 
 msgid "Omarchy host"
 msgstr "Omarchy 主机"
+
+msgid "Omarchy Laptop"
+msgstr "Omarchy 笔记本电脑"
+
+msgid "IP address"
+msgstr "IP 地址"
+
+msgid "Unavailable"
+msgstr "不可用"
+
+msgid "Pair request"
+msgstr "配对请求"
+
+msgid "{} wants to pair with this laptop."
+msgstr "{} 想与此笔记本电脑配对。"
+
+msgid "Approve"
+msgstr "批准"
 
 msgid "Not connected"
 msgstr "未连接"

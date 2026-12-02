@@ -161,11 +161,14 @@ export component DevicesPage inherits Rectangle {
     in property <string> subnet;
     in property <bool> has-ir;
     in property <bool> archived-view;
+    in property <bool> can-add-host;
+    in property <string> ip-address;
     in property <length> kb-top;
     in property <length> kb-height;
     callback menu;
     callback pick(string);
     callback rescan;
+    callback add-host();
     callback add-ip(string);
     callback add-ir(string);
     callback add-ac();
@@ -187,7 +190,7 @@ export component DevicesPage inherits Rectangle {
         ? root.kb-top - root.absolute-position.y - 8px
         : root.height;
     property <string> rename-text;
-    property <length> footer-height: root.adding && root.has-ir && root.kb-height == 0px ? 280px + Theme.gap * 6.5 + 36px : root.adding ? 136px : 64px;
+    property <length> footer-height: root.adding && root.has-ir && root.kb-height == 0px ? (root.can-add-host ? 340px : 280px) + Theme.gap * 6.5 + 36px : root.adding ? (root.can-add-host ? 196px : 136px) : 64px;
     property <length> footer-y: root.adding && root.kb-height > 0px
         ? max(0px, min(root.height - self.footer-height, root.kb-top - root.absolute-position.y - self.footer-height))
         : root.height - self.footer-height;
@@ -196,7 +199,7 @@ export component DevicesPage inherits Rectangle {
 
     VerticalLayout {
         spacing: Theme.gap;
-        Header { title: @tr("Devices"); menu => { root.menu(); } }
+        Header { title: @tr("Devices"); subtitle: root.ip-address; menu => { root.menu(); } }
         if !root.scanning && !root.archived-view: VerticalLayout {
             padding: 8px;
             padding-top: 22px;
@@ -289,6 +292,13 @@ export component DevicesPage inherits Rectangle {
         animate y { duration: 160ms; easing: ease-out; }
         VerticalLayout {
             spacing: Theme.gap;
+            if root.adding && root.can-add-host: Key {
+                height: 52px;
+                label: @tr("Omarchy Laptop");
+                kind: KeyKind.operator;
+                font-size: 15px;
+                clicked => { root.add-host(); root.adding = false; }
+            }
             // "IR" heads the infrared choices, a little more room above than below.
             if root.adding && root.has-ir && root.kb-height == 0px: VerticalLayout {
                 padding-top: Theme.gap * 3.5;

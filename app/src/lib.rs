@@ -10,6 +10,8 @@ use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
+#[cfg(target_os = "linux")]
+use std::time::Instant;
 
 use std::cell::{Cell, RefCell};
 
@@ -23,6 +25,9 @@ use omacontrol_core::{
     IrTransmitter, Key, Remote, Store, Theme as OmaTheme, Transport,
 };
 use slint::{Color, ModelRc, SharedString, VecModel};
+
+#[cfg(target_os = "linux")]
+use omacontrol_host::{HostConfig, HostServer};
 
 slint::include_modules!();
 
@@ -75,6 +80,86 @@ fn version_line() -> String {
         std::env::consts::OS
     };
     format!("{} · {os}", env!("CARGO_PKG_VERSION"))
+}
+
+fn local_ip_address() -> Option<String> {
+    for destination in [("224.0.0.251", 5353), ("192.0.2.1", 9)] {
+        let Ok(socket) = std::net::UdpSocket::bind("0.0.0.0:0") else {
+            continue;
+        };
+        if socket.connect(destination).is_ok() {
+            if let Ok(address) = socket.local_addr() {
+                if let std::net::IpAddr::V4(ip) = address.ip() {
+                    if !ip.is_loopback() && !ip.is_unspecified() {
+                        return Some(ip.to_string());
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+#[cfg(target_os = "linux")]
+struct HostApprovalRequest {
+    device_name: String,
+    response: Sender<bool>,
+}
+
+#[cfg(target_os = "linux")]
+struct PendingHostApproval {
+    response: Sender<bool>,
+    deadline: Instant,
+}
+
+#[cfg(target_os = "linux")]
+fn start_linux_host_server(approval_tx: Sender<HostApprovalRequest>) -> Option<HostServer> {
+    use std::net::{SocketAddr, TcpStream};
+
+    let mut config = HostConfig::default();
+    config.name = std::env::var("OMACONTROL_HOST_NAME").unwrap_or_else(|_| "Omarchy".into());
+    config.port = std::env::var("OMACONTROL_HOST_PORT")
+        .ok()
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(config.port);
+    config.session_port = std::env::var("OMACONTROL_HOST_SESSION_PORT")
+        .ok()
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(config.session_port);
+
+    let service_active = |port| {
+        let address = SocketAddr::from(([127, 0, 0, 1], port));
+        TcpStream::connect_timeout(&address, Duration::from_millis(150)).is_ok()
+    };
+    if service_active(config.port) && service_active(config.session_port) {
+        log::info!("OmaControl host service is already active");
+        return None;
+    }
+
+    config.approve = Arc::new(move |request, _code| {
+        let (response, answer) = mpsc::channel();
+        if approval_tx
+            .send(HostApprovalRequest {
+                device_name: request.device_name.clone(),
+                response,
+            })
+            .is_err()
+        {
+            return false;
+        }
+        answer.recv_timeout(Duration::from_secs(25)).unwrap_or(false)
+    });
+
+    match omacontrol_host::start(config) {
+        Ok(server) => {
+            log::info!("OmaControl host service started with the desktop app");
+            Some(server)
+        }
+        Err(error) => {
+            log::error!("could not start OmaControl host service: {error}");
+            None
+        }
+    }
 }
 
 enum TvStatus {
@@ -621,6 +706,10 @@ fn rows(store: &Store, archived: bool) -> ModelRc<DeviceRow> {
 /// Starts the app. `inset_top` / `inset_bottom` keep the UI clear of the status and navigation bars.
 pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
     let ui = AppWindow::new().expect("the window opens");
+    #[cfg(target_os = "linux")]
+    let (host_approval_tx, host_approval_rx) = mpsc::channel::<HostApprovalRequest>();
+    #[cfg(target_os = "linux")]
+    let host_server = start_linux_host_server(host_approval_tx);
     let store = Arc::new(Mutex::new(Store::load(&data_dir)));
     let selected_language = store
         .lock()
@@ -691,6 +780,8 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
     ui.set_inset_top(inset_top);
     ui.set_inset_bottom(inset_bottom);
     ui.set_version(env!("CARGO_PKG_VERSION").into());
+    ui.set_ip_address(local_ip_address().unwrap_or_default().into());
+    ui.set_can_add_host(cfg!(any(target_os = "android", target_os = "ios")));
     let apps: Vec<SharedString> = App::ALL.iter().map(|a| a.label().into()).collect();
     ui.set_apps(ModelRc::from(Rc::new(VecModel::from(apps))));
     let themes: Vec<SharedString> = OmaTheme::all().into_iter().map(|t| t.name.into()).collect();
@@ -713,7 +804,8 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
 
     let ir = blaster();
     ui.set_has_ir(ir.is_some());
-    let jobs = spawn_worker(ui.as_weak(), store.clone(), ir);
+    let host_discovery_cancel = Arc::new(AtomicBool::new(false));
+    let jobs = spawn_worker(ui.as_weak(), store.clone(), ir, host_discovery_cancel.clone());
 
     wire_voice(&ui, &jobs);
 
@@ -1332,13 +1424,77 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
         let _ = tx.send(Job::CancelPair);
     });
     let tx = jobs.clone();
+    let cancel = host_discovery_cancel.clone();
     ui.on_host_discover(move || {
+        cancel.store(false, Ordering::Relaxed);
         let _ = tx.send(Job::HostDiscover);
+    });
+    let cancel = host_discovery_cancel.clone();
+    ui.on_host_discover_cancel(move || {
+        cancel.store(true, Ordering::Relaxed);
     });
     let tx = jobs.clone();
     ui.on_host_select(move |index| {
         let _ = tx.send(Job::HostSelect(index));
     });
+
+    #[cfg(target_os = "linux")]
+    let _host_approval_timer = if host_server.is_some() {
+        let pending = Rc::new(RefCell::new(None::<PendingHostApproval>));
+        let (pending_for_action, weak) = (pending.clone(), ui.as_weak());
+        ui.on_host_approve(move |approved| {
+            if let Some(request) = pending_for_action.borrow_mut().take() {
+                let _ = request.response.send(approved);
+            }
+            if let Some(ui) = weak.upgrade() {
+                ui.set_host_approval_name("".into());
+            }
+        });
+
+        let (pending_for_timer, weak) = (pending, ui.as_weak());
+        let approvals = host_approval_rx;
+        let approval_timer = slint::Timer::default();
+        approval_timer.start(
+            slint::TimerMode::Repeated,
+            Duration::from_millis(100),
+            move || {
+                let expired = pending_for_timer
+                    .borrow()
+                    .as_ref()
+                    .is_some_and(|request| request.deadline <= Instant::now());
+                if expired {
+                    if let Some(request) = pending_for_timer.borrow_mut().take() {
+                        let _ = request.response.send(false);
+                    }
+                    if let Some(ui) = weak.upgrade() {
+                        ui.set_host_approval_name("".into());
+                    }
+                }
+
+                if pending_for_timer.borrow().is_some() {
+                    return;
+                }
+                match approvals.try_recv() {
+                    Ok(request) => {
+                        let Some(ui) = weak.upgrade() else {
+                            let _ = request.response.send(false);
+                            return;
+                        };
+                        ui.set_host_approval_name(request.device_name.into());
+                        *pending_for_timer.borrow_mut() = Some(PendingHostApproval {
+                            response: request.response,
+                            deadline: Instant::now() + Duration::from_secs(25),
+                        });
+                    }
+                    Err(mpsc::TryRecvError::Empty) => {}
+                    Err(mpsc::TryRecvError::Disconnected) => {}
+                }
+            },
+        );
+        Some(approval_timer)
+    } else {
+        None
+    };
 
     // Settings.
     ui.on_open_url(|url| open_url(&url));
@@ -1408,7 +1564,27 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
         .as_ref()
         .map(|(_, source)| watch_omarchy_theme(ui.as_weak(), store.clone(), source.clone()));
 
+    let ip_address_weak = ui.as_weak();
+    let ip_address_timer = slint::Timer::default();
+    ip_address_timer.start(
+        slint::TimerMode::Repeated,
+        Duration::from_secs(5),
+        move || {
+            let address = local_ip_address().unwrap_or_default();
+            if let Some(ui) = ip_address_weak.upgrade() {
+                if ui.get_ip_address() != address {
+                    ui.set_ip_address(address.into());
+                }
+            }
+        },
+    );
+    let _ip_address_timer = ip_address_timer;
+
     ui.run().expect("the event loop runs");
+    #[cfg(target_os = "linux")]
+    if let Some(server) = host_server {
+        server.stop();
+    }
 }
 
 /// Guesses the brand of a TV added by IP from the ports it answers on.
@@ -1438,6 +1614,7 @@ fn spawn_worker(
     weak: slint::Weak<AppWindow>,
     store: Arc<Mutex<Store>>,
     ir: Option<Arc<dyn IrTransmitter>>,
+    host_discovery_cancel: Arc<AtomicBool>,
 ) -> Sender<Job> {
     let (tx, rx) = mpsc::channel::<Job>();
     let status = |weak: &slint::Weak<AppWindow>, state: TvStatus, online: bool| {
@@ -1452,42 +1629,56 @@ fn spawn_worker(
         let mut voice_error = false;
         // An Android TV showing its pairing code, waiting for the user to type it.
         let mut pending: Option<(Device, Pairing)> = None;
-        let mut discovered_hosts = Vec::<HostAnnouncement>::new();
+        let discovered_hosts = Arc::new(Mutex::new(Vec::<HostAnnouncement>::new()));
         for job in rx {
             match job {
                 Job::HostDiscover => {
                     update_host_status(&weak, "discovering", "Looking for an OmaControl host…");
-                    let hosts = match omacontrol_core::host::discover(Duration::from_secs(3)) {
-                        Ok(hosts) => hosts,
-                        Err(error) => {
-                            discovered_hosts.clear();
-                            let _ =
-                                weak.upgrade_in_event_loop(|ui| ui.set_hosts(ModelRc::default()));
-                            update_host_status(&weak, "error", &error.to_string());
-                            continue;
+                    let weak = weak.clone();
+                    let discovered_hosts = discovered_hosts.clone();
+                    let cancel = host_discovery_cancel.clone();
+                    thread::spawn(move || {
+                        let hosts = match omacontrol_core::host::discover_cancellable(
+                            Duration::from_secs(60),
+                            &cancel,
+                        ) {
+                            Ok(hosts) => hosts,
+                            Err(error) => {
+                                discovered_hosts.lock().unwrap().clear();
+                                let _ = weak.upgrade_in_event_loop(|ui| {
+                                    ui.set_hosts(ModelRc::default())
+                                });
+                                update_host_status(&weak, "error", &error.to_string());
+                                return;
+                            }
+                        };
+                        *discovered_hosts.lock().unwrap() = hosts;
+                        let host_rows = discovered_hosts
+                            .lock()
+                            .unwrap()
+                            .iter()
+                            .map(|host| format!("{} ({})", host.name, host.host).into())
+                            .collect::<Vec<SharedString>>();
+                        let has_hosts = !host_rows.is_empty();
+                        let cancelled = cancel.load(Ordering::Relaxed);
+                        let _ = weak.upgrade_in_event_loop(move |ui| {
+                            ui.set_hosts(ModelRc::from(Rc::new(VecModel::from(host_rows))));
+                        });
+                        if !has_hosts && cancelled {
+                            update_host_status(&weak, "unpaired", "");
+                        } else if !has_hosts {
+                            update_host_status(&weak, "error", "No OmaControl host found on this network.");
+                        } else {
+                            update_host_status(&weak, "unpaired", "Select a host to pair.");
                         }
-                    };
-                    discovered_hosts = hosts;
-                    let host_rows = discovered_hosts
-                        .iter()
-                        .map(|host| format!("{} ({})", host.name, host.host).into())
-                        .collect::<Vec<SharedString>>();
-                    let has_hosts = !host_rows.is_empty();
-                    let _ = weak.upgrade_in_event_loop(move |ui| {
-                        ui.set_hosts(ModelRc::from(Rc::new(VecModel::from(host_rows))));
                     });
-                    if !has_hosts {
-                        update_host_status(&weak, "error", "No OmaControl host found on this network.");
-                    } else {
-                        update_host_status(&weak, "unpaired", "Select a host to pair.");
-                    }
                 }
                 Job::HostSelect(index) => {
                     let Ok(index) = usize::try_from(index) else {
                         update_host_status(&weak, "error", "Invalid host selection.");
                         continue;
                     };
-                    let Some(host) = discovered_hosts.get(index).cloned() else {
+                    let Some(host) = discovered_hosts.lock().unwrap().get(index).cloned() else {
                         update_host_status(
                             &weak,
                             "error",

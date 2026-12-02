@@ -11,7 +11,7 @@ pub mod pairing;
 pub mod protocol;
 pub mod wire;
 
-pub use discovery::{discover, HostAnnouncement, SERVICE_TYPE};
+pub use discovery::{discover, discover_cancellable, HostAnnouncement, SERVICE_TYPE};
 pub use protocol::{
     HostCapabilities, HostCommand, HostError, HostEvent, PairAccept, PairRequest, SessionHello,
     SessionWelcome,

@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.3.6\n"
+"Project-Id-Version: OmaControl 0.8.0-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Turkish\n"
@@ -515,6 +515,24 @@ msgstr "Eşleştirildi"
 
 msgid "Omarchy host"
 msgstr "Omarchy ana bilgisayarı"
+
+msgid "Omarchy Laptop"
+msgstr "Omarchy Dizüstü"
+
+msgid "IP address"
+msgstr "IP adresi"
+
+msgid "Unavailable"
+msgstr "Kullanılamıyor"
+
+msgid "Pair request"
+msgstr "Eşleştirme isteği"
+
+msgid "{} wants to pair with this laptop."
+msgstr "{} bu dizüstü bilgisayarla eşleşmek istiyor."
+
+msgid "Approve"
+msgstr "Onayla"
 
 msgid "Not connected"
 msgstr "Bağlı değil"

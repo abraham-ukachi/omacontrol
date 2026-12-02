@@ -3490,7 +3490,7 @@ dependencies = [
 
 [[package]]
 name = "omacontrol"
-version = "0.7.2-beta"
+version = "0.8.0-beta"
 dependencies = [
  "android-build",
  "android_logger",
@@ -3501,13 +3501,14 @@ dependencies = [
  "objc2 0.6.5",
  "objc2-foundation 0.3.2",
  "omacontrol-core",
+ "omacontrol-host",
  "slint",
  "slint-build",
 ]
 
 [[package]]
 name = "omacontrol-core"
-version = "0.7.2-beta"
+version = "0.8.0-beta"
 dependencies = [
  "base64 0.22.1",
  "log",
@@ -3528,7 +3529,7 @@ dependencies = [
 
 [[package]]
 name = "omacontrol-host"
-version = "0.7.2-beta"
+version = "0.8.0-beta"
 dependencies = [
  "log",
  "omacontrol-core",
