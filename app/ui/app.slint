@@ -95,6 +95,18 @@ export component AppWindow inherits Window {
     in-out property <string> ac-import-key;
     in-out property <string> ac-import-error;
     callback ac-import(string, string);
+    in property <bool> ac-database-active;
+    in property <bool> ac-database-loading;
+    in property <bool> ac-database-can-back;
+    in property <string> ac-database-location;
+    in-out property <string> ac-database-query;
+    in property <string> ac-database-error;
+    in property <[string]> ac-database-items;
+    callback ac-database-open();
+    callback ac-database-select(int);
+    callback ac-database-query-changed(string);
+    callback ac-database-back();
+    callback ac-database-close();
     in property <string> ac-setup-protocol;
     in property <string> ac-setup-error;
     in property <int> ac-setup-index;
@@ -281,6 +293,18 @@ export component AppWindow inherits Window {
             import-key <=> root.ac-import-key;
             import-error <=> root.ac-import-error;
             import(k, t) => { root.ac-import(k, t); }
+            database-active: root.ac-database-active;
+            database-loading: root.ac-database-loading;
+            database-can-back: root.ac-database-can-back;
+            database-location: root.ac-database-location;
+            database-query <=> root.ac-database-query;
+            database-error: root.ac-database-error;
+            database-items: root.ac-database-items;
+            database-open => { root.ac-database-open(); }
+            database-select(i) => { root.ac-database-select(i); }
+            database-query-changed(text) => { root.ac-database-query-changed(text); }
+            database-back => { root.ac-database-back(); }
+            database-close => { root.ac-database-close(); }
             menu => { root.open-menu(); }
             action(a) => { root.ac-action(a); }
             devices => { root.page = 0; }

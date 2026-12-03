@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.8.0-beta\n"
+"Project-Id-Version: OmaControl 0.9.0-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Japanese\n"
@@ -434,6 +434,33 @@ msgstr "インポート"
 
 msgid "Import a code for {}"
 msgstr "{} のコードをインポート"
+
+msgid "Search code database"
+msgstr "赤外線コードデータベースを検索"
+
+msgid "Flipper-IRDB"
+msgstr "Flipper-IRDB"
+
+msgid "AC codes · CC0-1.0 · Internet required"
+msgstr "エアコンコード · CC0-1.0 · インターネット接続が必要"
+
+msgid "Search brands and codes"
+msgstr "ブランドとコードを検索"
+
+msgid "Loading database…"
+msgstr "データベースを読み込み中…"
+
+msgid "Database error: {}"
+msgstr "データベースエラー: {}"
+
+msgid "No matching AC codes"
+msgstr "一致するエアコンコードがありません"
+
+msgid "Select a brand, model, then signal"
+msgstr "ブランド、モデル、信号の順に選択"
+
+msgid "Back"
+msgstr "戻る"
 
 msgid "Listening · release to send"
 msgstr "聞き取り中 · 指を離すと送信"

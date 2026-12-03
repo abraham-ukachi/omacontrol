@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Versions follow [SemVer](https://semver.org), see [CONTRIBUTING.md](./CONTRIBUTING.md#git-commit-messages) for the commit guidelines.
 
+## [0.9.0-beta] - 2026-12-03
+
+### Added
+- :mag: AC setup can search the Flipper-IRDB AC collection by brand and model, filter results, and import supported signals directly. Requests are bounded and use HTTPS; internet access is required.
+- :globe_with_meridians: The database picker is translated in all ten bundled languages.
+
 ## [0.8.0-beta] - 2026-12-02
 
 ### Added

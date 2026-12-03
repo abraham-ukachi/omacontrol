@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.8.0-beta\n"
+"Project-Id-Version: OmaControl 0.9.0-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Italian\n"
@@ -434,6 +434,33 @@ msgstr "Importa"
 
 msgid "Import a code for {}"
 msgstr "Importa un codice per {}"
+
+msgid "Search code database"
+msgstr "Cerca nel database dei codici IR"
+
+msgid "Flipper-IRDB"
+msgstr "Flipper-IRDB"
+
+msgid "AC codes · CC0-1.0 · Internet required"
+msgstr "Codici AC · CC0-1.0 · Internet necessario"
+
+msgid "Search brands and codes"
+msgstr "Cerca marche e codici"
+
+msgid "Loading database…"
+msgstr "Caricamento del database…"
+
+msgid "Database error: {}"
+msgstr "Errore del database: {}"
+
+msgid "No matching AC codes"
+msgstr "Nessun codice AC corrispondente"
+
+msgid "Select a brand, model, then signal"
+msgstr "Seleziona marca, modello e poi segnale"
+
+msgid "Back"
+msgstr "Indietro"
 
 msgid "Listening · release to send"
 msgstr "In ascolto · rilascia per inviare"

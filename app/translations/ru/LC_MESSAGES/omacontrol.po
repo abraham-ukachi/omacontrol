@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.8.0-beta\n"
+"Project-Id-Version: OmaControl 0.9.0-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Russian\n"
@@ -434,6 +434,33 @@ msgstr "Импорт"
 
 msgid "Import a code for {}"
 msgstr "Импорт кода для {}"
+
+msgid "Search code database"
+msgstr "Поиск в базе ИК-кодов"
+
+msgid "Flipper-IRDB"
+msgstr "Flipper-IRDB"
+
+msgid "AC codes · CC0-1.0 · Internet required"
+msgstr "Коды кондиционеров · CC0-1.0 · нужен интернет"
+
+msgid "Search brands and codes"
+msgstr "Поиск марок и кодов"
+
+msgid "Loading database…"
+msgstr "Загрузка базы данных…"
+
+msgid "Database error: {}"
+msgstr "Ошибка базы данных: {}"
+
+msgid "No matching AC codes"
+msgstr "Подходящие коды кондиционера не найдены"
+
+msgid "Select a brand, model, then signal"
+msgstr "Выберите марку, модель, затем сигнал"
+
+msgid "Back"
+msgstr "Назад"
 
 msgid "Listening · release to send"
 msgstr "Слушаю · отпустите, чтобы отправить"

@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.8.0-beta\n"
+"Project-Id-Version: OmaControl 0.9.0-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Simplified Chinese\n"
@@ -434,6 +434,33 @@ msgstr "导入"
 
 msgid "Import a code for {}"
 msgstr "为 {} 导入代码"
+
+msgid "Search code database"
+msgstr "搜索红外代码数据库"
+
+msgid "Flipper-IRDB"
+msgstr "Flipper-IRDB"
+
+msgid "AC codes · CC0-1.0 · Internet required"
+msgstr "空调代码 · CC0-1.0 · 需要互联网"
+
+msgid "Search brands and codes"
+msgstr "搜索品牌和代码"
+
+msgid "Loading database…"
+msgstr "正在加载数据库…"
+
+msgid "Database error: {}"
+msgstr "数据库错误：{}"
+
+msgid "No matching AC codes"
+msgstr "没有匹配的空调代码"
+
+msgid "Select a brand, model, then signal"
+msgstr "依次选择品牌、型号和信号"
+
+msgid "Back"
+msgstr "返回"
 
 msgid "Listening · release to send"
 msgstr "正在聆听 · 松开发送"

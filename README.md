@@ -49,7 +49,7 @@ And it wears every **Omarchy theme** 🎨: Tokyo Night, Gruvbox, Rose Pine, Flex
 | 3 | *`Channels & apps`* | A big monospace channel display, **saved channels** (`4002` → **BFMTV**: type the number, **+ save**, name it; tap to tune, **long-press** to rename, **swipe up** to delete), streaming shortcuts, a number pad with CH / VOL keys, and **type to TV** |
 | 4 | *`Menu`* | Devices, Remote, Channels & apps, Settings |
 | 5 | *`AC`* | Air conditioners over IR: power, mode, fan, − 22° +, timer, sleep & swing |
-| 6 | *`AC setup`* | Tries each protocol or a pasted code (**Pronto**, raw, Flipper `.ir` or LIRC); long-press **Test** for a warned, cancellable 675-candidate NEC sweep; review a match with **Previous**/**Next** to replay candidates before saving |
+| 6 | *`AC setup`* | Tries each protocol, a pasted code (**Pronto**, raw, Flipper `.ir` or LIRC), or searches Flipper-IRDB online; long-press **Test** for a warned, cancellable 675-candidate NEC sweep; review a match with **Previous**/**Next** to replay candidates before saving |
 | 7 | *`Settings`* | **Language** (system default or a supported language), **Theme** (all 23 Omarchy themes), **About** (including this app's LAN IP) and **Feedback**; Omarchy host discovery can be cancelled |
 
 > TIP: Tap the device's name at the top of the Remote, Channels or AC screen to jump back to your devices.
@@ -93,7 +93,7 @@ Versions as built on 2026-11-17:
 |:----|:------|:-----|:-------------|
 | 1 | *`Discovery`* | [crates/omacontrol-core/src/discovery.rs](./crates/omacontrol-core/src/discovery.rs) | Sends SSDP `M-SEARCH` for each brand and an mDNS query for `_androidtvremote2._tcp`, tells them apart, reads the TV's friendly name |
 | 2 | *`Protocols`* | [crates/omacontrol-core/src/tv/](./crates/omacontrol-core/src/tv) | One module per brand behind the same `Remote` trait (`press`, `type_text`, `launch`). Android TV ([`androidtv.rs`](./crates/omacontrol-core/src/tv/androidtv.rs)) speaks protobuf over TLS with its own certificate, tested end to end against a fake TV |
-| 3 | *`Infrared`* | [crates/omacontrol-core/src/ir.rs](./crates/omacontrol-core/src/ir.rs) | NEC, Samsung32, Sony SIRC & Pronto → pulse patterns, plus the TV code sets; `ir_import.rs` reads pasted Pronto, raw, Flipper `.ir` and LIRC codes |
+| 3 | *`Infrared`* | [crates/omacontrol-core/src/ir.rs](./crates/omacontrol-core/src/ir.rs) | NEC, Samsung32, Sony SIRC & Pronto → pulse patterns, plus TV code sets; `ir_import.rs` reads pasted Pronto, raw, Flipper `.ir` and LIRC codes, while `ir_database.rs` searches Flipper-IRDB's AC files (CC0-1.0; internet required) |
 | 4 | *`Air conditioners`* | [crates/omacontrol-core/src/ac.rs](./crates/omacontrol-core/src/ac.rs) | Midea, Coolix, Gree, TCL112, LG, Electra, Samsung, Kelvinator, Haier & Daikin state frames (timers on Midea, Gree, TCL and Haier), pasted and imported codes, and the state the remote keeps (IR is one way) |
 | 5 | *`Themes`* | [crates/omacontrol-core/src/theme.rs](./crates/omacontrol-core/src/theme.rs) | The 23 Omarchy themes and Omacalc's color mixing |
 | 6 | *`Store`* | [crates/omacontrol-core/src/store.rs](./crates/omacontrol-core/src/store.rs) | Paired TVs, their tokens, saved channels, the Android TV certificate and your theme, in one JSON file (saved atomically, with a backup) |
@@ -189,7 +189,7 @@ The [GitHub 1.0 milestone](https://github.com/abraham-ukachi/omacontrol/mileston
 - [ ] 🔊 **More AV devices**: soundbars, projectors and set-top boxes, with a documented baseline command set and at least one tested representative device per supported family.
 - [ ] 🎮 **Xbox and PlayStation 5**: provide supported control integrations; validate each console's available interfaces and document model- and capability-specific limits.
 - [x] ⏲️ **AC timers** and 📚 **broader IR code support**: timers on Midea, Gree, TCL and Haier, and Pronto / raw / Flipper / LIRC import per key
-- [ ] 🔎 In-app IR database lookup (Flipper-IRDB) instead of pasting
+- [x] 🔎 In-app IR database lookup: search Flipper-IRDB AC brands and models, then import supported signals without pasting (CC0-1.0; internet required)
 - [ ] ✅ **1.0 release gates**: document supported devices and limitations; validate pairing, recovery, responsiveness and core flows on real hardware; publish repeatable desktop and Android builds signed with the permanent release key.
 - [x] 🌍 **Localization foundation**: select the system language automatically and translate all screens into the initial 10 languages.
 - [ ] 🌍 **Localization expansion**: review translations and expand toward 50 languages.

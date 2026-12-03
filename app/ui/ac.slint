@@ -241,6 +241,7 @@ component ImportSheet inherits Rectangle {
     in property <string> key-label;
     in property <string> error;
     callback import(string);
+    callback database-open();
     callback close();
 
     background: Theme.bg.with-alpha(0.82);
@@ -288,11 +289,156 @@ component ImportSheet inherits Rectangle {
                 }
             }
             if root.error != "": Text { text: @tr("Invalid infrared code: {}", root.error); color: Theme.accent; font-size: 14px; wrap: word-wrap; }
+            Key {
+                height: 48px;
+                label: @tr("Search code database");
+                kind: KeyKind.operator;
+                font-size: 15px;
+                clicked => { root.database-open(); }
+            }
             HorizontalLayout {
                 height: 56px;
                 spacing: Theme.gap;
                 Key { label: @tr("Cancel"); kind: KeyKind.operator; font-size: 16px; clicked => { root.close(); } }
                 Key { label: @tr("Import"); kind: KeyKind.primary; font-size: 16px; clicked => { root.import(field.text); } }
+            }
+        }
+    }
+}
+
+component DatabaseRow inherits Rectangle {
+    in property <string> label;
+    callback clicked;
+    height: 52px;
+    border-radius: Theme.radius;
+    background: touch.pressed ? Theme.key-pressed : Theme.key;
+    border-width: 1px;
+    border-color: Theme.key-border;
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        Text {
+            horizontal-stretch: 1;
+            text: root.label;
+            color: Theme.fg;
+            font-size: 15px;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Text { text: "›"; color: Theme.muted; font-size: 18px; vertical-alignment: center; }
+    }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+component DatabaseSheet inherits Rectangle {
+    in property <string> location;
+    in property <[string]> items;
+    in property <bool> loading;
+    in property <bool> can-back;
+    in property <string> error;
+    in-out property <string> query;
+    callback select(int);
+    callback query-changed(string);
+    callback back();
+    callback close();
+
+    background: Theme.bg.with-alpha(0.82);
+    TouchArea { clicked => { root.close(); } }
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: 16px;
+        width: min(parent.width - 24px, 460px);
+        height: parent.height - 32px;
+        border-radius: Theme.radius;
+        background: Theme.bg;
+        border-width: 1px;
+        border-color: Theme.divider;
+        TouchArea { }
+        VerticalLayout {
+            padding: 16px;
+            spacing: 10px;
+            HorizontalLayout {
+                height: 42px;
+                Text {
+                    horizontal-stretch: 1;
+                    text: @tr("Flipper-IRDB");
+                    color: Theme.fg;
+                    font-size: 20px;
+                    vertical-alignment: center;
+                }
+                Key { label: @tr("Done"); kind: KeyKind.operator; font-size: 14px; clicked => { root.close(); } }
+            }
+            Text {
+                text: @tr("AC codes · CC0-1.0 · Internet required");
+                color: Theme.muted;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+            Text { text: root.location; color: Theme.muted; font-size: 14px; overflow: elide; }
+            Rectangle {
+                height: 48px;
+                border-radius: Theme.radius;
+                background: Theme.key;
+                border-width: 1px;
+                border-color: field.has-focus ? Theme.accent : Theme.key-border;
+                field := TextInput {
+                    x: 12px;
+                    width: parent.width - 24px;
+                    height: parent.height;
+                    text <=> root.query;
+                    color: Theme.fg;
+                    font-size: 15px;
+                    vertical-alignment: center;
+                    single-line: true;
+                    edited => { root.query-changed(self.text); }
+                }
+                if root.query == "": Text {
+                    x: 12px;
+                    width: parent.width - 24px;
+                    height: parent.height;
+                    text: @tr("Search brands and codes");
+                    color: Theme.muted;
+                    font-size: 15px;
+                    vertical-alignment: center;
+                }
+            }
+            if root.loading: Text { text: @tr("Loading database…"); color: Theme.muted; font-size: 14px; }
+            if root.error != "": Text { text: @tr("Database error: {}", root.error); color: Theme.accent; font-size: 14px; wrap: word-wrap; }
+            if !root.loading && root.error == "" && root.items.length == 0: Text {
+                text: @tr("No matching AC codes");
+                color: Theme.muted;
+                font-size: 14px;
+            }
+            Flickable {
+                vertical-stretch: 1;
+                content-width: self.width;
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 6px;
+                    for item[i] in root.items: DatabaseRow {
+                        label: item;
+                        clicked => { if !root.loading { root.select(i); } }
+                    }
+                }
+            }
+            HorizontalLayout {
+                height: 48px;
+                Key {
+                    horizontal-stretch: 1;
+                    label: @tr("Back");
+                    kind: KeyKind.operator;
+                    font-size: 15px;
+                    clicked => { if root.can-back && !root.loading { root.back(); } }
+                }
+                Text {
+                    horizontal-stretch: 2;
+                    text: root.loading ? "" : @tr("Select a brand, model, then signal");
+                    color: Theme.muted;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                    horizontal-alignment: right;
+                    wrap: word-wrap;
+                }
             }
         }
     }
@@ -337,6 +483,18 @@ export component AcPage inherits Rectangle {
     in-out property <string> import-key;
     in-out property <string> import-error;
     callback import(string, string);
+    in property <bool> database-active;
+    in property <bool> database-loading;
+    in property <bool> database-can-back;
+    in property <string> database-location;
+    in-out property <string> database-query;
+    in property <string> database-error;
+    in property <[string]> database-items;
+    callback database-open();
+    callback database-select(int);
+    callback database-query-changed(string);
+    callback database-back();
+    callback database-close();
     property <bool> timer-open;
     callback menu;
     callback action(string);
@@ -488,7 +646,20 @@ export component AcPage inherits Rectangle {
         key-label: root.key-label(root.import-key);
         error: root.import-error;
         import(text) => { root.import(root.import-key, text); }
+        database-open => { root.database-open(); }
         close => { root.import-key = ""; root.import-error = ""; }
+    }
+    if root.database-active: DatabaseSheet {
+        location: root.database-location;
+        items: root.database-items;
+        loading: root.database-loading;
+        can-back: root.database-can-back;
+        query <=> root.database-query;
+        error: root.database-error;
+        select(index) => { root.database-select(index); }
+        query-changed(text) => { root.database-query-changed(text); }
+        back => { root.database-back(); }
+        close => { root.database-close(); }
     }
 }
 

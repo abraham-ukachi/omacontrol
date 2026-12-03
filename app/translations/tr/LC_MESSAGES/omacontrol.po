@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.8.0-beta\n"
+"Project-Id-Version: OmaControl 0.9.0-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Turkish\n"
@@ -434,6 +434,33 @@ msgstr "İçe aktar"
 
 msgid "Import a code for {}"
 msgstr "{} için kod içe aktar"
+
+msgid "Search code database"
+msgstr "IR kodu veritabanında ara"
+
+msgid "Flipper-IRDB"
+msgstr "Flipper-IRDB"
+
+msgid "AC codes · CC0-1.0 · Internet required"
+msgstr "Klima kodları · CC0-1.0 · İnternet gerekir"
+
+msgid "Search brands and codes"
+msgstr "Marka ve kod ara"
+
+msgid "Loading database…"
+msgstr "Veritabanı yükleniyor…"
+
+msgid "Database error: {}"
+msgstr "Veritabanı hatası: {}"
+
+msgid "No matching AC codes"
+msgstr "Eşleşen klima kodu yok"
+
+msgid "Select a brand, model, then signal"
+msgstr "Önce marka, sonra model ve sinyal seçin"
+
+msgid "Back"
+msgstr "Geri"
 
 msgid "Listening · release to send"
 msgstr "Dinleniyor · göndermek için bırakın"

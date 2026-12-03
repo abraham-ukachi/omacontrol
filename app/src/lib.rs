@@ -380,6 +380,110 @@ enum Job {
     Feedback(FeedbackForm),
 }
 
+#[derive(Clone)]
+enum IrDatabaseItem {
+    Directory(omacontrol_core::ir_database::Entry),
+    File(omacontrol_core::ir_database::Entry),
+    Signal(omacontrol_core::ir_import::Imported),
+}
+
+#[derive(Default)]
+struct IrDatabaseBrowser {
+    active: bool,
+    loading: bool,
+    location: String,
+    query: String,
+    error: String,
+    items: Vec<IrDatabaseItem>,
+    visible: Vec<usize>,
+    history: Vec<(String, Vec<IrDatabaseItem>)>,
+    generation: u64,
+}
+
+impl IrDatabaseBrowser {
+    fn refresh_visible(&mut self) {
+        let query = self.query.trim().to_ascii_lowercase();
+        self.visible = self
+            .items
+            .iter()
+            .enumerate()
+            .filter_map(|(index, item)| {
+                let label = match item {
+                    IrDatabaseItem::Directory(entry) | IrDatabaseItem::File(entry) => {
+                        entry.name.replace('_', " ")
+                    }
+                    IrDatabaseItem::Signal(signal) if signal.name.is_empty() => {
+                        format!("Signal {}", index + 1)
+                    }
+                    IrDatabaseItem::Signal(signal) => signal.name.clone(),
+                };
+                (query.is_empty() || label.to_ascii_lowercase().contains(&query)).then_some(index)
+            })
+            .collect();
+    }
+
+    fn labels(&self) -> Vec<SharedString> {
+        self.visible
+            .iter()
+            .filter_map(|&index| self.items.get(index))
+            .enumerate()
+            .map(|(row, item)| match item {
+                IrDatabaseItem::Directory(entry) | IrDatabaseItem::File(entry) => {
+                    entry.name.replace('_', " ").into()
+                }
+                IrDatabaseItem::Signal(signal) if signal.name.is_empty() => {
+                    format!("Signal {}", row + 1).into()
+                }
+                IrDatabaseItem::Signal(signal) => signal.name.clone().into(),
+            })
+            .collect()
+    }
+}
+
+fn update_ir_database_ui(weak: &slint::Weak<AppWindow>, state: &IrDatabaseBrowser) {
+    let active = state.active;
+    let loading = state.loading;
+    let can_back = !state.history.is_empty();
+    let location = state.location.clone();
+    let query = state.query.clone();
+    let error = state.error.clone();
+    let items = state.labels();
+    let _ = weak.upgrade_in_event_loop(move |ui| {
+        ui.set_ac_database_active(active);
+        ui.set_ac_database_loading(loading);
+        ui.set_ac_database_can_back(can_back);
+        ui.set_ac_database_location(location.into());
+        ui.set_ac_database_query(query.into());
+        ui.set_ac_database_error(error.into());
+        ui.set_ac_database_items(ModelRc::from(Rc::new(VecModel::from(items))));
+    });
+}
+
+fn finish_ir_database_load(
+    weak: &slint::Weak<AppWindow>,
+    browser: &Arc<Mutex<IrDatabaseBrowser>>,
+    generation: u64,
+    result: std::result::Result<Vec<IrDatabaseItem>, String>,
+) {
+    let mut state = browser.lock().unwrap();
+    if !state.active || state.generation != generation {
+        return;
+    }
+    state.loading = false;
+    match result {
+        Ok(items) => {
+            state.items = items;
+            state.error.clear();
+        }
+        Err(error) => {
+            state.items.clear();
+            state.error = error;
+        }
+    }
+    state.refresh_visible();
+    update_ir_database_ui(weak, &state);
+}
+
 /// Applies one AC key to the state we show. Per-key (NEC) remotes never report back, so this
 /// is our own count of what the AC should be doing.
 fn apply_ac_key(state: &mut omacontrol_core::ac::AcState, action: &str, per_key: bool) -> Option<AcChange> {
@@ -1309,6 +1413,144 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
         drop(s);
         show_ac(&ui, &d);
         let _ = tx.send(Job::Ac(frames));
+    });
+
+    let database_browser = Arc::new(Mutex::new(IrDatabaseBrowser::default()));
+    ui.set_ac_database_active(false);
+    ui.set_ac_database_loading(false);
+    ui.set_ac_database_can_back(false);
+    ui.set_ac_database_location("AC brands".into());
+    ui.set_ac_database_query("".into());
+    ui.set_ac_database_error("".into());
+    ui.set_ac_database_items(ModelRc::default());
+    let (browser, weak) = (database_browser.clone(), ui.as_weak());
+    ui.on_ac_database_open(move || {
+        let generation = {
+            let mut state = browser.lock().unwrap();
+            state.active = true;
+            state.loading = true;
+            state.location = "AC brands".into();
+            state.query.clear();
+            state.error.clear();
+            state.items.clear();
+            state.history.clear();
+            state.generation = state.generation.wrapping_add(1);
+            state.refresh_visible();
+            update_ir_database_ui(&weak, &state);
+            state.generation
+        };
+        let browser = browser.clone();
+        let weak = weak.clone();
+        thread::spawn(move || {
+            let result = omacontrol_core::ir_database::ac_brands()
+                .map(|entries| entries.into_iter().map(IrDatabaseItem::Directory).collect())
+                .map_err(|error| error.to_string());
+            finish_ir_database_load(&weak, &browser, generation, result);
+        });
+    });
+    let (browser, weak) = (database_browser.clone(), ui.as_weak());
+    ui.on_ac_database_select(move |index| {
+        let Ok(index) = usize::try_from(index) else { return };
+        let item = {
+            let state = browser.lock().unwrap();
+            if !state.active || state.loading {
+                return;
+            }
+            let Some(&actual_index) = state.visible.get(index) else { return };
+            let Some(item) = state.items.get(actual_index) else { return };
+            item.clone()
+        };
+        let (generation, request, signal) = {
+            let mut state = browser.lock().unwrap();
+            match item {
+                IrDatabaseItem::Directory(entry) => {
+                    let old_location = std::mem::take(&mut state.location);
+                    let old_items = std::mem::take(&mut state.items);
+                    state.history.push((old_location, old_items));
+                    state.location = entry.name.replace('_', " ");
+                    state.query.clear();
+                    state.error.clear();
+                    state.loading = true;
+                    state.generation = state.generation.wrapping_add(1);
+                    state.refresh_visible();
+                    update_ir_database_ui(&weak, &state);
+                    (state.generation, Some((true, entry)), None)
+                }
+                IrDatabaseItem::File(entry) => {
+                    let old_location = std::mem::take(&mut state.location);
+                    let old_items = std::mem::take(&mut state.items);
+                    state.history.push((old_location, old_items));
+                    state.location = entry.name.clone();
+                    state.query.clear();
+                    state.error.clear();
+                    state.loading = true;
+                    state.generation = state.generation.wrapping_add(1);
+                    state.refresh_visible();
+                    update_ir_database_ui(&weak, &state);
+                    (state.generation, Some((false, entry)), None)
+                }
+                IrDatabaseItem::Signal(signal) => {
+                    state.active = false;
+                    state.loading = false;
+                    state.generation = state.generation.wrapping_add(1);
+                    update_ir_database_ui(&weak, &state);
+                    (state.generation, None, Some(signal.code))
+                }
+            }
+        };
+        if let Some(code) = signal {
+            if let Some(ui) = weak.upgrade() {
+                let key = ui.get_ac_import_key();
+                ui.set_ac_database_active(false);
+                ui.invoke_ac_import(key, code.into());
+            }
+            return;
+        }
+        let Some((is_directory, entry)) = request else { return };
+        let browser = browser.clone();
+        let weak = weak.clone();
+        thread::spawn(move || {
+            let result = if is_directory {
+                omacontrol_core::ir_database::ac_files(&entry.name)
+                    .map(|entries| entries.into_iter().map(IrDatabaseItem::File).collect())
+            } else {
+                omacontrol_core::ir_database::ac_signals(&entry.path)
+                    .map(|signals| signals.into_iter().map(IrDatabaseItem::Signal).collect())
+            }
+            .map_err(|error| error.to_string());
+            finish_ir_database_load(&weak, &browser, generation, result);
+        });
+    });
+    let (browser, weak) = (database_browser.clone(), ui.as_weak());
+    ui.on_ac_database_query_changed(move |query| {
+        let mut state = browser.lock().unwrap();
+        if !state.active {
+            return;
+        }
+        state.query = query.to_string();
+        state.refresh_visible();
+        update_ir_database_ui(&weak, &state);
+    });
+    let (browser, weak) = (database_browser.clone(), ui.as_weak());
+    ui.on_ac_database_back(move || {
+        let mut state = browser.lock().unwrap();
+        if !state.active || state.loading {
+            return;
+        }
+        let Some((location, items)) = state.history.pop() else { return };
+        state.location = location;
+        state.items = items;
+        state.query.clear();
+        state.error.clear();
+        state.refresh_visible();
+        update_ir_database_ui(&weak, &state);
+    });
+    let (browser, weak) = (database_browser, ui.as_weak());
+    ui.on_ac_database_close(move || {
+        let mut state = browser.lock().unwrap();
+        state.active = false;
+        state.generation = state.generation.wrapping_add(1);
+        update_ir_database_ui(&weak, &state);
     });
 
     // AC timers (protocols that carry one) and imported codes.
