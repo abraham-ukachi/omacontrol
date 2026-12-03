@@ -34,9 +34,11 @@ slint::include_modules!();
 #[cfg(target_os = "android")]
 mod android_ir;
 #[cfg(target_os = "android")]
-mod android_url;
+mod android_multicast;
 #[cfg(target_os = "android")]
 mod android_speech;
+#[cfg(target_os = "android")]
+mod android_url;
 #[cfg(target_os = "android")]
 mod android_voice;
 #[cfg(target_os = "android")]
@@ -205,6 +207,25 @@ fn update_host_status(weak: &slint::Weak<AppWindow>, code: &str, detail: &str) {
         ui.set_host_status_code(code.into());
         ui.set_host_status_detail(detail.into());
     });
+}
+
+#[cfg(target_os = "android")]
+fn discover_omacontrol_hosts(
+    wait: Duration,
+    cancel: &AtomicBool,
+) -> omacontrol_core::Result<Vec<HostAnnouncement>> {
+    android_multicast::with_multicast_lock(|| {
+        omacontrol_core::host::discover_cancellable(wait, cancel)
+    })
+    .map_err(|error| Error::Protocol(format!("Wi-Fi multicast access: {error}")))?
+}
+
+#[cfg(not(target_os = "android"))]
+fn discover_omacontrol_hosts(
+    wait: Duration,
+    cancel: &AtomicBool,
+) -> omacontrol_core::Result<Vec<HostAnnouncement>> {
+    omacontrol_core::host::discover_cancellable(wait, cancel)
 }
 
 fn language_for_locale(locale: &str) -> &'static str {
@@ -1880,10 +1901,8 @@ fn spawn_worker(
                     let discovered_hosts = discovered_hosts.clone();
                     let cancel = host_discovery_cancel.clone();
                     thread::spawn(move || {
-                        let hosts = match omacontrol_core::host::discover_cancellable(
-                            Duration::from_secs(60),
-                            &cancel,
-                        ) {
+                        let hosts =
+                            match discover_omacontrol_hosts(Duration::from_secs(60), &cancel) {
                             Ok(hosts) => hosts,
                             Err(error) => {
                                 discovered_hosts.lock().unwrap().clear();

@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file. Versions follow [SemVer](https://semver.org), see [CONTRIBUTING.md](./CONTRIBUTING.md#git-commit-messages) for the commit guidelines.
 
+## [0.9.1-beta] - 2026-12-03
+
+### Fixed
+- :globe_with_meridians: Linux hosts now listen and answer on the mDNS multicast group, while Android holds a Wi-Fi multicast lock during discovery. Host discovery works across laptops with changing DHCP addresses, without per-laptop IP configuration.
+
 ## [0.9.0-beta] - 2026-12-03
 
 ### Added

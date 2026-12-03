@@ -100,7 +100,7 @@ Versions as built on 2026-11-17:
 | 7 | *`Feedback`* | [crates/omacontrol-core/src/feedback.rs](./crates/omacontrol-core/src/feedback.rs) | Settings › Feedback: validates the form and posts it to Web3Forms, which emails it to the maintainer |
 | 8 | *`UI`* | [app/ui/](./app/ui) | The seven screens (Devices, Remote, Channels & apps, Menu, AC, AC setup, Settings) and the ASCII scanner, in Slint |
 | 9 | *`App`* | [app/src/lib.rs](./app/src/lib.rs) | Wires the UI to the core; a worker thread does all the talking to TVs, the IR blaster and the network |
-| 10 | *`Android bits`* | [app/src/android_ir.rs](./app/src/android_ir.rs), [`haptics.rs`](./app/src/haptics.rs), [`android_url.rs`](./app/src/android_url.rs) | The IR blaster (`ConsumerIrManager`), the haptic tick, and opening links, through JNI |
+| 10 | *`Android bits`* | [app/src/android_ir.rs](./app/src/android_ir.rs), [`haptics.rs`](./app/src/haptics.rs), [`android_url.rs`](./app/src/android_url.rs), [`android_multicast.rs`](./app/src/android_multicast.rs) | The IR blaster (`ConsumerIrManager`), the haptic tick, opening links, and the Wi-Fi multicast lock used during host discovery, through JNI |
 | 11 | *`iOS bits`* | [app/src/ios.rs](./app/src/ios.rs), [ios/](./ios) | The haptic tap (`UIImpactFeedbackGenerator`), opening links and the phone's language through objc2; the Xcodegen project that packages the cargo-built app |
 
 
@@ -129,7 +129,7 @@ install -Dm644 io.github.abraham_ukachi.omacontrol.desktop ~/.local/share/applic
 install -Dm644 omacontrol.png ~/.local/share/icons/hicolor/512x512/apps/omacontrol.png
 ```
 
-The desktop entry makes OmaControl available in the app launcher. The Linux app starts the LAN host service when launched if it is not already active, and asks you to approve each pairing request in the app. On Android, tap **Add → Omarchy Laptop** to open host discovery; it searches for up to one minute and can be stopped at any time. Both devices must be on the same LAN; allow mDNS on UDP `5353` and the host pairing/session ports (TCP `8765` and `8766`) through the firewall. The standalone `omacontrol-host` binary remains available when you want to run the service separately; it asks for approval in its terminal. The bundle targets x86_64 Omarchy/Arch Linux and uses the system Wayland, Fontconfig and xkbcommon libraries.
+The desktop entry makes OmaControl available in the app launcher. The Linux app starts the LAN host service when launched if it is not already active, and asks you to approve each pairing request in the app. On Android, tap **Add → Omarchy Laptop** to open host discovery; it searches for up to one minute and can be stopped at any time. Discovery uses mDNS, so laptops can use changing DHCP addresses without per-laptop IP configuration. Both devices must be on the same LAN; allow mDNS on UDP `5353` and the host pairing/session ports (TCP `8765` and `8766`) through the firewall. The standalone `omacontrol-host` binary remains available when you want to run the service separately; it asks for approval in its terminal. The bundle targets x86_64 Omarchy/Arch Linux and uses the system Wayland, Fontconfig and xkbcommon libraries.
 
 ### iPhone and iPad (iOS 15+)
 
