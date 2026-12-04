@@ -19,7 +19,7 @@
 
 # `omacontrol`
 
-> IMPORTANT: This is a work in progress until version 1.0. Android is the first client; 1.0 adds an Omarchy/Linux desktop host and the LAN-connected device and computer controls below.
+> IMPORTANT: This is a work in progress until version 1.0. Android and iOS are the phone clients today; 1.0 adds an Omarchy/Linux desktop host and the LAN-connected device and computer controls below.
 
 
 ## What is OmaControl? 📺
@@ -167,7 +167,7 @@ gh secret set ANDROID_KEYSTORE_PASSWORD --repo abraham-ukachi/omacontrol < /path
 
 The [GitHub 1.0 milestone](https://github.com/abraham-ukachi/omacontrol/milestone/1) tracks delivery. The 1.0 host target is **Omarchy/Linux**; Windows and macOS hosts are out of scope for this release.
 
-### Shipped Android foundation
+### Shipped foundation
 
 - [x] 📺 Samsung, LG, Roku and Android TV / Google TV over Wi‑Fi
 - [x] 🔴 Samsung, LG and Sony TVs over IR
@@ -178,10 +178,12 @@ The [GitHub 1.0 milestone](https://github.com/abraham-ukachi/omacontrol/mileston
 - [x] 🗂️ Device management: swipe to confirm removal, long-press actions, archive and reorder
 - [x] 🎙️ Android TV voice search: hold the mic to talk, or tap it to listen hands-free, with the phone's own speech recognizer when the TV won't take its audio
 - [x] 🌍 Selectable language: system default or one of the bundled translations
+- [x] 🍎 iOS app for iPhone and iPad (iOS 15+): the same screens on the network TVs (Samsung, LG, Roku, Android TV / Google TV), shipped in every release as an unsigned `.ipa`
 
 ### Required for 1.0
 
 - [x] 🐧 **Omarchy/Linux desktop app**: install and run on Omarchy; follow changes to `~/.local/state/omarchy/current/theme/colors.toml` without restarting.
+- [ ] 🍎 **iOS at parity**: the mic and TV voice search on iOS, and the `.ipa` validated on real devices (AltStore/SideStore and a signed build).
 - [ ] 🔐 **Paired Linux host**: a discoverable host component for phone-to-computer features. LAN-only for 1.0, with authenticated/encrypted sessions and explicit pairing and host approval; no cloud relay.
 - [ ] 🖥️ **Remote desktop and display controls**: view and control the Omarchy desktop from the phone, including useful display controls such as brightness and monitor selection.
 - [ ] 🖐️ **Phone as computer input**: keyboard, one-to-five-finger trackpad gestures, and gyroscope-driven air-mouse cursor control.
