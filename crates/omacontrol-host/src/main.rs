@@ -17,6 +17,14 @@ fn main() {
         data_dir: omacontrol_host::server::default_dir(),
         capabilities: HostCapabilities::default(),
         approve: Arc::new(|req, code| {
+            use std::io::IsTerminal;
+            if !std::io::stdin().is_terminal() {
+                eprintln!(
+                    "Pair request: {} ({}) code={code}. Denied: started without a terminal, so there is no prompt to approve from. Run the OmaControl desktop app, or start this host from a terminal.",
+                    req.device_name, req.device_id
+                );
+                return false;
+            }
             eprintln!(
                 "Pair request: {} ({}) code={code}. Approve? [y/N]",
                 req.device_name, req.device_id

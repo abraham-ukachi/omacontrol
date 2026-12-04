@@ -1,14 +1,14 @@
 import "fonts/iAWriterMonoS-Regular.ttf";
 import { Theme, Feedback } from "theme.slint";
-import { Confirm } from "widgets.slint";
 import { DevicesPage, DeviceRow } from "devices.slint";
 import { RemotePage } from "remote.slint";
 import { KeypadPage, ChannelRow } from "keypad.slint";
 import { MenuPage } from "menu.slint";
 import { AcPage, AcSetupPage, AcLearned, NecScanOverlay } from "ac.slint";
 import { SettingsPage } from "settings.slint";
+import { PairRequestWindow } from "pair.slint";
 
-export { Theme, Feedback, DeviceRow, ChannelRow, AcLearned }
+export { Theme, Feedback, DeviceRow, ChannelRow, AcLearned, PairRequestWindow }
 
 // Pages: 0 Devices · 1 Remote · 2 Channels & apps · 3 Menu · 4 AC · 5 AC setup · 6 Settings
 export component AppWindow inherits Window {
@@ -51,7 +51,6 @@ export component AppWindow inherits Window {
     in property <string> host-status-code: "unpaired";
     in property <string> host-status-detail;
     in property <[string]> hosts;
-    in property <string> host-approval-name;
 
     // Channels saved by name for the current TV, and Android TV pairing.
     in property <[ChannelRow]> channels;
@@ -154,7 +153,6 @@ export component AppWindow inherits Window {
     callback host-discover();
     callback host-discover-cancel();
     callback host-select(int);
-    callback host-approve(bool);
 
     function open-menu() {
         root.back-page = root.page;
@@ -366,13 +364,6 @@ export component AppWindow inherits Window {
             host-select(i) => { root.host-select(i); }
             send-feedback => { root.send-feedback(); }
             kb-height: root.virtual-keyboard-size.height;
-        }
-        if root.host-approval-name != "": Confirm {
-            title: @tr("Pair request");
-            message: @tr("{} wants to pair with this laptop.", root.host-approval-name);
-            action: @tr("Approve");
-            confirmed => { root.host-approve(true); }
-            cancelled => { root.host-approve(false); }
         }
     }
 }

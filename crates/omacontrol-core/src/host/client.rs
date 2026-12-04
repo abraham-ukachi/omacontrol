@@ -26,6 +26,7 @@ pub fn pair_host(
     identity: &HostIdentity,
 ) -> Result<PairAccept> {
     let stream = connect(&host.host, host.port)?;
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(120)));
     let config = pairing_client_config()?;
     let server_name = ServerName::try_from("omacontrol-host")
         .map_err(|e| Error::Protocol(format!("host TLS name: {e}")))?;

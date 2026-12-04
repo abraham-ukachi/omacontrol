@@ -103,6 +103,24 @@ fn local_ip_address() -> Option<String> {
 }
 
 #[cfg(target_os = "linux")]
+fn ask_pair_request(
+    answer: &Rc<Cell<Option<bool>>>,
+    device_name: &str,
+) -> Option<PairRequestWindow> {
+    let window = PairRequestWindow::new().ok()?;
+    window.set_device_name(device_name.into());
+    let replied = answer.clone();
+    window.on_answered(move |approved| replied.set(Some(approved)));
+    let closed = answer.clone();
+    window.window().on_close_requested(move || {
+        closed.set(Some(false));
+        slint::CloseRequestResponse::HideWindow
+    });
+    window.show().ok()?;
+    Some(window)
+}
+
+#[cfg(target_os = "linux")]
 struct HostApprovalRequest {
     device_name: String,
     response: Sender<bool>,
@@ -149,7 +167,7 @@ fn start_linux_host_server(approval_tx: Sender<HostApprovalRequest>) -> Option<H
         {
             return false;
         }
-        answer.recv_timeout(Duration::from_secs(25)).unwrap_or(false)
+        answer.recv_timeout(Duration::from_secs(60)).unwrap_or(false)
     });
 
     match omacontrol_host::start(config) {
@@ -213,9 +231,10 @@ fn update_host_status(weak: &slint::Weak<AppWindow>, code: &str, detail: &str) {
 fn discover_omacontrol_hosts(
     wait: Duration,
     cancel: &AtomicBool,
+    ignore_ip: Option<&str>,
 ) -> omacontrol_core::Result<Vec<HostAnnouncement>> {
     android_multicast::with_multicast_lock(|| {
-        omacontrol_core::host::discover_cancellable(wait, cancel)
+        omacontrol_core::host::discover_first(wait, cancel, |host| !is_own_host(host, ignore_ip))
     })
     .map_err(|error| Error::Protocol(format!("Wi-Fi multicast access: {error}")))?
 }
@@ -224,8 +243,15 @@ fn discover_omacontrol_hosts(
 fn discover_omacontrol_hosts(
     wait: Duration,
     cancel: &AtomicBool,
+    ignore_ip: Option<&str>,
 ) -> omacontrol_core::Result<Vec<HostAnnouncement>> {
-    omacontrol_core::host::discover_cancellable(wait, cancel)
+    omacontrol_core::host::discover_first(wait, cancel, |host| !is_own_host(host, ignore_ip))
+}
+
+/// A host on this very device cannot be paired, so it never reaches the list.
+fn is_own_host(host: &HostAnnouncement, own_ip: Option<&str>) -> bool {
+    let address = host.host.trim();
+    address.is_empty() || address == "0.0.0.0" || address == "::" || Some(address) == own_ip
 }
 
 fn language_for_locale(locale: &str) -> &'static str {
@@ -1704,23 +1730,27 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
     #[cfg(target_os = "linux")]
     let _host_approval_timer = if host_server.is_some() {
         let pending = Rc::new(RefCell::new(None::<PendingHostApproval>));
-        let (pending_for_action, weak) = (pending.clone(), ui.as_weak());
-        ui.on_host_approve(move |approved| {
-            if let Some(request) = pending_for_action.borrow_mut().take() {
-                let _ = request.response.send(approved);
-            }
-            if let Some(ui) = weak.upgrade() {
-                ui.set_host_approval_name("".into());
-            }
-        });
+        // The prompt is a window of its own on top of everything else: a request that arrives
+        // while OmaControl sits behind other windows still shows up where the user is looking.
+        let prompt: Rc<RefCell<Option<PairRequestWindow>>> = Rc::new(RefCell::new(None));
+        let answer = Rc::new(Cell::new(None::<bool>));
 
-        let (pending_for_timer, weak) = (pending, ui.as_weak());
+        let (pending_for_timer, prompt_for_timer) = (pending.clone(), prompt.clone());
+        let answers = answer.clone();
         let approvals = host_approval_rx;
         let approval_timer = slint::Timer::default();
         approval_timer.start(
             slint::TimerMode::Repeated,
             Duration::from_millis(100),
             move || {
+                if let Some(approved) = answers.take() {
+                    if let Some(request) = pending_for_timer.borrow_mut().take() {
+                        let _ = request.response.send(approved);
+                    }
+                    if let Some(window) = prompt_for_timer.borrow_mut().take() {
+                        let _ = window.hide();
+                    }
+                }
                 let expired = pending_for_timer
                     .borrow()
                     .as_ref()
@@ -1729,8 +1759,8 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
                     if let Some(request) = pending_for_timer.borrow_mut().take() {
                         let _ = request.response.send(false);
                     }
-                    if let Some(ui) = weak.upgrade() {
-                        ui.set_host_approval_name("".into());
+                    if let Some(window) = prompt_for_timer.borrow_mut().take() {
+                        let _ = window.hide();
                     }
                 }
 
@@ -1739,14 +1769,14 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
                 }
                 match approvals.try_recv() {
                     Ok(request) => {
-                        let Some(ui) = weak.upgrade() else {
+                        let Some(window) = ask_pair_request(&answers, &request.device_name) else {
                             let _ = request.response.send(false);
                             return;
                         };
-                        ui.set_host_approval_name(request.device_name.into());
+                        *prompt_for_timer.borrow_mut() = Some(window);
                         *pending_for_timer.borrow_mut() = Some(PendingHostApproval {
                             response: request.response,
-                            deadline: Instant::now() + Duration::from_secs(25),
+                            deadline: Instant::now() + Duration::from_secs(60),
                         });
                     }
                     Err(mpsc::TryRecvError::Empty) => {}
@@ -1902,7 +1932,11 @@ fn spawn_worker(
                     let cancel = host_discovery_cancel.clone();
                     thread::spawn(move || {
                         let hosts =
-                            match discover_omacontrol_hosts(Duration::from_secs(60), &cancel) {
+                            match discover_omacontrol_hosts(
+                                Duration::from_secs(60),
+                                &cancel,
+                                local_ip_address().as_deref(),
+                            ) {
                             Ok(hosts) => hosts,
                             Err(error) => {
                                 discovered_hosts.lock().unwrap().clear();
@@ -2436,6 +2470,38 @@ fn android_main(app: slint::android::AndroidApp) {
     slint::android::init(app).expect("Slint starts on Android");
     // Room for the status bar and the gesture bar until Slint reports the real insets.
     run(dir, 36.0, 16.0);
+}
+
+#[cfg(test)]
+mod host_filter_tests {
+    use super::is_own_host;
+    use omacontrol_core::host::HostAnnouncement;
+
+    fn host(address: &str) -> HostAnnouncement {
+        HostAnnouncement {
+            name: "Omarchy".into(),
+            host: address.into(),
+            port: 8765,
+            session_port: 8766,
+            id: "host".into(),
+            version: "0.9.1-beta".into(),
+            capabilities: Default::default(),
+        }
+    }
+
+    #[test]
+    fn hides_the_host_on_this_device() {
+        assert!(is_own_host(&host("192.168.1.110"), Some("192.168.1.110")));
+        assert!(!is_own_host(&host("192.168.1.42"), Some("192.168.1.110")));
+        assert!(!is_own_host(&host("192.168.1.42"), None));
+    }
+
+    #[test]
+    fn hides_unusable_addresses() {
+        assert!(is_own_host(&host(""), None));
+        assert!(is_own_host(&host("0.0.0.0"), Some("192.168.1.110")));
+        assert!(is_own_host(&host("::"), None));
+    }
 }
 
 #[cfg(test)]

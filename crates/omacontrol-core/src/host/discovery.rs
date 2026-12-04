@@ -16,12 +16,38 @@ pub fn discover(wait: Duration) -> Result<Vec<HostAnnouncement>> {
 }
 
 pub fn discover_cancellable(wait: Duration, cancel: &AtomicBool) -> Result<Vec<HostAnnouncement>> {
+    let socket = query_socket()?;
+
+    collect_responses(&socket, wait, cancel)
+}
+
+/// Searches like [`discover_cancellable`], but stops at the first announcement `keep`
+/// accepts. Announcements `keep` rejects (the app's own host, say) are skipped and the
+/// search carries on until the timeout.
+pub fn discover_first(
+    wait: Duration,
+    cancel: &AtomicBool,
+    keep: impl Fn(&HostAnnouncement) -> bool,
+) -> Result<Vec<HostAnnouncement>> {
+    let socket = query_socket()?;
+    let mut found = Vec::new();
+    collect_hosts(&socket, wait, cancel, |host| {
+        if keep(&host) {
+            found.push(host);
+            true
+        } else {
+            false
+        }
+    })?;
+    Ok(found)
+}
+
+fn query_socket() -> Result<UdpSocket> {
     let socket = UdpSocket::bind("0.0.0.0:0")?;
     socket.set_read_timeout(Some(Duration::from_millis(250)))?;
     let to: SocketAddr = MDNS.parse().expect("valid mDNS address");
     socket.send_to(&crate::discovery::mdns_query(SERVICE_TYPE), to)?;
-
-    collect_responses(&socket, wait, cancel)
+    Ok(socket)
 }
 
 fn collect_responses(
@@ -30,6 +56,22 @@ fn collect_responses(
     cancel: &AtomicBool,
 ) -> Result<Vec<HostAnnouncement>> {
     let mut found: HashMap<String, HostAnnouncement> = HashMap::new();
+    collect_hosts(socket, wait, cancel, |host| {
+        found.insert(host.id.clone(), host);
+        false
+    })?;
+    let mut hosts = found.into_values().collect::<Vec<_>>();
+    hosts.sort_by(|a, b| a.name.cmp(&b.name));
+    Ok(hosts)
+}
+
+/// Reads announcements until `on_host` asks to stop, `wait` elapses, or `cancel` is set.
+fn collect_hosts(
+    socket: &UdpSocket,
+    wait: Duration,
+    cancel: &AtomicBool,
+    mut on_host: impl FnMut(HostAnnouncement) -> bool,
+) -> Result<()> {
     let started = Instant::now();
     let mut buf = [0u8; 4096];
     while started.elapsed() < wait && !cancel.load(Ordering::Relaxed) {
@@ -39,7 +81,9 @@ fn collect_responses(
                     if host.host.is_empty() {
                         host.host = from.ip().to_string();
                     }
-                    found.insert(host.id.clone(), host);
+                    if on_host(host) {
+                        return Ok(());
+                    }
                 }
             }
             Err(error)
@@ -50,9 +94,7 @@ fn collect_responses(
             Err(error) => return Err(error.into()),
         }
     }
-    let mut hosts = found.into_values().collect::<Vec<_>>();
-    hosts.sort_by(|a, b| a.name.cmp(&b.name));
-    Ok(hosts)
+    Ok(())
 }
 
 pub(crate) fn parse_response(msg: &[u8]) -> Option<HostAnnouncement> {
@@ -232,5 +274,90 @@ mod tests {
 
         assert!(hosts.is_empty());
         assert!(started.elapsed() < Duration::from_secs(1));
+    }
+
+    #[test]
+    fn stops_at_the_first_accepted_host() {
+        let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
+        socket
+            .set_read_timeout(Some(Duration::from_millis(20)))
+            .unwrap();
+        let sender = UdpSocket::bind("127.0.0.1:0").unwrap();
+        let to = socket.local_addr().unwrap();
+        sender.send_to(&reply("one", "Desk", 8765), to).unwrap();
+        sender.send_to(&reply("two", "Shelf", 8765), to).unwrap();
+
+        let mut seen = Vec::new();
+        let started = Instant::now();
+        collect_hosts(
+            &socket,
+            Duration::from_secs(5),
+            &AtomicBool::new(false),
+            |host| {
+                seen.push(host.name);
+                true
+            },
+        )
+        .unwrap();
+
+        assert_eq!(seen, vec!["Desk".to_string()]);
+        assert!(started.elapsed() < Duration::from_secs(1));
+    }
+
+    #[test]
+    fn skips_rejected_hosts_and_keeps_looking() {
+        let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
+        socket
+            .set_read_timeout(Some(Duration::from_millis(20)))
+            .unwrap();
+        let sender = UdpSocket::bind("127.0.0.1:0").unwrap();
+        let to = socket.local_addr().unwrap();
+        sender.send_to(&reply("self", "Here", 8765), to).unwrap();
+        sender.send_to(&reply("other", "Desk", 8765), to).unwrap();
+
+        let mut seen = Vec::new();
+        collect_hosts(
+            &socket,
+            Duration::from_secs(5),
+            &AtomicBool::new(false),
+            |host| {
+                seen.push(host.name.clone());
+                host.name == "Desk"
+            },
+        )
+        .unwrap();
+
+        assert_eq!(seen, vec!["Here".to_string(), "Desk".to_string()]);
+    }
+
+    /// One mDNS reply: a PTR answer for the service and its TXT record.
+    fn reply(id: &str, name: &str, port: u16) -> Vec<u8> {
+        let mut packet = vec![0, 0, 0x84, 0, 0, 0, 0, 1, 0, 0, 0, 1];
+        let instance = format!("{id}.{SERVICE_TYPE}");
+        let mut ptr = Vec::new();
+        encode_name(&mut ptr, &instance);
+        encode_name(&mut packet, SERVICE_TYPE);
+        packet.extend_from_slice(&[0, 12, 0, 1, 0, 0, 0, 120]);
+        packet.extend_from_slice(&(ptr.len() as u16).to_be_bytes());
+        packet.extend_from_slice(&ptr);
+
+        let mut txt = Vec::new();
+        for entry in [format!("id={id}"), format!("name={name}"), format!("port={port}")] {
+            txt.push(entry.len() as u8);
+            txt.extend_from_slice(entry.as_bytes());
+        }
+        encode_name(&mut packet, &instance);
+        packet.extend_from_slice(&[0, 16, 0, 1, 0, 0, 0, 120]);
+        packet.extend_from_slice(&(txt.len() as u16).to_be_bytes());
+        packet.extend_from_slice(&txt);
+        packet
+    }
+
+    fn encode_name(out: &mut Vec<u8>, name: &str) {
+        for label in name.trim_end_matches('.').split('.') {
+            out.push(label.len() as u8);
+            out.extend_from_slice(label.as_bytes());
+        }
+        out.push(0);
     }
 }

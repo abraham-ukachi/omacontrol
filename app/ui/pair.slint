@@ -1,0 +1,42 @@
+// The host's pairing prompt. It is a window of its own, so a request that arrives while
+// OmaControl sits behind other windows still shows up where the user is looking.
+import { Theme } from "theme.slint";
+import { Key, KeyKind } from "widgets.slint";
+
+export component PairRequestWindow inherits Window {
+    title: "OmaControl";
+    preferred-width: 400px;
+    // Grow with the message: a long device name wraps instead of being cut off.
+    height: body.preferred-height;
+    always-on-top: true;
+    background: Theme.bg;
+
+    in property <string> device-name;
+    callback answered(bool);
+
+    Rectangle {
+        background: Theme.bg;
+        body := VerticalLayout {
+            padding: 22px;
+            spacing: 14px;
+            Text {
+                text: @tr("Pair request");
+                color: Theme.fg;
+                font-size: 22px;
+                wrap: word-wrap;
+            }
+            Text {
+                text: @tr("{} wants to pair with this laptop.", root.device-name);
+                color: Theme.muted;
+                font-size: 15px;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                height: 56px;
+                spacing: Theme.gap;
+                Key { label: @tr("Cancel"); kind: KeyKind.operator; font-size: 17px; clicked => { root.answered(false); } }
+                Key { label: @tr("Approve"); kind: KeyKind.primary; font-size: 17px; clicked => { root.answered(true); } }
+            }
+        }
+    }
+}
