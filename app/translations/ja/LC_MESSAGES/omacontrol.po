@@ -168,6 +168,9 @@ msgstr "暖房"
 msgid "High"
 msgstr "強"
 
+msgid "IR"
+msgstr "赤外線"
+
 msgid "IR · tap to set up"
 msgstr "IR · タップして設定"
 

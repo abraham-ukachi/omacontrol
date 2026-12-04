@@ -168,6 +168,9 @@ msgstr "Caldo"
 msgid "High"
 msgstr "Alta"
 
+msgid "IR"
+msgstr "IR"
+
 msgid "IR · tap to set up"
 msgstr "IR · tocca per configurare"
 

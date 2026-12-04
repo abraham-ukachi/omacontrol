@@ -168,6 +168,9 @@ msgstr "制热"
 msgid "High"
 msgstr "高"
 
+msgid "IR"
+msgstr "红外"
+
 msgid "IR · tap to set up"
 msgstr "红外 · 点击设置"
 

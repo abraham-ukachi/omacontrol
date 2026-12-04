@@ -168,6 +168,9 @@ msgstr "Isıtma"
 msgid "High"
 msgstr "Yüksek"
 
+msgid "IR"
+msgstr "Kızılötesi"
+
 msgid "IR · tap to set up"
 msgstr "IR · kurmak için dokunun"
 

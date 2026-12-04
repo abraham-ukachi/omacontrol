@@ -168,6 +168,9 @@ msgstr "गर्म"
 msgid "High"
 msgstr "तेज़"
 
+msgid "IR"
+msgstr "IR"
+
 msgid "IR · tap to set up"
 msgstr "IR · सेटअप के लिए टैप करें"
 

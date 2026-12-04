@@ -303,7 +303,7 @@ export component DevicesPage inherits Rectangle {
             if root.adding && root.has-ir && root.kb-height == 0px: VerticalLayout {
                 padding-top: Theme.gap * 3.5;
                 padding-bottom: Theme.gap * 2;
-                Text { height: 24px; text: "IR"; color: Theme.muted; font-size: 19px; vertical-alignment: center; }
+                Text { height: 24px; text: @tr("IR"); color: Theme.muted; font-size: 19px; vertical-alignment: center; }
             }
             if root.adding && root.has-ir && root.kb-height == 0px: Key {
                 height: 52px;

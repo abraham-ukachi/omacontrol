@@ -168,6 +168,9 @@ msgstr "Обогрев"
 msgid "High"
 msgstr "Высокая"
 
+msgid "IR"
+msgstr "ИК"
+
 msgid "IR · tap to set up"
 msgstr "ИК · нажмите для настройки"
 
