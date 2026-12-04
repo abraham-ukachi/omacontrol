@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file. Versions follow [SemVer](https://semver.org), see [CONTRIBUTING.md](./CONTRIBUTING.md#git-commit-messages) for the commit guidelines.
 
-## [Unreleased]
+## [0.9.2-beta] - 2026-12-04
 
 ### Fixed
 - :computer: A pairing request now opens an always-on-top **Pair request** window, so a phone asking to pair can no longer time out while the prompt sits hidden behind other windows. The host waits a full minute for the answer, and the phone waits two.

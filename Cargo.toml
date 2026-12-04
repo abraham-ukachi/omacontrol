@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/omacontrol-core", "crates/omacontrol-host", "app"]
 
 [workspace.package]
-version = "0.9.1-beta"
+version = "0.9.2-beta"
 edition = "2021"
 authors = ["Abraham Ukachi <abraham.ukachi@laplateforme.io>"]
 license = "MIT"
