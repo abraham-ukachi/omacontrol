@@ -9,14 +9,16 @@ pub mod discovery;
 #[cfg(target_os = "linux")]
 pub mod firewall;
 pub mod identity;
+pub mod keys;
 pub mod pairing;
 pub mod protocol;
 pub mod wire;
 
 pub use discovery::{discover, discover_cancellable, discover_first, HostAnnouncement, SERVICE_TYPE};
+pub use keys::{key_name, keycode};
 pub use protocol::{
-    HostCapabilities, HostCommand, HostError, HostEvent, PairAccept, PairRequest, SessionHello,
-    SessionWelcome,
+    HostCapabilities, HostCommand, HostError, HostEvent, MonitorInfo, PairAccept, PairRequest,
+    SessionHello, SessionWelcome,
 };
 
 /// Default TCP port for the host service.

@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.9.3-beta\n"
+"Project-Id-Version: OmaControl 0.9.4-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Turkish\n"
@@ -602,3 +602,25 @@ msgstr "İsteği sistem iletişim kutusunda onaylayın."
 
 msgid "Allow network access"
 msgstr "Ağ erişimine izin ver"
+
+msgid "Desktop"
+msgstr "Masaüstü"
+
+msgid "Connecting…"
+msgstr "Bağlanıyor…"
+
+msgid "Type to the host…"
+msgstr "Bilgisayara yaz…"
+
+msgid "Enter"
+msgstr "Enter"
+
+msgid "Brightness"
+msgstr "Parlaklık"
+
+msgid "Refresh"
+msgstr "Yenile"
+
+msgid "Open desktop"
+msgstr "Masaüstünü aç"
+

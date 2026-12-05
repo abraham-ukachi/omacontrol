@@ -7,7 +7,8 @@ use serde::Deserialize;
 
 use crate::host::{
     pairing_client_config, read_json, session_client_config, write_json, HostAnnouncement,
-    HostCommand, HostEvent, HostIdentity, PairAccept, PairRequest, SessionHello, SessionWelcome,
+    HostCommand, HostEvent, HostIdentity, MonitorInfo, PairAccept, PairRequest, SessionHello,
+    SessionWelcome,
 };
 use crate::{Error, Result};
 
@@ -68,6 +69,7 @@ impl HostSession {
             HostEvent::Closed { reason } => {
                 Err(Error::Protocol(format!("session closed: {reason}")))
             }
+            _ => Err(Error::Protocol("unexpected host reply".into())),
         }
     }
 
@@ -77,6 +79,107 @@ impl HostSession {
             HostEvent::Closed { .. } => Ok(()),
             HostEvent::Pong => Err(Error::Protocol("unexpected Pong while closing".into())),
             HostEvent::Error { message } => Err(Error::Protocol(message)),
+            _ => Err(Error::Protocol("unexpected host reply".into())),
+        }
+    }
+
+    /// One command, one reply. An `Error` or `Closed` reply becomes an `Err` here.
+    fn ask(&mut self, command: HostCommand) -> Result<HostEvent> {
+        write_json(&mut self.stream, &command)?;
+        match read_json(&mut self.stream)? {
+            HostEvent::Error { message } => Err(Error::Protocol(message)),
+            HostEvent::Closed { reason } => {
+                Err(Error::Protocol(format!("session closed: {reason}")))
+            }
+            event => Ok(event),
+        }
+    }
+
+    fn unexpected() -> Error {
+        Error::Protocol("unexpected host reply".into())
+    }
+
+    /// Move the pointer by a relative offset, as a trackpad does.
+    pub fn pointer_move(&mut self, dx: i32, dy: i32) -> Result<()> {
+        match self.ask(HostCommand::PointerMove { dx, dy })? {
+            HostEvent::PointerMoved => Ok(()),
+            _ => Err(Self::unexpected()),
+        }
+    }
+
+    /// Move the pointer to an absolute position in the focused output's layout.
+    pub fn pointer_to(&mut self, x: i32, y: i32) -> Result<()> {
+        match self.ask(HostCommand::PointerTo { x, y })? {
+            HostEvent::PointerMoved => Ok(()),
+            _ => Err(Self::unexpected()),
+        }
+    }
+
+    /// Press or release a mouse button: `left`, `right` or `middle`.
+    pub fn pointer_button(&mut self, button: &str, down: bool) -> Result<()> {
+        match self.ask(HostCommand::PointerButton {
+            button: button.into(),
+            down,
+        })? {
+            HostEvent::PointerMoved => Ok(()),
+            _ => Err(Self::unexpected()),
+        }
+    }
+
+    /// Press or release a key by name ("a", "F5", "page_up").
+    pub fn key(&mut self, key: &str, down: bool) -> Result<()> {
+        match self.ask(HostCommand::Key {
+            key: key.into(),
+            down,
+        })? {
+            HostEvent::KeySent => Ok(()),
+            _ => Err(Self::unexpected()),
+        }
+    }
+
+    /// Type a string as if on the host's keyboard.
+    pub fn text(&mut self, text: &str) -> Result<()> {
+        match self.ask(HostCommand::Text(text.into()))? {
+            HostEvent::TextSent => Ok(()),
+            _ => Err(Self::unexpected()),
+        }
+    }
+
+    /// The host's monitors and, when it has one, its backlight level.
+    pub fn displays(&mut self) -> Result<(Vec<MonitorInfo>, Option<u8>)> {
+        match self.ask(HostCommand::DisplayList)? {
+            HostEvent::Displays {
+                monitors,
+                brightness,
+            } => Ok((monitors, brightness)),
+            _ => Err(Self::unexpected()),
+        }
+    }
+
+    /// Set the internal backlight, 0-100. Returns the host's confirmation message.
+    pub fn set_brightness(&mut self, percent: u8) -> Result<String> {
+        match self.ask(HostCommand::DisplayBrightness { percent })? {
+            HostEvent::DisplaySet { ok, message } if ok => Ok(message),
+            HostEvent::DisplaySet { message, .. } => Err(Error::Protocol(message)),
+            _ => Err(Self::unexpected()),
+        }
+    }
+
+    pub fn focus_display(&mut self, name: &str) -> Result<String> {
+        match self.ask(HostCommand::DisplayFocus { name: name.into() })? {
+            HostEvent::DisplaySet { ok, message } if ok => Ok(message),
+            HostEvent::DisplaySet { message, .. } => Err(Error::Protocol(message)),
+            _ => Err(Self::unexpected()),
+        }
+    }
+
+    /// One still frame of the host's desktop, JPEG bytes as base64.
+    pub fn capture(&mut self, monitor: Option<&str>) -> Result<HostEvent> {
+        match self.ask(HostCommand::ScreenCapture {
+            monitor: monitor.map(Into::into),
+        })? {
+            event @ HostEvent::ScreenFrame { .. } => Ok(event),
+            _ => Err(Self::unexpected()),
         }
     }
 }

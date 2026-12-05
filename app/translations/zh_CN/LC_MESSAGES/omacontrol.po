@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.9.3-beta\n"
+"Project-Id-Version: OmaControl 0.9.4-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Simplified Chinese\n"
@@ -602,3 +602,25 @@ msgstr "请在系统对话框中批准该请求。"
 
 msgid "Allow network access"
 msgstr "允许网络访问"
+
+msgid "Desktop"
+msgstr "桌面"
+
+msgid "Connecting…"
+msgstr "连接中…"
+
+msgid "Type to the host…"
+msgstr "在主机上输入…"
+
+msgid "Enter"
+msgstr "回车"
+
+msgid "Brightness"
+msgstr "亮度"
+
+msgid "Refresh"
+msgstr "刷新"
+
+msgid "Open desktop"
+msgstr "打开桌面"
+

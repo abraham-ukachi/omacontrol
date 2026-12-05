@@ -142,6 +142,8 @@ export component SettingsPage inherits Rectangle {
     callback host-discover();
     callback host-discover-cancel();
     callback host-select(int);
+    // The paired host's desktop, page 7.
+    callback open-desktop();
     // The on-screen keyboard's height, so the form can scroll above it.
     in property <length> kb-height;
 
@@ -314,6 +316,11 @@ export component SettingsPage inherits Rectangle {
                     spacing: Theme.gap;
                     Text { x: 8px; text: root.host-status-detail == "" ? @tr("Find and pair this phone with an OmaControl host on your LAN.") : root.host-status-detail; color: Theme.muted; font-size: 14px; wrap: word-wrap; }
                     SettingRow { label: @tr("Omarchy host"); value: root.host-status(); }
+                    if root.host-status-code == "connected": SettingRow {
+                        label: @tr("Open desktop");
+                        value: "›";
+                        clicked => { root.open-desktop(); }
+                    }
                     for host[i] in root.hosts: SettingRow {
                         label: host;
                         value: "›";

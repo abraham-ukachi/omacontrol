@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file. Versions fo
 
 ## [Unreleased]
 
+## [0.9.4-beta] - 2026-12-05
+
+### Added
+- :computer: **The paired host's desktop on the phone**: after pairing, **Settings › Omarchy host › Open desktop** shows a still view of the host's screen. Drag on it to move the pointer, tap to click, type into the text row to send keystrokes, and control the host's backlight and monitor focus. Frames are captured on demand with `grim`, so an idle session costs nothing, and each control only appears when the host can actually do it. Input needs `ydotool` on the host; the view needs `grim` and ImageMagick; brightness needs `brightnessctl` and monitors come from `hyprctl`.
+
+### Fixed
+- :keyboard: Key codes sent to the host now match Linux's `input-event-codes.h` (the letters follow the keyboard's scan order, not the alphabet, and `1` was colliding with `Esc`), so keyboard injection types the right keys.
+- :computer: Monitor parsing reads Hyprland's `dpmsStatus` field, and the reported backlight percentage is rounded instead of truncated.
+
 ## [0.9.3-beta] - 2026-12-05
 
 ### Added

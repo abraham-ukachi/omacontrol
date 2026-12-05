@@ -1,0 +1,229 @@
+import { Theme, Feedback } from "theme.slint";
+import { Header, Divider, Key, KeyKind } from "widgets.slint";
+
+// A text field the settings page's way: a key's surface, muted placeholder, ink text.
+component Field inherits Rectangle {
+    in property <string> placeholder;
+    in-out property <string> text <=> input.text;
+    callback accepted <=> input.accepted;
+    in property <bool> multiline: false;
+    height: root.multiline ? 150px : 48px;
+    border-radius: Theme.radius;
+    background: Theme.key;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.key-border;
+    input := TextInput {
+        x: 16px;
+        y: root.multiline ? 14px : 0px;
+        width: parent.width - 32px;
+        height: root.multiline ? parent.height - 28px : parent.height;
+        color: Theme.fg;
+        font-size: 15px;
+        single-line: !root.multiline;
+        wrap: root.multiline ? TextWrap.word-wrap : TextWrap.no-wrap;
+        vertical-alignment: root.multiline ? TextVerticalAlignment.top : TextVerticalAlignment.center;
+    }
+    if input.text == "": Text {
+        x: 16px;
+        height: parent.height;
+        text: root.placeholder;
+        color: Theme.muted;
+        font-size: 15px;
+        vertical-alignment: center;
+    }
+}
+
+// The paired Omarchy host's desktop: a still frame you drag around and tap, plus the
+// host's keyboard, backlight and monitors. A frame is a still, asked for on demand,
+// so an idle desktop costs nothing.
+export component DesktopPage inherits Rectangle {
+    in property <string> host-name;
+    in property <string> status-code: "opening";
+    in property <string> status-detail;
+    in property <image> frame;
+    // The focused monitor's real size, for turning a finger's drag into host pixels.
+    in property <int> host-width;
+    in property <int> host-height;
+    // The host's backlight, -1 when it has none.
+    in property <int> brightness: -1;
+    in property <[string]> monitors;
+    in property <int> monitor-index: 0;
+    callback close();
+    callback refresh();
+    callback pointer-move(float, float);
+    callback pointer-click();
+    callback send-text(string);
+    callback set-brightness(float);
+    callback focus-monitor(int);
+
+    property <bool> open: root.status-code == "open";
+
+    VerticalLayout {
+        Header {
+            title: root.host-name == "" ? @tr("Desktop") : root.host-name;
+            subtitle: root.status-detail;
+            online: root.open;
+            menu => { root.close(); }
+        }
+        Divider { }
+
+        // The desktop: the frame fit inside the space, drag = move the pointer, tap = click.
+        Rectangle {
+            vertical-stretch: 1;
+            clip: true;
+
+            if root.open && root.frame.width > 0: Rectangle {
+                property <float> fit: min(parent.width / 1px / root.frame.width, parent.height / 1px / root.frame.height);
+                property <length> draw-width: root.frame.width * 1px * fit;
+                property <length> draw-height: root.frame.height * 1px * fit;
+                property <float> scale: root.host-width > 0 && draw-width > 0px ? root.host-width / (draw-width / 1px) : 1.0;
+
+                x: (parent.width - draw-width) / 2;
+                y: (parent.height - draw-height) / 2;
+                width: draw-width;
+                height: draw-height;
+                border-radius: Theme.radius;
+                border-width: 1px;
+                border-color: Theme.divider;
+
+                Image {
+                    width: draw-width;
+                    height: draw-height;
+                    source: root.frame;
+                }
+                pad := TouchArea {
+                    property <length> last-x;
+                    property <length> last-y;
+                    property <bool> dragged;
+                    pointer-event(e) => {
+                        if e.kind == PointerEventKind.down {
+                            pad.last-x = pad.mouse-x;
+                            pad.last-y = pad.mouse-y;
+                            pad.dragged = false;
+                        } else if e.kind == PointerEventKind.up && !pad.dragged {
+                            Feedback.tap();
+                            root.pointer-click();
+                        }
+                    }
+                    moved => {
+                        root.pointer-move(
+                            (pad.mouse-x - pad.last-x) / 1px * scale,
+                            (pad.mouse-y - pad.last-y) / 1px * scale,
+                        );
+                        if abs(pad.mouse-x - pad.last-x) > 3px || abs(pad.mouse-y - pad.last-y) > 3px {
+                            pad.dragged = true;
+                        }
+                        pad.last-x = pad.mouse-x;
+                        pad.last-y = pad.mouse-y;
+                    }
+                }
+            }
+            if !root.open: Text {
+                width: parent.width - 40px;
+                text: root.status-code == "error" ? root.status-detail : @tr("Connecting…");
+                color: root.status-code == "error" ? Theme.accent : Theme.muted;
+                font-size: 15px;
+                wrap: word-wrap;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+
+        Divider { }
+
+        // The host's keys and text, then its backlight and monitors.
+        VerticalLayout {
+            padding-left: 16px;
+            padding-right: 16px;
+            padding-top: 8px;
+            padding-bottom: 8px;
+            spacing: Theme.gap;
+
+            HorizontalLayout {
+                spacing: Theme.gap;
+                input := Field {
+                    horizontal-stretch: 1;
+                    placeholder: @tr("Type to the host…");
+                    accepted => {
+                        if input.text != "" {
+                            root.send-text(input.text);
+                            input.text = "";
+                        }
+                    }
+                }
+                Key {
+                    width: 88px;
+                    label: @tr("Send");
+                    kind: KeyKind.primary;
+                    font-size: 16px;
+                    clicked => {
+                        if input.text != "" {
+                            root.send-text(input.text);
+                            input.text = "";
+                        }
+                    }
+                }
+                Key {
+                    width: 88px;
+                    label: @tr("Enter");
+                    clicked => { root.send-text("\\n"); }
+                }
+            }
+
+            if root.brightness >= 0: HorizontalLayout {
+                spacing: Theme.gap;
+                alignment: center;
+                Text {
+                    vertical-alignment: center;
+                    text: @tr("Brightness");
+                    color: Theme.muted;
+                    font-size: 14px;
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                    height: 26px;
+                    border-radius: 13px;
+                    background: Theme.divider;
+                    property <float> shown: root.brightness / 100.0;
+                    Rectangle {
+                        x: 0;
+                        width: parent.width * parent.shown;
+                        height: parent.height;
+                        border-radius: 13px;
+                        background: Theme.accent;
+                    }
+                    touch := TouchArea {
+                        pointer-event(e) => {
+                            if e.kind == PointerEventKind.down || e.kind == PointerEventKind.up {
+                                root.set-brightness(touch.mouse-x / 1px / (parent.width / 1px) * 100);
+                            }
+                        }
+                        moved => {
+                            root.set-brightness(touch.mouse-x / 1px / (parent.width / 1px) * 100);
+                        }
+                    }
+                }
+            }
+
+            if root.open && root.monitors.length > 1: HorizontalLayout {
+                spacing: Theme.gap;
+                for m[i] in root.monitors: Key {
+                    horizontal-stretch: 1;
+                    label: m;
+                    kind: i == root.monitor-index ? KeyKind.primary : KeyKind.number;
+                    font-size: 14px;
+                    clicked => { root.focus-monitor(i); }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: Theme.gap;
+                Key {
+                    horizontal-stretch: 1;
+                    label: @tr("Refresh");
+                    clicked => { root.refresh(); }
+                }
+            }
+        }
+    }
+}

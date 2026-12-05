@@ -6,11 +6,12 @@ import { KeypadPage, ChannelRow } from "keypad.slint";
 import { MenuPage } from "menu.slint";
 import { AcPage, AcSetupPage, AcLearned, NecScanOverlay } from "ac.slint";
 import { SettingsPage } from "settings.slint";
+import { DesktopPage } from "desktop.slint";
 import { PairRequestWindow } from "pair.slint";
 
 export { Theme, Feedback, DeviceRow, ChannelRow, AcLearned, PairRequestWindow }
 
-// Pages: 0 Devices · 1 Remote · 2 Channels & apps · 3 Menu · 4 AC · 5 AC setup · 6 Settings
+// Pages: 0 Devices · 1 Remote · 2 Channels & apps · 3 Menu · 4 AC · 5 AC setup · 6 Settings · 7 Host desktop
 export component AppWindow inherits Window {
     title: "OmaControl";
     preferred-width: 400px;
@@ -158,6 +159,23 @@ export component AppWindow inherits Window {
     callback host-discover-cancel();
     callback host-select(int);
     callback grant-network-access();
+
+    // The paired host's desktop: frame, pointer, keyboard, backlight, monitors.
+    in property <string> host-name;
+    in property <image> host-frame;
+    in property <int> host-width;
+    in property <int> host-height;
+    in property <int> host-brightness: -1;
+    in property <[string]> host-monitors;
+    in property <int> host-monitor-index: 0;
+    callback host-desktop-open();
+    callback host-desktop-close();
+    callback host-refresh();
+    callback host-pointer-move(float, float);
+    callback host-pointer-click();
+    callback host-send-text(string);
+    callback host-set-brightness(float);
+    callback host-focus-monitor(int);
 
     function open-menu() {
         root.back-page = root.page;
@@ -371,8 +389,27 @@ export component AppWindow inherits Window {
             host-discover-cancel => { root.host-discover-cancel(); }
             host-select(i) => { root.host-select(i); }
             grant-network-access => { root.grant-network-access(); }
+            open-desktop => { root.host-desktop-open(); }
             send-feedback => { root.send-feedback(); }
             kb-height: root.virtual-keyboard-size.height;
+        }
+        if root.page == 7: DesktopPage {
+            host-name: root.host-name;
+            status-code: root.host-status-code;
+            status-detail: root.host-status-detail;
+            frame: root.host-frame;
+            host-width: root.host-width;
+            host-height: root.host-height;
+            brightness: root.host-brightness;
+            monitors: root.host-monitors;
+            monitor-index: root.host-monitor-index;
+            close => { root.host-desktop-close(); }
+            refresh => { root.host-refresh(); }
+            pointer-move(dx, dy) => { root.host-pointer-move(dx, dy); }
+            pointer-click => { root.host-pointer-click(); }
+            send-text(t) => { root.host-send-text(t); }
+            set-brightness(p) => { root.host-set-brightness(p); }
+            focus-monitor(i) => { root.host-focus-monitor(i); }
         }
     }
 }

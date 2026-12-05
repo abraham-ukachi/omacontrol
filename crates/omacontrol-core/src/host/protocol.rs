@@ -49,6 +49,23 @@ pub struct PairAccept {
     pub capabilities: HostCapabilities,
 }
 
+/// A monitor the host can show and control.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MonitorInfo {
+    pub name: String,
+    pub description: String,
+    pub width: u32,
+    pub height: u32,
+    #[serde(default)]
+    pub focused: bool,
+    #[serde(default = "default_true")]
+    pub dpms: bool,
+}
+
+fn default_true() -> bool {
+    true
+}
+
 /// Sent by the phone after a mutual-TLS connection is established.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SessionHello {
@@ -69,6 +86,24 @@ pub struct SessionWelcome {
 pub enum HostCommand {
     Ping,
     Close,
+    /// Move the pointer by a relative delta, as a trackpad does.
+    PointerMove { dx: i32, dy: i32 },
+    /// Move the pointer to an absolute position in the focused output's layout.
+    PointerTo { x: i32, y: i32 },
+    /// A mouse button: `left`, `right` or `middle`.
+    PointerButton { button: String, down: bool },
+    /// A key by name ("a", "F5", "ctrl", "page_up"), pressed or released.
+    Key { key: String, down: bool },
+    /// Type a string as if on the host's keyboard.
+    Text(String),
+    /// Ask for the monitors and the backlight level.
+    DisplayList,
+    /// Set the internal backlight, 0-100.
+    DisplayBrightness { percent: u8 },
+    /// Focus a monitor by name.
+    DisplayFocus { name: String },
+    /// Ask for one still frame of the desktop.
+    ScreenCapture { monitor: Option<String> },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -77,6 +112,21 @@ pub enum HostEvent {
     Pong,
     Closed { reason: String },
     Error { message: String },
+    PointerMoved,
+    KeySent,
+    TextSent,
+    Displays {
+        monitors: Vec<MonitorInfo>,
+        /// The internal backlight, when the host has one.
+        brightness: Option<u8>,
+    },
+    DisplaySet { ok: bool, message: String },
+    /// A still frame, JPEG bytes encoded as base64.
+    ScreenFrame {
+        image: String,
+        width: u32,
+        height: u32,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

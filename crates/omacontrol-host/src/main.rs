@@ -1,6 +1,5 @@
 use std::sync::Arc;
 
-use omacontrol_core::host::HostCapabilities;
 use omacontrol_host::{start, HostConfig};
 
 fn main() {
@@ -15,7 +14,7 @@ fn main() {
             .and_then(|v| v.parse().ok())
             .unwrap_or(omacontrol_core::host::SESSION_PORT),
         data_dir: omacontrol_host::server::default_dir(),
-        capabilities: HostCapabilities::default(),
+        capabilities: omacontrol_host::capabilities(),
         approve: Arc::new(|req, code| {
             use std::io::IsTerminal;
             if !std::io::stdin().is_terminal() {

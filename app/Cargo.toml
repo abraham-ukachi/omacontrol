@@ -17,7 +17,11 @@ path = "src/main.rs"
 
 [dependencies]
 log = "0.4"
+base64 = "0.22"
 omacontrol-core = { path = "../crates/omacontrol-core" }
+# The host's still frames arrive as base64 JPEG over the session; zune-jpeg turns them
+# into pixels the UI can draw.
+zune-jpeg = "0.4"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 omacontrol-host = { path = "../crates/omacontrol-host" }

@@ -15,6 +15,9 @@ use omacontrol_core::host::HostIdentity;
 use rustls::StreamOwned;
 use rustls::ServerConnection;
 
+use crate::desktop;
+use crate::display;
+use crate::input::InputInjector;
 use crate::mdns;
 use crate::state::HostState;
 use crate::store::HostStore;
@@ -119,6 +122,7 @@ pub fn start(config: HostConfig) -> std::io::Result<HostServer> {
     let stop = Arc::new(AtomicBool::new(false));
     let stop_flag = stop.clone();
     let session_stop = stop.clone();
+    let session_data_dir = config.data_dir.clone();
     let approve = config.approve.clone();
     let host_name = config.name.clone();
     let pair_store = store.clone();
@@ -164,12 +168,14 @@ pub fn start(config: HostConfig) -> std::io::Result<HostServer> {
     });
 
     let session_handle = thread::spawn(move || {
+        let input = Arc::new(Mutex::new(InputInjector::new(&session_data_dir)));
         while !session_stop.load(Ordering::Relaxed) {
             match session_listener.accept() {
                 Ok((stream, _)) => {
                     let store = store.clone();
                     let state = state.clone();
                     let identity = identity.clone();
+                    let input = input.clone();
                     thread::spawn(move || {
                         let certs = {
                             let s = store.lock().unwrap();
@@ -182,7 +188,7 @@ pub fn start(config: HostConfig) -> std::io::Result<HostServer> {
                                 return;
                             }
                         };
-                        if let Err(e) = handle_session_client(stream, config, store, state) {
+                        if let Err(e) = handle_session_client(stream, config, store, state, input) {
                             log::warn!("host session: {e}");
                         }
                     });
@@ -278,6 +284,7 @@ fn handle_session_client(
     config: Arc<rustls::ServerConfig>,
     store: Arc<Mutex<HostStore>>,
     state: Arc<Mutex<HostState>>,
+    input: Arc<Mutex<InputInjector>>,
 ) -> std::io::Result<()> {
     let connection = ServerConnection::new(config)
         .map_err(std::io::Error::other)?;
@@ -382,11 +389,97 @@ fn handle_session_client(
                 .map_err(std::io::Error::other)?;
                 break;
             }
+            other => {
+                let event = run_command(other, &input);
+                write_json(&mut stream, &event).map_err(std::io::Error::other)?;
+            }
         }
     }
     state.lock().unwrap().close_session(&session_id);
     let _ = store;
     Ok(())
+}
+
+/// One command from the phone, answered with the event that says what happened.
+fn run_command(command: HostCommand, input: &Arc<Mutex<InputInjector>>) -> HostEvent {
+    match command {
+        HostCommand::PointerMove { dx, dy } => match input.lock().unwrap().move_relative(dx, dy) {
+            Ok(()) => HostEvent::PointerMoved,
+            Err(error) => HostEvent::Error {
+                message: error.to_string(),
+            },
+        },
+        HostCommand::PointerTo { x, y } => match input.lock().unwrap().move_to(x, y) {
+            Ok(()) => HostEvent::PointerMoved,
+            Err(error) => HostEvent::Error {
+                message: error.to_string(),
+            },
+        },
+        HostCommand::PointerButton { button, down } => {
+            match input.lock().unwrap().button(&button, down) {
+                Ok(()) => HostEvent::PointerMoved,
+                Err(error) => HostEvent::Error {
+                    message: error.to_string(),
+                },
+            }
+        }
+        HostCommand::Key { key, down } => match input.lock().unwrap().key(&key, down) {
+            Ok(()) => HostEvent::KeySent,
+            Err(error) => HostEvent::Error {
+                message: error.to_string(),
+            },
+        },
+        HostCommand::Text(text) => match input.lock().unwrap().text(&text) {
+            Ok(()) => HostEvent::TextSent,
+            Err(error) => HostEvent::Error {
+                message: error.to_string(),
+            },
+        },
+        HostCommand::DisplayList => match display::monitors() {
+            Ok(monitors) => HostEvent::Displays {
+                monitors,
+                brightness: display::brightness(),
+            },
+            Err(error) => HostEvent::Error {
+                message: error.to_string(),
+            },
+        },
+        HostCommand::DisplayBrightness { percent } => {
+            match display::set_brightness(percent) {
+                Ok(()) => HostEvent::DisplaySet {
+                    ok: true,
+                    message: format!("brightness {}%", percent.min(100)),
+                },
+                Err(error) => HostEvent::DisplaySet {
+                    ok: false,
+                    message: error.to_string(),
+                },
+            }
+        }
+        HostCommand::DisplayFocus { name } => match display::focus(&name) {
+            Ok(()) => HostEvent::DisplaySet {
+                ok: true,
+                message: format!("showing {name}"),
+            },
+            Err(error) => HostEvent::DisplaySet {
+                ok: false,
+                message: error.to_string(),
+            },
+        },
+        HostCommand::ScreenCapture { monitor } => match desktop::capture(monitor.as_deref()) {
+            Ok((image, width, height)) => HostEvent::ScreenFrame {
+                image,
+                width,
+                height,
+            },
+            Err(error) => HostEvent::Error {
+                message: error.to_string(),
+            },
+        },
+        HostCommand::Ping | HostCommand::Close => HostEvent::Error {
+            message: "unexpected command".into(),
+        },
+    }
 }
 
 pub fn revoke_device(store: &Arc<Mutex<HostStore>>, state: &Arc<Mutex<HostState>>, device_id: &str) -> std::io::Result<bool> {
@@ -463,6 +556,77 @@ mod tests {
         let mut session =
             open_host_session(&host, &identity, &accepted.host_cert_pem, &identity.id).unwrap();
         assert_eq!(session.welcome.host_name, "Test Host");
+        session.ping().unwrap();
+        session.close().unwrap();
+        server.stop();
+        let _ = fs::remove_dir_all(data_dir);
+    }
+
+    #[test]
+    fn desktop_commands_answer_over_loopback() {
+        let pairing_port = free_pair_port();
+        let session_port = pairing_port.checked_add(1).unwrap();
+        let data_dir = temp_dir();
+        fs::create_dir_all(&data_dir).unwrap();
+        let server = start(HostConfig {
+            name: "Test Host".into(),
+            port: pairing_port,
+            session_port,
+            data_dir: data_dir.clone(),
+            capabilities: HostCapabilities {
+                keyboard: true,
+                pointer: true,
+                desktop_view: true,
+                displays: true,
+                ..HostCapabilities::default()
+            },
+            approve: Arc::new(|_, _| true),
+        })
+        .unwrap();
+
+        thread::sleep(Duration::from_millis(150));
+        let host = HostAnnouncement {
+            name: "Test Host".into(),
+            host: "127.0.0.1".into(),
+            port: pairing_port,
+            session_port,
+            id: "test-host".into(),
+            version: "test".into(),
+            capabilities: HostCapabilities::default(),
+        };
+        let identity = HostIdentity::generate("OmaControl Test Phone").unwrap();
+        let accepted = pair_host(&host, "Test Phone", &identity).unwrap();
+        let mut session =
+            open_host_session(&host, &identity, &accepted.host_cert_pem, &identity.id).unwrap();
+
+        // Every desktop command must get its answer back, not hang or drop the session.
+        // A no-op pointer move and the read-only display and screen queries are safe to run
+        // for real; a machine without the tools answers with an error naming the tool.
+        match session.pointer_move(0, 0) {
+            Ok(()) => {}
+            Err(error) => assert!(error.to_string().contains("ydotool"), "{error}"),
+        }
+        match session.displays() {
+            Ok((monitors, _)) => assert!(!monitors.is_empty()),
+            Err(error) => assert!(error.to_string().contains("hyprctl"), "{error}"),
+        }
+        match session.capture(None) {
+            Ok(event) => {
+                if let HostEvent::ScreenFrame {
+                    image,
+                    width,
+                    height,
+                } = event
+                {
+                    assert!(!image.is_empty());
+                    assert!(width > 0 && height > 0);
+                }
+            }
+            Err(error) => {
+                let message = error.to_string();
+                assert!(message.contains("grim") || message.contains("hyprctl"), "{error}")
+            }
+        }
         session.ping().unwrap();
         session.close().unwrap();
         server.stop();

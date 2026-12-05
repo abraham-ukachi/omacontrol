@@ -16,7 +16,9 @@ use std::time::Instant;
 use std::cell::{Cell, RefCell};
 
 use omacontrol_core::feedback::{Feedback as FeedbackForm, Kind as FeedbackKind};
-use omacontrol_core::host::{open_host_session, pair_host, HostAnnouncement, HostIdentity};
+use omacontrol_core::host::{
+    open_host_session, pair_host, HostAnnouncement, HostEvent, HostIdentity, MonitorInfo,
+};
 use omacontrol_core::ir::Pattern;
 use omacontrol_core::store::PairedHost;
 use omacontrol_core::tv::androidtv::{Identity, Pairing};
@@ -139,6 +141,7 @@ fn start_linux_host_server(approval_tx: Sender<HostApprovalRequest>) -> Option<H
     use std::net::{SocketAddr, TcpStream};
 
     let mut config = HostConfig::default();
+    config.capabilities = omacontrol_host::capabilities();
     config.name = std::env::var("OMACONTROL_HOST_NAME").unwrap_or_else(|_| "Omarchy".into());
     config.port = std::env::var("OMACONTROL_HOST_PORT")
         .ok()
@@ -459,6 +462,8 @@ enum Job {
     Scan,
     HostDiscover,
     HostSelect(i32),
+    /// A control for the paired host's desktop, handled on the desktop session thread.
+    HostDesktop(DesktopJob),
     /// A TV added by IP: find its brand, then connect.
     Probe(String),
     Connect(Device),
@@ -492,11 +497,25 @@ enum Job {
     Feedback(FeedbackForm),
 }
 
+/// One control for the paired host's desktop. Sent from the UI to the desktop session thread.
+enum DesktopJob {
+    /// Open the session and show the desktop.
+    Open,
+    /// Ask the host for a fresh frame.
+    Refresh,
+    PointerMove(i32, i32),
+    PointerClick,
+    SendText(String),
+    SetBrightness(i32),
+    FocusMonitor(i32),
+    /// Close the session and go back to the host settings.
+    Close,
+}
+
 #[derive(Clone)]
 enum IrDatabaseItem {
     Directory(omacontrol_core::ir_database::Entry),
-    File(omacontrol_core::ir_database::Entry),
-    Signal(omacontrol_core::ir_import::Imported),
+    File(omacontrol_core::ir_database::Entry),    Signal(omacontrol_core::ir_import::Imported),
 }
 
 #[derive(Default)]
@@ -1801,6 +1820,45 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
         let _ = tx.send(Job::HostSelect(index));
     });
 
+    // The paired host's desktop.
+    let tx = jobs.clone();
+    ui.on_host_desktop_open(move || {
+        let _ = tx.send(Job::HostDesktop(DesktopJob::Open));
+    });
+    let tx = jobs.clone();
+    ui.on_host_desktop_close(move || {
+        let _ = tx.send(Job::HostDesktop(DesktopJob::Close));
+    });
+    let tx = jobs.clone();
+    ui.on_host_refresh(move || {
+        let _ = tx.send(Job::HostDesktop(DesktopJob::Refresh));
+    });
+    let tx = jobs.clone();
+    ui.on_host_pointer_move(move |dx, dy| {
+        let _ = tx.send(Job::HostDesktop(DesktopJob::PointerMove(
+            dx.round() as i32,
+            dy.round() as i32,
+        )));
+    });
+    let tx = jobs.clone();
+    ui.on_host_pointer_click(move || {
+        let _ = tx.send(Job::HostDesktop(DesktopJob::PointerClick));
+    });
+    let tx = jobs.clone();
+    ui.on_host_send_text(move |text| {
+        let _ = tx.send(Job::HostDesktop(DesktopJob::SendText(text.to_string())));
+    });
+    let tx = jobs.clone();
+    ui.on_host_set_brightness(move |percent| {
+        let _ = tx.send(Job::HostDesktop(DesktopJob::SetBrightness(
+            percent.round() as i32,
+        )));
+    });
+    let tx = jobs.clone();
+    ui.on_host_focus_monitor(move |index| {
+        let _ = tx.send(Job::HostDesktop(DesktopJob::FocusMonitor(index)));
+    });
+
     #[cfg(target_os = "linux")]
     {
         let weak = ui.as_weak();
@@ -1997,6 +2055,8 @@ fn spawn_worker(
     };
     thread::spawn(move || {
         let mut remote: Option<Box<dyn Remote>> = None;
+        // The paired host's desktop session, on its own thread; `None` when not open.
+        let mut desktop: Option<Sender<DesktopJob>> = None;
         let mut label = String::new();
         #[cfg(target_os = "android")]
         let mut voice_ready = false;
@@ -2135,6 +2195,30 @@ fn spawn_worker(
                             "paired",
                             &format!("{} · {}", pairing.accepted.host_name, error),
                         ),
+                    }
+                }
+                Job::HostDesktop(DesktopJob::Open) => {
+                    if let Some(sender) = desktop.as_ref() {
+                        let _ = sender.send(DesktopJob::Refresh);
+                        continue;
+                    }
+                    if let Err(error) = host_identity(&store) {
+                        update_host_status(&weak, "error", &error.to_string());
+                        continue;
+                    }
+                    let (sender, jobs) = mpsc::channel::<DesktopJob>();
+                    let weak = weak.clone();
+                    let store = store.clone();
+                    thread::spawn(move || run_desktop_session(weak, store, jobs));
+                    desktop = Some(sender);
+                }
+                // Dropping the sender ends the session thread, which closes the session.
+                Job::HostDesktop(DesktopJob::Close) => {
+                    desktop = None;
+                }
+                Job::HostDesktop(job) => {
+                    if let Some(sender) = desktop.as_ref() {
+                        let _ = sender.send(job);
                     }
                 }
                 Job::Scan => {
@@ -2522,6 +2606,167 @@ fn host_identity(store: &Arc<Mutex<Store>>) -> omacontrol_core::Result<HostIdent
     Ok(id)
 }
 
+/// The paired host's desktop session, on its own thread: opens the session, answers the
+/// controls the desktop page sends, and closes it when the job channel goes away.
+fn run_desktop_session(
+    weak: slint::Weak<AppWindow>,
+    store: Arc<Mutex<Store>>,
+    jobs: mpsc::Receiver<DesktopJob>,
+) {
+    let Some(pairing) = store.lock().unwrap().paired_host.clone() else {
+        update_host_status(&weak, "error", "No host is paired yet. Discover one first.");
+        return;
+    };
+    let identity = match host_identity(&store) {
+        Ok(identity) => identity,
+        Err(error) => {
+            update_host_status(&weak, "error", &error.to_string());
+            return;
+        }
+    };
+    let host_name = pairing.accepted.host_name.clone();
+    let name = host_name.clone();
+    let _ = weak.upgrade_in_event_loop(move |ui| {
+        ui.set_host_name(name.into());
+    });
+    update_host_status(&weak, "opening", "Opening the desktop…");
+    let mut session = match open_host_session(
+        &pairing.announcement,
+        &identity,
+        &pairing.accepted.host_cert_pem,
+        &identity.id,
+    ) {
+        Ok(session) => session,
+        Err(error) => {
+            update_host_status(&weak, "error", &error.to_string());
+            return;
+        }
+    };
+    update_host_status(&weak, "open", &host_name);
+    let _ = weak.upgrade_in_event_loop(|ui| ui.set_page(7));
+
+    // The monitors, backlight and the first frame, before the first control arrives.
+    refresh_displays(&mut session, &weak);
+    if let Err(error) = grab_frame(&mut session, &weak) {
+        update_host_status(&weak, "open", &format!("{host_name} · {error}"));
+    }
+
+    while let Ok(job) = jobs.recv() {
+        let result = match job {
+            DesktopJob::Close | DesktopJob::Open => break,
+            DesktopJob::Refresh => grab_frame(&mut session, &weak),
+            DesktopJob::PointerMove(dx, dy) => session
+                .pointer_move(dx, dy)
+                .and_then(|()| grab_frame(&mut session, &weak)),
+            DesktopJob::PointerClick => session
+                .pointer_button("left", true)
+                .and_then(|()| session.pointer_button("left", false))
+                .and_then(|()| grab_frame(&mut session, &weak)),
+            DesktopJob::SendText(text) => session
+                .text(&text)
+                .and_then(|()| grab_frame(&mut session, &weak)),
+            DesktopJob::SetBrightness(percent) => session
+                .set_brightness(percent.clamp(0, 100) as u8)
+                .map(|_| ()),
+            DesktopJob::FocusMonitor(index) => focus_monitor(&mut session, &weak, index),
+        };
+        if let Err(error) = result {
+            update_host_status(&weak, "open", &format!("{host_name} · {error}"));
+        }
+    }
+    let _ = session.close();
+    update_host_status(&weak, "paired", &host_name);
+    let _ = weak.upgrade_in_event_loop(|ui| {
+        ui.set_page(6);
+        ui.set_settings_tab(3);
+        ui.set_host_frame(slint::Image::default());
+    });
+}
+
+/// One still frame of the desktop, drawn on the page when it arrives.
+fn grab_frame(session: &mut omacontrol_core::host::HostSession, weak: &slint::Weak<AppWindow>) -> omacontrol_core::Result<()> {
+    let event = session.capture(None)?;
+    if let HostEvent::ScreenFrame { image, .. } = event {
+        if let Some((rgba, width, height)) = decode_frame(&image) {
+            let _ = weak.upgrade_in_event_loop(move |ui| {
+                let buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
+                    &rgba,
+                    width,
+                    height,
+                );
+                ui.set_host_frame(slint::Image::from_rgba8(buffer));
+                ui.set_host_width(width as i32);
+                ui.set_host_height(height as i32);
+            });
+        }
+    }
+    Ok(())
+}
+
+/// The host's monitors and backlight, shown as the monitor buttons and the slider.
+fn refresh_displays(session: &mut omacontrol_core::host::HostSession, weak: &slint::Weak<AppWindow>) {
+    let Ok((monitors, brightness)) = session.displays() else {
+        return;
+    };
+    let index = monitors.iter().position(|m| m.focused).unwrap_or(0);
+    let focused = monitors.get(index).cloned();
+    let names: Vec<SharedString> = monitors
+        .iter()
+        .map(|m: &MonitorInfo| m.name.clone().into())
+        .collect();
+    let _ = weak.upgrade_in_event_loop(move |ui| {
+        ui.set_host_monitors(ModelRc::from(Rc::new(VecModel::from(names))));
+        ui.set_host_monitor_index(index as i32);
+        ui.set_host_brightness(brightness.map(i32::from).unwrap_or(-1));
+        if let Some(monitor) = focused {
+            ui.set_host_width(monitor.width as i32);
+            ui.set_host_height(monitor.height as i32);
+        }
+    });
+}
+
+/// Focus a monitor by its index in the list, then show what it looks like.
+fn focus_monitor(
+    session: &mut omacontrol_core::host::HostSession,
+    weak: &slint::Weak<AppWindow>,
+    index: i32,
+) -> omacontrol_core::Result<()> {
+    let Ok((monitors, _)) = session.displays() else {
+        return Ok(());
+    };
+    let Some(name) = monitors.get(index.max(0) as usize).map(|m| m.name.clone()) else {
+        return Ok(());
+    };
+    session.focus_display(&name)?;
+    refresh_displays(session, weak);
+    grab_frame(session, weak)
+}
+
+/// Base64 JPEG from the host into RGBA bytes, with the size it should be drawn at.
+fn decode_frame(image: &str) -> Option<(Vec<u8>, u32, u32)> {
+    use base64::Engine;
+    let jpeg = base64::engine::general_purpose::STANDARD.decode(image).ok()?;
+    let mut decoder = zune_jpeg::JpegDecoder::new(&jpeg);
+    let rgb = decoder.decode().ok()?;
+    let (width, height) = decoder.dimensions()?;
+    let (width, height) = (width as u32, height as u32);
+    // The host sends RGB; a grayscale frame is one byte per pixel.
+    let rgba: Vec<u8> = match rgb.len() {
+        len if len == (width as usize) * (height as usize) * 3 => rgb
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .flat_map(|p| [p[0], p[1], p[2], 255])
+            .collect(),
+        len if len == (width as usize) * (height as usize) => rgb
+            .iter()
+            .flat_map(|p| [*p, *p, *p, 255])
+            .collect(),
+        _ => return None,
+    };
+    Some((rgba, width, height))
+}
+
 fn report(
     weak: &slint::Weak<AppWindow>,
     label: &str,
@@ -2566,7 +2811,7 @@ mod host_filter_tests {
             port: 8765,
             session_port: 8766,
             id: "host".into(),
-            version: "0.9.3-beta".into(),
+            version: "0.9.4-beta".into(),
             capabilities: Default::default(),
         }
     }

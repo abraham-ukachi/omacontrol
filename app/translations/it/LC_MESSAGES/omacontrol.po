@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.9.3-beta\n"
+"Project-Id-Version: OmaControl 0.9.4-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Italian\n"
@@ -602,3 +602,25 @@ msgstr "Approva la richiesta nella finestra di sistema."
 
 msgid "Allow network access"
 msgstr "Consenti accesso alla rete"
+
+msgid "Desktop"
+msgstr "Desktop"
+
+msgid "Connecting…"
+msgstr "Connessione…"
+
+msgid "Type to the host…"
+msgstr "Digita sul computer…"
+
+msgid "Enter"
+msgstr "Invio"
+
+msgid "Brightness"
+msgstr "Luminosità"
+
+msgid "Refresh"
+msgstr "Aggiorna"
+
+msgid "Open desktop"
+msgstr "Apri desktop"
+
