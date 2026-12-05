@@ -121,7 +121,7 @@ fn connect(host: &str, port: u16) -> Result<TcpStream> {
         }
     }
     Err(Error::Protocol(format!(
-        "host connection failed: {}",
+        "host connection failed: {}. Allow TCP {port} through the host firewall, and keep both devices on the same LAN.",
         last.map(|error| error.to_string())
             .unwrap_or_else(|| "no address resolved".into())
     )))
