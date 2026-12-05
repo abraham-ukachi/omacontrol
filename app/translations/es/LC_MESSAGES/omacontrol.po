@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.9.2-beta\n"
+"Project-Id-Version: OmaControl 0.9.3-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Spanish\n"
@@ -566,3 +566,39 @@ msgstr "Aprobar"
 
 msgid "Not connected"
 msgstr "Sin conexión"
+
+msgid "This laptop is the OmaControl host: phones on your network can pair with it."
+msgstr "Este portátil es el host de OmaControl: los teléfonos de tu red pueden emparejarse con él."
+
+msgid "Network access"
+msgstr "Acceso a la red"
+
+msgid "Allowed"
+msgstr "Permitido"
+
+msgid "No firewall"
+msgstr "Sin cortafuegos"
+
+msgid "Asking…"
+msgstr "Preguntando…"
+
+msgid "Not allowed"
+msgstr "No permitido"
+
+msgid "Blocked"
+msgstr "Bloqueado"
+
+msgid "Checking…"
+msgstr "Comprobando…"
+
+msgid "Phones can reach this laptop on private networks."
+msgstr "Los teléfonos pueden llegar a este portátil en redes privadas."
+
+msgid "Your firewall blocks pairing requests. Allow OmaControl to accept phones on private networks."
+msgstr "Tu cortafuegos bloquea las solicitudes de emparejamiento. Permite que OmaControl acepte teléfonos en redes privadas."
+
+msgid "Approve the request in the system dialog."
+msgstr "Aprueba la solicitud en el diálogo del sistema."
+
+msgid "Allow network access"
+msgstr "Permitir acceso a la red"

@@ -119,7 +119,7 @@ Every push to `main` builds an APK (`omacontrol-apk`), an x86_64 Linux bundle (`
 
 ### Omarchy/Linux desktop
 
-The x86_64 Linux release bundle includes the app, `omacontrol-host`, a desktop launcher and its icon. On Omarchy, download `omacontrol-linux-x86_64.tar.gz` from [Releases](https://github.com/abraham-ukachi/omacontrol/releases) (the list includes beta releases), then install it:
+The x86_64 Linux release bundle includes the app, `omacontrol-host`, `omacontrol-netgrant`, a desktop launcher and its icon. On Omarchy, download `omacontrol-linux-x86_64.tar.gz` from [Releases](https://github.com/abraham-ukachi/omacontrol/releases) (the list includes beta releases), then install it:
 
 ```sh
 tar -xzf omacontrol-linux-x86_64.tar.gz
@@ -127,9 +127,12 @@ install -Dm755 omacontrol ~/.local/bin/omacontrol
 install -Dm755 omacontrol-host ~/.local/bin/omacontrol-host
 install -Dm644 io.github.abraham_ukachi.omacontrol.desktop ~/.local/share/applications/io.github.abraham_ukachi.omacontrol.desktop
 install -Dm644 omacontrol.png ~/.local/share/icons/hicolor/512x512/apps/omacontrol.png
+sudo install -Dm755 omacontrol-netgrant /usr/local/lib/omacontrol/omacontrol-netgrant
 ```
 
-The desktop entry makes OmaControl available in the app launcher. The Linux app starts the LAN host service when launched if it is not already active, and asks you to approve each pairing request in an always-on-top prompt (the host on this laptop is hidden from discovery: a device cannot pair with itself). On Android, tap **Add → Omarchy Laptop** to open host discovery; it stops at the first host it finds, searches for up to one minute, and can be stopped at any time. Discovery uses mDNS, so laptops can use changing DHCP addresses without per-laptop IP configuration. Both devices must be on the same LAN; allow mDNS on UDP `5353` and the host pairing/session ports (TCP `8765` and `8766`) through the firewall. The standalone `omacontrol-host` binary remains available when you want to run the service separately; started from a terminal it asks for approval there, and without a terminal it refuses to pair rather than approving silently. The bundle targets x86_64 Omarchy/Arch Linux and uses the system Wayland, Fontconfig and xkbcommon libraries.
+`scripts/install_release.sh` does the same from the latest release and also installs the network helper as root-owned in `/usr/local/lib/omacontrol`. The desktop entry makes OmaControl available in the app launcher. The Linux app starts the LAN host service when launched if it is not already active, and asks you to approve each pairing request in an always-on-top prompt (the host on this laptop is hidden from discovery: a device cannot pair with itself). On Android, tap **Add → Omarchy Laptop** to open host discovery; it stops at the first host it finds, searches for up to one minute, and can be stopped at any time. Discovery uses mDNS, so laptops can use changing DHCP addresses without per-laptop IP configuration. Both devices must be on the same LAN, and mDNS needs UDP `5353`.
+
+The host ports (TCP `8765` and `8766`) only need to be open to private networks. The installer does that for you; when a firewall blocks them, **Settings › Omarchy host** shows *Blocked* and an **Allow network access** button, which opens your system's authentication dialog and then allows those ports to `10.0.0.0/8`, `172.16.0.0/12` and `192.168.0.0/16` through ufw or firewalld. No device or subnet address is hardcoded, so a new phone or a new DHCP lease keeps working. The standalone `omacontrol-host` binary remains available when you want to run the service separately; started from a terminal it asks for approval there, and without a terminal it refuses to pair rather than approving silently. The bundle targets x86_64 Omarchy/Arch Linux and uses the system Wayland, Fontconfig and xkbcommon libraries.
 
 ### iPhone and iPad (iOS 15+)
 

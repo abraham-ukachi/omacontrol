@@ -1,0 +1,11 @@
+[package]
+name = "omacontrol-netgrant"
+description = "Root helper that opens the OmaControl host ports to private LAN ranges"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+omacontrol-core = { path = "../omacontrol-core" }

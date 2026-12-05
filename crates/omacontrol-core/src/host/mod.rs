@@ -6,6 +6,8 @@
 
 pub mod client;
 pub mod discovery;
+#[cfg(target_os = "linux")]
+pub mod firewall;
 pub mod identity;
 pub mod pairing;
 pub mod protocol;

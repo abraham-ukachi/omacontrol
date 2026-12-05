@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.9.2-beta\n"
+"Project-Id-Version: OmaControl 0.9.3-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Italian\n"
@@ -566,3 +566,39 @@ msgstr "Approva"
 
 msgid "Not connected"
 msgstr "Non connesso"
+
+msgid "This laptop is the OmaControl host: phones on your network can pair with it."
+msgstr "Questo portatile è l’host OmaControl: i telefoni della tua rete possono associarsi."
+
+msgid "Network access"
+msgstr "Accesso alla rete"
+
+msgid "Allowed"
+msgstr "Consentito"
+
+msgid "No firewall"
+msgstr "Nessun firewall"
+
+msgid "Asking…"
+msgstr "Richiesta in corso…"
+
+msgid "Not allowed"
+msgstr "Non consentito"
+
+msgid "Blocked"
+msgstr "Bloccato"
+
+msgid "Checking…"
+msgstr "Verifica…"
+
+msgid "Phones can reach this laptop on private networks."
+msgstr "I telefoni possono raggiungere questo portatile sulle reti private."
+
+msgid "Your firewall blocks pairing requests. Allow OmaControl to accept phones on private networks."
+msgstr "Il firewall blocca le richieste di associazione. Consenti a OmaControl di accettare telefoni sulle reti private."
+
+msgid "Approve the request in the system dialog."
+msgstr "Approva la richiesta nella finestra di sistema."
+
+msgid "Allow network access"
+msgstr "Consenti accesso alla rete"

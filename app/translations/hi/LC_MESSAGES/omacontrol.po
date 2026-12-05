@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.9.2-beta\n"
+"Project-Id-Version: OmaControl 0.9.3-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Hindi\n"
@@ -566,3 +566,39 @@ msgstr "स्वीकृत करें"
 
 msgid "Not connected"
 msgstr "कनेक्ट नहीं है"
+
+msgid "This laptop is the OmaControl host: phones on your network can pair with it."
+msgstr "यह लैपटॉप OmaControl होस्ट है: आपके नेटवर्क के फ़ोन इससे पेयर हो सकते हैं।"
+
+msgid "Network access"
+msgstr "नेटवर्क पहुँच"
+
+msgid "Allowed"
+msgstr "अनुमत"
+
+msgid "No firewall"
+msgstr "कोई फ़ायरवॉल नहीं"
+
+msgid "Asking…"
+msgstr "पूछा जा रहा है…"
+
+msgid "Not allowed"
+msgstr "अनुमत नहीं"
+
+msgid "Blocked"
+msgstr "अवरुद्ध"
+
+msgid "Checking…"
+msgstr "जाँच हो रही है…"
+
+msgid "Phones can reach this laptop on private networks."
+msgstr "निजी नेटवर्क पर फ़ोन इस लैपटॉप तक पहुँच सकते हैं।"
+
+msgid "Your firewall blocks pairing requests. Allow OmaControl to accept phones on private networks."
+msgstr "आपका फ़ायरवॉल पेयरिंग अनुरोधों को अवरुद्ध करता है। OmaControl को निजी नेटवर्क पर फ़ोन स्वीकार करने दें।"
+
+msgid "Approve the request in the system dialog."
+msgstr "सिस्टम डायलॉग में अनुरोध स्वीकृत करें।"
+
+msgid "Allow network access"
+msgstr "नेटवर्क पहुँच अनुमत करें"

@@ -30,5 +30,6 @@ The long-term goal: **one app for anything with an IR receiver or a network remo
 | The mic (hold / tap, TV audio stream or the phone's speech recognizer) | `app/src/voice.rs`, `app/src/android_voice.rs`, `app/src/android_speech.rs`, `app/android/java/…/Speech.java` (compiled to a dex by `app/build.rs`) |
 | Pasted IR codes (Pronto, raw, Flipper `.ir`, LIRC) | `crates/omacontrol-core/src/ir_import.rs` |
 | The Omarchy/Linux host (pairing, the phone-to-computer wire) | `crates/omacontrol-core/src/host/`, `crates/omacontrol-host/` (the daemon, mDNS advertising, sessions) |
+| Firewall access for the host (private ranges, the OS permission dialog) | `crates/omacontrol-core/src/host/firewall.rs`, `crates/omacontrol-netgrant/`, `scripts/install_release.sh` |
 | iOS specifics (UIKit glue, Xcode project, Info.plist, icon, signing) | `app/src/ios.rs`, `ios/project.yml`, `ios/build_for_ios_with_cargo.bash`, `ios/sign.sh`; built on macOS runners only (`ios` job in `.github/workflows/android.yml`) |
 | Install the newest release for testing here | `scripts/install_release.sh` |

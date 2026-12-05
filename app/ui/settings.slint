@@ -116,6 +116,11 @@ export component SettingsPage inherits Rectangle {
     in property <string> host-status-code: "unpaired";
     in property <string> host-status-detail;
     in property <[string]> hosts;
+    // On Linux this app is the host the phones pair with; elsewhere it is a client.
+    in property <bool> host-mode;
+    in property <string> net-access-code: "unknown";
+    in property <string> net-access-detail;
+    callback grant-network-access();
     // 0 = the list, 1 = About, 2 = Feedback, 3 = Omarchy host.
     in-out property <int> tab: 0;
     // The bottom drawer: "", "theme" or "language".
@@ -172,6 +177,23 @@ export component SettingsPage inherits Rectangle {
         if root.host-status-code == "paired" { return @tr("Paired"); }
         if root.host-status-code == "error" { return @tr("Not connected"); }
         return @tr("Not paired");
+    }
+
+    function net-access() -> string {
+        if root.net-access-code == "allowed" { return @tr("Allowed"); }
+        if root.net-access-code == "not-needed" { return @tr("No firewall"); }
+        if root.net-access-code == "granting" { return @tr("Asking…"); }
+        if root.net-access-code == "failed" { return @tr("Not allowed"); }
+        if root.net-access-code == "needs-grant" { return @tr("Blocked"); }
+        return @tr("Checking…");
+    }
+
+    function net-access-hint() -> string {
+        if root.net-access-code == "allowed" { return @tr("Phones can reach this laptop on private networks."); }
+        if root.net-access-code == "needs-grant" { return @tr("Your firewall blocks pairing requests. Allow OmaControl to accept phones on private networks."); }
+        if root.net-access-code == "granting" { return @tr("Approve the request in the system dialog."); }
+        if root.net-access-code == "failed" { return root.net-access-detail; }
+        return "";
     }
 
 
@@ -271,26 +293,46 @@ export component SettingsPage inherits Rectangle {
                 alignment: start;
                 spacing: Theme.gap;
                 padding-top: 6px;
-                Text { x: 8px; text: root.host-status-detail == "" ? @tr("Find and pair this phone with an OmaControl host on your LAN.") : root.host-status-detail; color: Theme.muted; font-size: 14px; wrap: word-wrap; }
-                SettingRow { label: @tr("Omarchy host"); value: root.host-status(); }
-                for host[i] in root.hosts: SettingRow {
-                    label: host;
-                    value: "›";
-                    clicked => { root.host-select(i); }
-                }
-                HorizontalLayout {
-                    height: 60px;
+                if root.host-mode: VerticalLayout {
                     spacing: Theme.gap;
-                    Key {
-                        horizontal-stretch: 1;
-                        label: root.host-status-code == "discovering" ? @tr("Cancel") : root.host-status-code == "pairing" ? "…" : @tr("Discover");
-                        kind: KeyKind.primary;
-                        font-size: 18px;
-                        clicked => {
-                            if root.host-status-code == "discovering" {
-                                root.host-discover-cancel();
-                            } else if root.host-status-code != "pairing" {
-                                root.host-discover();
+                    Text { x: 8px; text: @tr("This laptop is the OmaControl host: phones on your network can pair with it."); color: Theme.muted; font-size: 14px; wrap: word-wrap; }
+                    SettingRow { label: @tr("Network access"); value: root.net-access(); }
+                    Text { x: 8px; text: root.net-access-hint(); color: Theme.muted; font-size: 14px; wrap: word-wrap; visible: root.net-access-hint() != ""; }
+                    if root.net-access-code == "needs-grant" || root.net-access-code == "failed": HorizontalLayout {
+                        height: 60px;
+                        spacing: Theme.gap;
+                        Key {
+                            horizontal-stretch: 1;
+                            label: @tr("Allow network access");
+                            kind: KeyKind.primary;
+                            font-size: 18px;
+                            clicked => { root.grant-network-access(); }
+                        }
+                    }
+                }
+                if !root.host-mode: VerticalLayout {
+                    spacing: Theme.gap;
+                    Text { x: 8px; text: root.host-status-detail == "" ? @tr("Find and pair this phone with an OmaControl host on your LAN.") : root.host-status-detail; color: Theme.muted; font-size: 14px; wrap: word-wrap; }
+                    SettingRow { label: @tr("Omarchy host"); value: root.host-status(); }
+                    for host[i] in root.hosts: SettingRow {
+                        label: host;
+                        value: "›";
+                        clicked => { root.host-select(i); }
+                    }
+                    HorizontalLayout {
+                        height: 60px;
+                        spacing: Theme.gap;
+                        Key {
+                            horizontal-stretch: 1;
+                            label: root.host-status-code == "discovering" ? @tr("Cancel") : root.host-status-code == "pairing" ? "…" : @tr("Discover");
+                            kind: KeyKind.primary;
+                            font-size: 18px;
+                            clicked => {
+                                if root.host-status-code == "discovering" {
+                                    root.host-discover-cancel();
+                                } else if root.host-status-code != "pairing" {
+                                    root.host-discover();
+                                }
                             }
                         }
                     }

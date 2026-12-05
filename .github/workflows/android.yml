@@ -90,17 +90,19 @@ jobs:
       - name: System libraries (Slint desktop backend)
         run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev
       - name: Build Linux desktop app
-        run: cargo build --locked --release -p omacontrol -p omacontrol-host
+        run: cargo build --locked --release -p omacontrol -p omacontrol-host -p omacontrol-netgrant
       - name: Package
         run: |
           mkdir -p dist/linux
           install -m755 target/release/omacontrol dist/linux/omacontrol
           install -m755 target/release/omacontrol-host dist/linux/omacontrol-host
+          install -m755 target/release/omacontrol-netgrant dist/linux/omacontrol-netgrant
           install -m644 packaging/io.github.abraham_ukachi.omacontrol.desktop dist/linux/io.github.abraham_ukachi.omacontrol.desktop
           install -m644 .github/omacontrol-icon.png dist/linux/omacontrol.png
           tar -C dist/linux -czf dist/omacontrol-linux-x86_64.tar.gz \
             omacontrol \
             omacontrol-host \
+            omacontrol-netgrant \
             io.github.abraham_ukachi.omacontrol.desktop \
             omacontrol.png
       - uses: actions/upload-artifact@v7

@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.9.2-beta\n"
+"Project-Id-Version: OmaControl 0.9.3-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Russian\n"
@@ -566,3 +566,39 @@ msgstr "Разрешить"
 
 msgid "Not connected"
 msgstr "Нет подключения"
+
+msgid "This laptop is the OmaControl host: phones on your network can pair with it."
+msgstr "Этот ноутбук — хост OmaControl: телефоны в вашей сети могут с ним сопрягаться."
+
+msgid "Network access"
+msgstr "Доступ к сети"
+
+msgid "Allowed"
+msgstr "Разрешено"
+
+msgid "No firewall"
+msgstr "Без брандмауэра"
+
+msgid "Asking…"
+msgstr "Запрос…"
+
+msgid "Not allowed"
+msgstr "Не разрешено"
+
+msgid "Blocked"
+msgstr "Заблокировано"
+
+msgid "Checking…"
+msgstr "Проверка…"
+
+msgid "Phones can reach this laptop on private networks."
+msgstr "Телефоны в частных сетях могут подключаться к этому ноутбуку."
+
+msgid "Your firewall blocks pairing requests. Allow OmaControl to accept phones on private networks."
+msgstr "Брандмауэр блокирует запросы на сопряжение. Разрешите OmaControl принимать телефоны в частных сетях."
+
+msgid "Approve the request in the system dialog."
+msgstr "Подтвердите запрос в системном окне."
+
+msgid "Allow network access"
+msgstr "Разрешить доступ к сети"

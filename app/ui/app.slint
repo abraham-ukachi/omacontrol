@@ -47,6 +47,10 @@ export component AppWindow inherits Window {
     in property <string> version;
     in property <string> ip-address;
     in property <bool> can-add-host;
+    // Linux is the host itself; the other platforms pair with one.
+    in property <bool> host-mode;
+    in property <string> net-access-code: "unknown";
+    in property <string> net-access-detail;
     in property <bool> has-ir;
     in property <string> host-status-code: "unpaired";
     in property <string> host-status-detail;
@@ -153,6 +157,7 @@ export component AppWindow inherits Window {
     callback host-discover();
     callback host-discover-cancel();
     callback host-select(int);
+    callback grant-network-access();
 
     function open-menu() {
         root.back-page = root.page;
@@ -359,9 +364,13 @@ export component AppWindow inherits Window {
             host-status-code: root.host-status-code;
             host-status-detail: root.host-status-detail;
             hosts: root.hosts;
+            host-mode: root.host-mode;
+            net-access-code: root.net-access-code;
+            net-access-detail: root.net-access-detail;
             host-discover => { root.host-discover(); }
             host-discover-cancel => { root.host-discover-cancel(); }
             host-select(i) => { root.host-select(i); }
+            grant-network-access => { root.grant-network-access(); }
             send-feedback => { root.send-feedback(); }
             kb-height: root.virtual-keyboard-size.height;
         }

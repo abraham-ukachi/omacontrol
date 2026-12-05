@@ -50,6 +50,20 @@ install -m 644 "$work/omacontrol.png" "$icon_dir/omacontrol.png"
 install -m 644 "$work/io.github.abraham_ukachi.omacontrol.desktop" \
     "$app_dir/io.github.abraham_ukachi.omacontrol.desktop"
 
+# The network helper must stay root-owned: the app runs it through the system
+# authentication dialog to open the host ports to private LAN ranges.
+helper_dir="/usr/local/lib/omacontrol"
+if [ -f "$work/omacontrol-netgrant" ]; then
+    sudo install -d "$helper_dir"
+    sudo install -m 755 "$work/omacontrol-netgrant" "$helper_dir/omacontrol-netgrant"
+    echo "allowing OmaControl through the firewall (private networks only)..."
+    if sudo "$helper_dir/omacontrol-netgrant" allow; then
+        :
+    else
+        echo "warning: could not open the host ports; open Settings › Omarchy host in OmaControl and allow network access." >&2
+    fi
+fi
+
 if command -v update-desktop-database >/dev/null; then
     update-desktop-database "$app_dir" >/dev/null 2>&1 || true
 fi
@@ -65,6 +79,14 @@ host_installed="$(sha256sum "$bin_dir/omacontrol-host" | cut -d' ' -f1)"
 if [ "$host_built" != "$host_installed" ]; then
     echo "host daemon digest mismatch: installed $host_installed, release $host_built" >&2
     exit 1
+fi
+if [ -f "$work/omacontrol-netgrant" ]; then
+    helper_built="$(sha256sum "$work/omacontrol-netgrant" | cut -d' ' -f1)"
+    helper_installed="$(sha256sum "$helper_dir/omacontrol-netgrant" | cut -d' ' -f1)"
+    if [ "$helper_built" != "$helper_installed" ]; then
+        echo "network helper digest mismatch: installed $helper_installed, release $helper_built" >&2
+        exit 1
+    fi
 fi
 
 echo "installed $tag to $bin_dir/omacontrol and $bin_dir/omacontrol-host"

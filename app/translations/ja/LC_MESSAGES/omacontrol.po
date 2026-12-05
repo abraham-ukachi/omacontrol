@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.9.2-beta\n"
+"Project-Id-Version: OmaControl 0.9.3-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Japanese\n"
@@ -566,3 +566,39 @@ msgstr "許可"
 
 msgid "Not connected"
 msgstr "未接続"
+
+msgid "This laptop is the OmaControl host: phones on your network can pair with it."
+msgstr "このノート PC が OmaControl のホストです。ネットワーク上のスマートフォンとペアリングできます。"
+
+msgid "Network access"
+msgstr "ネットワーク アクセス"
+
+msgid "Allowed"
+msgstr "許可済み"
+
+msgid "No firewall"
+msgstr "ファイアウォールなし"
+
+msgid "Asking…"
+msgstr "確認中…"
+
+msgid "Not allowed"
+msgstr "許可されていません"
+
+msgid "Blocked"
+msgstr "ブロック中"
+
+msgid "Checking…"
+msgstr "確認しています…"
+
+msgid "Phones can reach this laptop on private networks."
+msgstr "プライベート ネットワーク上のスマートフォンがこのノート PC に接続できます。"
+
+msgid "Your firewall blocks pairing requests. Allow OmaControl to accept phones on private networks."
+msgstr "ファイアウォールがペアリング要求をブロックしています。OmaControl がプライベート ネットワーク上のスマートフォンを受け入れることを許可してください。"
+
+msgid "Approve the request in the system dialog."
+msgstr "システムのダイアログで要求を承認してください。"
+
+msgid "Allow network access"
+msgstr "ネットワーク アクセスを許可"

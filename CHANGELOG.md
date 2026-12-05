@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. Versions follow [SemVer](https://semver.org), see [CONTRIBUTING.md](./CONTRIBUTING.md#git-commit-messages) for the commit guidelines.
 
+## [Unreleased]
+
+## [0.9.3-beta] - 2026-12-05
+
+### Added
+- :unlock: Host network access is granted through the system's own authentication dialog. **Settings › Omarchy host** shows whether the firewall lets phones reach this laptop and offers **Allow network access**; the new `omacontrol-netgrant` helper then opens TCP `8765` and `8766` to private LAN ranges only (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) through ufw or firewalld. A range never names your laptop, your phone or your subnet, so new devices and new DHCP leases keep working.
+- :package: The Linux release ships `omacontrol-netgrant`, and `scripts/install_release.sh` installs it root-owned and grants access once, so a fresh install works without any manual firewall command.
+
+### Fixed
+- :loud_sound: A refused or blocked pairing connection now names the port and the firewall to check, instead of only `connection timed out`.
+
 ## [0.9.2-beta] - 2026-12-04
 
 ### Fixed

@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.9.2-beta\n"
+"Project-Id-Version: OmaControl 0.9.3-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: French\n"
@@ -566,3 +566,39 @@ msgstr "Autoriser"
 
 msgid "Not connected"
 msgstr "Non connecté"
+
+msgid "This laptop is the OmaControl host: phones on your network can pair with it."
+msgstr "Cet ordinateur portable est l’hôte OmaControl : les téléphones de votre réseau peuvent s’y associer."
+
+msgid "Network access"
+msgstr "Accès réseau"
+
+msgid "Allowed"
+msgstr "Autorisé"
+
+msgid "No firewall"
+msgstr "Aucun pare-feu"
+
+msgid "Asking…"
+msgstr "Demande en cours…"
+
+msgid "Not allowed"
+msgstr "Non autorisé"
+
+msgid "Blocked"
+msgstr "Bloqué"
+
+msgid "Checking…"
+msgstr "Vérification…"
+
+msgid "Phones can reach this laptop on private networks."
+msgstr "Les téléphones peuvent joindre cet ordinateur portable sur les réseaux privés."
+
+msgid "Your firewall blocks pairing requests. Allow OmaControl to accept phones on private networks."
+msgstr "Votre pare-feu bloque les demandes d’association. Autorisez OmaControl à accepter les téléphones sur les réseaux privés."
+
+msgid "Approve the request in the system dialog."
+msgstr "Approuvez la demande dans la fenêtre du système."
+
+msgid "Allow network access"
+msgstr "Autoriser l’accès réseau"

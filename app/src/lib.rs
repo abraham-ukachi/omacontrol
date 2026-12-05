@@ -28,6 +28,8 @@ use slint::{Color, ModelRc, SharedString, VecModel};
 
 #[cfg(target_os = "linux")]
 use omacontrol_host::{HostConfig, HostServer};
+#[cfg(target_os = "linux")]
+use omacontrol_core::host::firewall;
 
 slint::include_modules!();
 
@@ -180,6 +182,69 @@ fn start_linux_host_server(approval_tx: Sender<HostApprovalRequest>) -> Option<H
             None
         }
     }
+}
+
+/// Root-owned helper that opens the host ports; installed by `scripts/install_release.sh`.
+#[cfg(target_os = "linux")]
+const NETGRANT_HELPER: &str = "/usr/local/lib/omacontrol/omacontrol-netgrant";
+
+#[cfg(target_os = "linux")]
+fn refresh_net_access(ui: &AppWindow) {
+    let code = match firewall::access() {
+        firewall::Access::NotNeeded => "not-needed",
+        firewall::Access::Allowed => "allowed",
+        firewall::Access::NeedsGrant => "needs-grant",
+    };
+    ui.set_net_access_code(code.into());
+    ui.set_net_access_detail("".into());
+}
+
+/// Asks the system for permission, then opens the ports. Runs off the UI thread.
+#[cfg(target_os = "linux")]
+fn grant_network_access(weak: slint::Weak<AppWindow>) {
+    if let Some(ui) = weak.upgrade() {
+        ui.set_net_access_code("granting".into());
+        ui.set_net_access_detail("".into());
+    }
+    let helper = std::env::var("OMACONTROL_NETGRANT").unwrap_or_else(|_| NETGRANT_HELPER.into());
+    thread::spawn(move || {
+        let outcome = if !std::path::Path::new(&helper).is_file() {
+            Err("The network helper is not installed. Install OmaControl from a release.".to_string())
+        } else {
+            match std::process::Command::new("/usr/bin/pkexec")
+                .arg(&helper)
+                .arg("allow")
+                .output()
+            {
+                Ok(output) if output.status.success() => Ok(()),
+                Ok(output) => Err(first_line(&output.stderr, &output.stdout)),
+                Err(error) => Err(format!("Could not ask the system for permission: {error}")),
+            }
+        };
+        let _ = weak.upgrade_in_event_loop(move |ui| match outcome {
+            Ok(()) => refresh_net_access(&ui),
+            Err(detail) => {
+                ui.set_net_access_code("failed".into());
+                ui.set_net_access_detail(detail.into());
+            }
+        });
+    });
+}
+
+#[cfg(target_os = "linux")]
+fn first_line(stderr: &[u8], stdout: &[u8]) -> String {
+    let stderr = String::from_utf8_lossy(stderr);
+    let stdout = String::from_utf8_lossy(stdout);
+    let text = if stderr.trim().is_empty() {
+        stdout.as_ref()
+    } else {
+        stderr.as_ref()
+    };
+    text.lines()
+        .find(|line| !line.trim().is_empty())
+        .unwrap_or("The system did not allow network access.")
+        .trim()
+        .to_string()
 }
 
 enum TvStatus {
@@ -933,6 +998,15 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
     ui.set_version(env!("CARGO_PKG_VERSION").into());
     ui.set_ip_address(local_ip_address().unwrap_or_default().into());
     ui.set_can_add_host(cfg!(any(target_os = "android", target_os = "ios")));
+    ui.set_host_mode(cfg!(target_os = "linux"));
+    #[cfg(target_os = "linux")]
+    refresh_net_access(&ui);
+    #[cfg(target_os = "linux")]
+    if firewall::access() == firewall::Access::NeedsGrant {
+        log::warn!(
+            "the firewall blocks the host ports; Settings › Omarchy host can open them"
+        );
+    }
     let apps: Vec<SharedString> = App::ALL.iter().map(|a| a.label().into()).collect();
     ui.set_apps(ModelRc::from(Rc::new(VecModel::from(apps))));
     let themes: Vec<SharedString> = OmaTheme::all().into_iter().map(|t| t.name.into()).collect();
@@ -1728,6 +1802,14 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
     });
 
     #[cfg(target_os = "linux")]
+    {
+        let weak = ui.as_weak();
+        ui.on_grant_network_access(move || grant_network_access(weak.clone()));
+    }
+    #[cfg(not(target_os = "linux"))]
+    ui.on_grant_network_access(|| {});
+
+    #[cfg(target_os = "linux")]
     let _host_approval_timer = if host_server.is_some() {
         let pending = Rc::new(RefCell::new(None::<PendingHostApproval>));
         // The prompt is a window of its own on top of everything else: a request that arrives
@@ -2484,7 +2566,7 @@ mod host_filter_tests {
             port: 8765,
             session_port: 8766,
             id: "host".into(),
-            version: "0.9.2-beta".into(),
+            version: "0.9.3-beta".into(),
             capabilities: Default::default(),
         }
     }

@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.9.2-beta\n"
+"Project-Id-Version: OmaControl 0.9.3-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Simplified Chinese\n"
@@ -566,3 +566,39 @@ msgstr "批准"
 
 msgid "Not connected"
 msgstr "未连接"
+
+msgid "This laptop is the OmaControl host: phones on your network can pair with it."
+msgstr "这台笔记本电脑是 OmaControl 主机：您网络中的手机可以与其配对。"
+
+msgid "Network access"
+msgstr "网络访问"
+
+msgid "Allowed"
+msgstr "已允许"
+
+msgid "No firewall"
+msgstr "无防火墙"
+
+msgid "Asking…"
+msgstr "正在请求…"
+
+msgid "Not allowed"
+msgstr "未允许"
+
+msgid "Blocked"
+msgstr "已阻止"
+
+msgid "Checking…"
+msgstr "正在检查…"
+
+msgid "Phones can reach this laptop on private networks."
+msgstr "手机可以在专用网络上访问这台笔记本电脑。"
+
+msgid "Your firewall blocks pairing requests. Allow OmaControl to accept phones on private networks."
+msgstr "您的防火墙阻止了配对请求。请允许 OmaControl 接受专用网络上的手机。"
+
+msgid "Approve the request in the system dialog."
+msgstr "请在系统对话框中批准该请求。"
+
+msgid "Allow network access"
+msgstr "允许网络访问"
