@@ -1087,7 +1087,7 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
                 return;
             }
             if let Some(sender) = DESKTOP_JOBS.lock().unwrap().as_ref() {
-                let _ = sender.send(Job::HostDesktop(DesktopJob::PointerMove(dx, dy)));
+                let _ = sender.send(DesktopJob::PointerMove(dx, dy));
             }
         });
     }

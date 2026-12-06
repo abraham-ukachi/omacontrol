@@ -34,7 +34,7 @@ pub(crate) fn set_sink(sink: impl Fn(Motion) + Send + 'static) {
     *SINK.lock().unwrap() = Some(Box::new(sink));
 }
 
-extern "system" fn event(mut env: JNIEnv, _class: JClass, timestamp: jlong, x: jfloat, y: jfloat) {
+extern "system" fn event(_env: JNIEnv, _class: JClass, timestamp: jlong, x: jfloat, y: jfloat) {
     if let Some(sink) = SINK.lock().unwrap().as_ref() {
         sink(Motion {
             timestamp,
