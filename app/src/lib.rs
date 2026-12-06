@@ -2993,7 +2993,7 @@ mod host_filter_tests {
             port: 8765,
             session_port: 8766,
             id: "host".into(),
-            version: "0.9.9-beta".into(),
+            version: "0.9.10-beta".into(),
             capabilities: Default::default(),
         }
     }

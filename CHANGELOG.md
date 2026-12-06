@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file. Versions fo
 
 ## [Unreleased]
 
+## [0.9.10-beta] - 2026-12-06
+
+### Added
+- :iphone: **Scroll mode** on the desktop page: with the toggle on, dragging anywhere on the pad turns the host's wheel (one notch per 24px of travel) instead of moving the pointer, so scrolling is not limited to the narrow edge strip.
+
 ## [0.9.9-beta] - 2026-12-06
 
 ### Added

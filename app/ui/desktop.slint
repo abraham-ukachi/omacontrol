@@ -51,6 +51,8 @@ export component DesktopPage inherits Rectangle {
     // The phone's gyroscope as an air mouse (Android only).
     in property <bool> air-mouse-supported: false;
     in-out property <bool> air-mouse;
+    // Scroll mode: dragging anywhere on the pad turns the host's wheel.
+    in-out property <bool> scroll-mode;
     callback close();
     callback pointer-move(float, float);
     callback pointer-down();
@@ -58,6 +60,7 @@ export component DesktopPage inherits Rectangle {
     callback pointer-click(string);
     callback scroll(int, int);
     callback air-mouse-toggled(bool);
+    callback scroll-mode-toggled(bool);
     callback send-text(string);
     callback set-brightness(float);
     callback focus-monitor(int);
@@ -103,11 +106,13 @@ export component DesktopPage inherits Rectangle {
                     property <length> last-x;
                     property <length> last-y;
                     property <bool> dragged;
+                    property <length> scroll-acc;
                     pointer-event(e) => {
                         if e.kind == PointerEventKind.down {
                             pad.last-x = pad.mouse-x;
                             pad.last-y = pad.mouse-y;
                             pad.dragged = false;
+                            pad.scroll-acc = 0px;
                             Feedback.tap();
                             root.pointer-down();
                         } else if e.kind == PointerEventKind.up {
@@ -115,6 +120,21 @@ export component DesktopPage inherits Rectangle {
                         }
                     }
                     moved => {
+                        if root.scroll-mode {
+                            // One wheel notch per 24px of finger travel, down when
+                            // dragging down, like the strip's drag.
+                            pad.scroll-acc += pad.mouse-y - pad.last-y;
+                            pad.last-y = pad.mouse-y;
+                            if (pad.scroll-acc / 1px) >= 24 {
+                                root.scroll(0, 1);
+                                pad.scroll-acc -= 24px;
+                            }
+                            if (pad.scroll-acc / 1px) <= -24 {
+                                root.scroll(0, -1);
+                                pad.scroll-acc += 24px;
+                            }
+                            return;
+                        }
                         root.pointer-move(
                             (pad.mouse-x - pad.last-x) / 1px * scale,
                             (pad.mouse-y - pad.last-y) / 1px * scale,
@@ -237,9 +257,9 @@ export component DesktopPage inherits Rectangle {
                 }
             }
 
-            if root.open && root.air-mouse-supported: HorizontalLayout {
+            if root.open: HorizontalLayout {
                 spacing: Theme.gap;
-                Key {
+                if root.air-mouse-supported: Key {
                     height: 48px;
                     horizontal-stretch: 1;
                     label: root.air-mouse ? @tr("Air mouse on") : @tr("Air mouse");
@@ -248,6 +268,17 @@ export component DesktopPage inherits Rectangle {
                     clicked => {
                         root.air-mouse = !root.air-mouse;
                         root.air-mouse-toggled(root.air-mouse);
+                    }
+                }
+                Key {
+                    height: 48px;
+                    horizontal-stretch: 1;
+                    label: root.scroll-mode ? @tr("Scroll on") : @tr("Scroll");
+                    kind: root.scroll-mode ? KeyKind.primary : KeyKind.number;
+                    font-size: 16px;
+                    clicked => {
+                        root.scroll-mode = !root.scroll-mode;
+                        root.scroll-mode-toggled(root.scroll-mode);
                     }
                 }
             }
