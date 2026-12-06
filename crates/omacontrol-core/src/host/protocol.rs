@@ -94,8 +94,9 @@ pub enum HostCommand {
     PointerButton { button: String, down: bool },
     /// A key by name ("a", "F5", "ctrl", "page_up"), pressed or released.
     Key { key: String, down: bool },
-    /// Type a string as if on the host's keyboard.
-    Text(String),
+    /// Type a string as if on the host's keyboard. A struct variant because serde cannot
+    /// put a tag on a newtype variant holding a plain string.
+    Text { text: String },
     /// Ask for the monitors and the backlight level.
     DisplayList,
     /// Set the internal backlight, 0-100.
@@ -138,6 +139,43 @@ impl From<&str> for HostError {
     fn from(message: &str) -> Self {
         HostError {
             message: message.to_string(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_command_round_trips_through_json() {
+        let commands = [
+            HostCommand::Ping,
+            HostCommand::Close,
+            HostCommand::PointerMove { dx: 3, dy: -4 },
+            HostCommand::PointerTo { x: 1, y: 2 },
+            HostCommand::PointerButton {
+                button: "left".into(),
+                down: true,
+            },
+            HostCommand::Key {
+                key: "a".into(),
+                down: false,
+            },
+            HostCommand::Text { text: "héllo".into() },
+            HostCommand::DisplayList,
+            HostCommand::DisplayBrightness { percent: 40 },
+            HostCommand::DisplayFocus {
+                name: "eDP-1".into(),
+            },
+            HostCommand::ScreenCapture { monitor: None },
+        ];
+        for command in commands {
+            // A tagged enum cannot serialize a newtype variant holding a plain string, so
+            // this catches any variant that slips back into that shape.
+            let body = serde_json::to_vec(&command).unwrap();
+            let back: HostCommand = serde_json::from_slice(&body).unwrap();
+            assert_eq!(back, command);
         }
     }
 }

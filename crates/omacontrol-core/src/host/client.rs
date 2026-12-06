@@ -139,7 +139,7 @@ impl HostSession {
 
     /// Type a string as if on the host's keyboard.
     pub fn text(&mut self, text: &str) -> Result<()> {
-        match self.ask(HostCommand::Text(text.into()))? {
+        match self.ask(HostCommand::Text { text: text.into() })? {
             HostEvent::TextSent => Ok(()),
             _ => Err(Self::unexpected()),
         }

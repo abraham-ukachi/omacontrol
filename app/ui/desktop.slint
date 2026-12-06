@@ -140,21 +140,23 @@ export component DesktopPage inherits Rectangle {
             padding-top: 8px;
             padding-bottom: 8px;
             spacing: Theme.gap;
+            vertical-stretch: 0;
+
+            input := Field {
+                placeholder: @tr("Type to the host…");
+                accepted => {
+                    if input.text != "" {
+                        root.send-text(input.text);
+                        input.text = "";
+                    }
+                }
+            }
 
             HorizontalLayout {
                 spacing: Theme.gap;
-                input := Field {
-                    horizontal-stretch: 1;
-                    placeholder: @tr("Type to the host…");
-                    accepted => {
-                        if input.text != "" {
-                            root.send-text(input.text);
-                            input.text = "";
-                        }
-                    }
-                }
                 Key {
-                    width: 88px;
+                    horizontal-stretch: 1;
+                    height: 48px;
                     label: @tr("Send");
                     kind: KeyKind.primary;
                     font-size: 16px;
@@ -166,7 +168,8 @@ export component DesktopPage inherits Rectangle {
                     }
                 }
                 Key {
-                    width: 88px;
+                    horizontal-stretch: 1;
+                    height: 48px;
                     label: @tr("Enter");
                     clicked => { root.send-text("\\n"); }
                 }
@@ -222,6 +225,7 @@ export component DesktopPage inherits Rectangle {
                 spacing: Theme.gap;
                 Key {
                     horizontal-stretch: 1;
+                    height: 48px;
                     label: @tr("Refresh");
                     clicked => { root.refresh(); }
                 }

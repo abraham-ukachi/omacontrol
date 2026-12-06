@@ -429,7 +429,7 @@ fn run_command(command: HostCommand, input: &Arc<Mutex<InputInjector>>) -> HostE
                 message: error.to_string(),
             },
         },
-        HostCommand::Text(text) => match input.lock().unwrap().text(&text) {
+        HostCommand::Text { text } => match input.lock().unwrap().text(&text) {
             Ok(()) => HostEvent::TextSent,
             Err(error) => HostEvent::Error {
                 message: error.to_string(),

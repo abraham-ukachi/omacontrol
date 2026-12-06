@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file. Versions fo
 
 ## [Unreleased]
 
+## [0.9.6-beta] - 2026-12-06
+
+### Fixed
+- :keyboard: Typing to the host no longer fails with `json: cannot serialize`: the session's `Text` command was a tagged newtype variant, which serde cannot put a type tag on; it is a struct variant now, and a round-trip test covers every command.
+- :iphone: On the desktop page the text field spans the full row with **Send** and **Enter** side by side beneath it, and **Refresh** keeps its own key height instead of stretching over the leftover space.
+
 ## [0.9.5-beta] - 2026-12-05
 
 ### Fixed
