@@ -2634,12 +2634,13 @@ fn host_identity(store: &Arc<Mutex<Store>>) -> omacontrol_core::Result<HostIdent
 
 /// The paired host's desktop session, on its own thread: opens the session, answers the
 /// controls the desktop page sends, and closes it when the job channel goes away.
-/// The desktop page's trackpad state, kept on the session thread.
+/// The desktop page's trackpad state, kept on the session thread. `std::time::Instant`
+/// spelled out because this file's `use` of it is Linux-only.
 #[derive(Default)]
 struct PadGestures {
-    down_at: Option<Instant>,
+    down_at: Option<std::time::Instant>,
     moved: bool,
-    last_tap: Option<Instant>,
+    last_tap: Option<std::time::Instant>,
     dragging: bool,
 }
 
@@ -2649,7 +2650,7 @@ impl PadGestures {
             self.dragging = true;
             session.pointer_button("left", true)?;
         }
-        self.down_at = Some(Instant::now());
+        self.down_at = Some(std::time::Instant::now());
         self.moved = false;
         Ok(())
     }
@@ -2672,7 +2673,7 @@ impl PadGestures {
             } else {
                 session.pointer_button("left", true)?;
                 session.pointer_button("left", false)?;
-                self.last_tap = Some(Instant::now());
+                self.last_tap = Some(std::time::Instant::now());
             }
         }
         self.down_at = None;
