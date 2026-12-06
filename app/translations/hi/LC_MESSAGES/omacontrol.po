@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.9.10-beta\n"
+"Project-Id-Version: OmaControl 0.9.11-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Hindi\n"
@@ -615,15 +615,6 @@ msgstr "होस्ट पर टाइप करें…"
 msgid "Enter"
 msgstr "एंटर"
 
-
-msgid "Left"
-msgstr "बायाँ"
-
-msgid "Middle"
-msgstr "मध्य"
-
-msgid "Right"
-msgstr "दायाँ"
 msgid "Brightness"
 msgstr "चमक"
 
@@ -636,9 +627,3 @@ msgstr "एयर माउस चालू"
 msgid "Open desktop"
 msgstr "डेस्कटॉप खोलें"
 
-
-msgid "Scroll"
-msgstr "स्क्रॉल"
-
-msgid "Scroll on"
-msgstr "स्क्रॉल चालू"

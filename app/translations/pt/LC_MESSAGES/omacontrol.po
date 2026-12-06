@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.9.10-beta\n"
+"Project-Id-Version: OmaControl 0.9.11-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Portuguese\n"
@@ -615,15 +615,6 @@ msgstr "Digitar no anfitrião…"
 msgid "Enter"
 msgstr "Enter"
 
-
-msgid "Left"
-msgstr "Esquerda"
-
-msgid "Middle"
-msgstr "Meio"
-
-msgid "Right"
-msgstr "Direita"
 msgid "Brightness"
 msgstr "Brilho"
 
@@ -636,9 +627,3 @@ msgstr "Mouse aéreo ativado"
 msgid "Open desktop"
 msgstr "Abrir área de trabalho"
 
-
-msgid "Scroll"
-msgstr "Rolar"
-
-msgid "Scroll on"
-msgstr "Rolagem ativada"

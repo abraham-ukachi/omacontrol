@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file. Versions fo
 
 ## [Unreleased]
 
+## [0.9.11-beta] - 2026-12-06
+
+### Changed
+- :iphone: **The desktop page is a trackpad now**: the host's screen sits on top and a real trackpad box (~40% of the page) sits below it, carrying all the gestures - tap to click, hold to right-click, tap-tap-move to drag, right edge to scroll. The click and scroll **buttons are gone**; a sweep across the trackpad moves the pointer across the host's screen.
+- :iphone: A corner button on the screen toggles **fullscreen**, where the host's screen takes the whole page (the session's own tap-and-drag still works there); tapping it again brings the trackpad back.
+
 ## [0.9.10-beta] - 2026-12-06
 
 ### Added

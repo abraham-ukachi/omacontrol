@@ -530,8 +530,6 @@ enum DesktopJob {
     PointerDown,
     /// The finger left the pad; true when it moved more than a jitter while down.
     PointerUp(bool),
-    /// One full click of a named button: left, right or middle.
-    PointerClick(String),
     /// Scroll by whole wheel ticks: positive `dy` scrolls down, positive `dx` right.
     PointerScroll(i32, i32),
     SendText(String),
@@ -1918,10 +1916,6 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
         let _ = tx.send(Job::HostDesktop(DesktopJob::PointerUp(dragged)));
     });
     let tx = jobs.clone();
-    ui.on_host_pointer_click(move |button| {
-        let _ = tx.send(Job::HostDesktop(DesktopJob::PointerClick(button.to_string())));
-    });
-    let tx = jobs.clone();
     ui.on_host_scroll(move |dx, dy| {
         let _ = tx.send(Job::HostDesktop(DesktopJob::PointerScroll(dx, dy)));
     });
@@ -2820,9 +2814,6 @@ fn run_desktop_session(
                     }
                     DesktopJob::PointerDown => pad.down(&mut session),
                     DesktopJob::PointerUp(dragged) => pad.up(dragged, &mut session),
-                    DesktopJob::PointerClick(button) => session
-                        .pointer_button(&button, true)
-                        .and_then(|()| session.pointer_button(&button, false)),
                     DesktopJob::PointerScroll(dx, dy) => session.pointer_scroll(dx, dy),
                     DesktopJob::SendText(text) => session.text(&text),
                     DesktopJob::SetBrightness(percent) => session
@@ -2993,7 +2984,7 @@ mod host_filter_tests {
             port: 8765,
             session_port: 8766,
             id: "host".into(),
-            version: "0.9.10-beta".into(),
+            version: "0.9.11-beta".into(),
             capabilities: Default::default(),
         }
     }

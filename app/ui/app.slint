@@ -173,11 +173,8 @@ export component AppWindow inherits Window {
     callback host-pointer-move(float, float);
     callback host-pointer-down();
     callback host-pointer-up(bool);
-    callback host-pointer-click(string);
     callback host-scroll(int, int);
     callback host-air-mouse-toggled(bool);
-    callback host-scroll-mode-toggled(bool);
-    in-out property <bool> host-scroll-mode;
     in property <bool> air-mouse-supported: false;
     in-out property <bool> host-air-mouse;
     callback host-send-text(string);
@@ -414,13 +411,10 @@ export component AppWindow inherits Window {
             pointer-move(dx, dy) => { root.host-pointer-move(dx, dy); }
             pointer-down() => { root.host-pointer-down(); }
             pointer-up(d) => { root.host-pointer-up(d); }
-            pointer-click(b) => { root.host-pointer-click(b); }
             scroll(dx, dy) => { root.host-scroll(dx, dy); }
             air-mouse-supported: root.air-mouse-supported;
             air-mouse <=> root.host-air-mouse;
             air-mouse-toggled(on) => { root.host-air-mouse-toggled(on); }
-            scroll-mode <=> root.host-scroll-mode;
-            scroll-mode-toggled(on) => { root.host-scroll-mode-toggled(on); }
             send-text(t) => { root.host-send-text(t); }
             set-brightness(p) => { root.host-set-brightness(p); }
             focus-monitor(i) => { root.host-focus-monitor(i); }

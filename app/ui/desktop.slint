@@ -33,9 +33,12 @@ component Field inherits Rectangle {
     }
 }
 
-// The paired Omarchy host's desktop: a still frame you drag around and tap, plus the
-// host's keyboard, backlight and monitors. A frame is a still, asked for on demand,
-// so an idle desktop costs nothing.
+// The paired Omarchy host's desktop: the host's screen on top, a trackpad below it.
+// The trackpad carries the gestures - a quick tap clicks, a held tap right-clicks,
+// tap-tap-move drags, and its right edge scrolls - the session thread times them.
+// The corner button on the screen toggles fullscreen, where the screen takes the
+// whole page. A frame is a still, asked for on demand, so an idle desktop costs
+// nothing.
 export component DesktopPage inherits Rectangle {
     in property <string> host-name;
     in property <string> status-code: "opening";
@@ -51,36 +54,34 @@ export component DesktopPage inherits Rectangle {
     // The phone's gyroscope as an air mouse (Android only).
     in property <bool> air-mouse-supported: false;
     in-out property <bool> air-mouse;
-    // Scroll mode: dragging anywhere on the pad turns the host's wheel.
-    in-out property <bool> scroll-mode;
+    in-out property <bool> fullscreen;
     callback close();
     callback pointer-move(float, float);
     callback pointer-down();
     callback pointer-up(bool);
-    callback pointer-click(string);
     callback scroll(int, int);
     callback air-mouse-toggled(bool);
-    callback scroll-mode-toggled(bool);
     callback send-text(string);
     callback set-brightness(float);
     callback focus-monitor(int);
 
     property <bool> open: root.status-code == "open";
+    // Fullscreen only while the session lives, so a dead session brings the chrome back.
+    property <bool> immersive: root.fullscreen && root.open;
 
     VerticalLayout {
-        Header {
+        if !root.immersive: Header {
             title: root.host-name == "" ? @tr("Desktop") : root.host-name;
             subtitle: root.status-detail;
             online: root.open;
             menu => { root.close(); }
         }
-        Divider { }
+        if !root.immersive: Divider { }
 
-        // The desktop: the frame fit inside the space. Drag moves the pointer, a quick tap
-        // clicks, a held tap right-clicks, and tap-tap-move drags - the session thread
-        // times the gestures.
+        // The host's screen: the frame fit inside the space. A tap on it clicks and a
+        // drag moves the pointer, like on the trackpad.
         Rectangle {
-            vertical-stretch: 1;
+            vertical-stretch: 3;
             clip: true;
 
             if root.open && root.frame.width > 0: Rectangle {
@@ -102,76 +103,31 @@ export component DesktopPage inherits Rectangle {
                     height: draw-height;
                     source: root.frame;
                 }
-                pad := TouchArea {
+                screen-pad := TouchArea {
                     property <length> last-x;
                     property <length> last-y;
                     property <bool> dragged;
-                    property <length> scroll-acc;
                     pointer-event(e) => {
                         if e.kind == PointerEventKind.down {
-                            pad.last-x = pad.mouse-x;
-                            pad.last-y = pad.mouse-y;
-                            pad.dragged = false;
-                            pad.scroll-acc = 0px;
+                            screen-pad.last-x = screen-pad.mouse-x;
+                            screen-pad.last-y = screen-pad.mouse-y;
+                            screen-pad.dragged = false;
                             Feedback.tap();
                             root.pointer-down();
                         } else if e.kind == PointerEventKind.up {
-                            root.pointer-up(pad.dragged);
+                            root.pointer-up(screen-pad.dragged);
                         }
                     }
                     moved => {
-                        if root.scroll-mode {
-                            // One wheel notch per 24px of finger travel, down when
-                            // dragging down, like the strip's drag.
-                            pad.scroll-acc += pad.mouse-y - pad.last-y;
-                            pad.last-y = pad.mouse-y;
-                            if (pad.scroll-acc / 1px) >= 24 {
-                                root.scroll(0, 1);
-                                pad.scroll-acc -= 24px;
-                            }
-                            if (pad.scroll-acc / 1px) <= -24 {
-                                root.scroll(0, -1);
-                                pad.scroll-acc += 24px;
-                            }
-                            return;
-                        }
                         root.pointer-move(
-                            (pad.mouse-x - pad.last-x) / 1px * scale,
-                            (pad.mouse-y - pad.last-y) / 1px * scale,
+                            (screen-pad.mouse-x - screen-pad.last-x) / 1px * scale,
+                            (screen-pad.mouse-y - screen-pad.last-y) / 1px * scale,
                         );
-                        if abs(pad.mouse-x - pad.last-x) > 3px || abs(pad.mouse-y - pad.last-y) > 3px {
-                            pad.dragged = true;
+                        if abs(screen-pad.mouse-x - screen-pad.last-x) > 3px || abs(screen-pad.mouse-y - screen-pad.last-y) > 3px {
+                            screen-pad.dragged = true;
                         }
-                        pad.last-x = pad.mouse-x;
-                        pad.last-y = pad.mouse-y;
-                    }
-                }
-                // The scroll strip: dragging on the frame's right edge turns the host's
-                // wheel, one tick per 24px of finger travel, down when dragging down.
-                strip := TouchArea {
-                    x: parent.width - self.width;
-                    width: 44px;
-                    property <length> last-y;
-                    property <length> acc;
-                    pointer-event(e) => {
-                        if e.kind == PointerEventKind.down {
-                            strip.last-y = strip.mouse-y;
-                            strip.acc = 0px;
-                        }
-                    }
-                    moved => {
-                        // One tick per frame's worth of travel; the accumulator keeps
-                        // the change from a fast drag instead of dropping it.
-                        strip.acc += strip.mouse-y - strip.last-y;
-                        strip.last-y = strip.mouse-y;
-                        if (strip.acc / 1px) >= 24 {
-                            root.scroll(0, 1);
-                            strip.acc -= 24px;
-                        }
-                        if (strip.acc / 1px) <= -24 {
-                            root.scroll(0, -1);
-                            strip.acc += 24px;
-                        }
+                        screen-pad.last-x = screen-pad.mouse-x;
+                        screen-pad.last-y = screen-pad.mouse-y;
                     }
                 }
             }
@@ -186,12 +142,104 @@ export component DesktopPage inherits Rectangle {
                 horizontal-alignment: center;
                 vertical-alignment: center;
             }
+
+            // The fullscreen toggle: corner brackets over the screen's top right.
+            if root.open: Rectangle {
+                x: parent.width - self.width - 8px;
+                y: 8px;
+                width: 36px;
+                height: 36px;
+                border-radius: 18px;
+                background: Theme.divider;
+                fullscreen-touch := TouchArea {
+                    clicked => {
+                        Feedback.tap();
+                        root.fullscreen = !root.fullscreen;
+                    }
+                }
+                // Four corner brackets, drawn from the theme's own ink.
+                Rectangle { x: 9px; y: 9px; width: 9px; height: 2px; background: Theme.fg; }
+                Rectangle { x: 9px; y: 9px; width: 2px; height: 9px; background: Theme.fg; }
+                Rectangle { x: parent.width - 18px; y: 9px; width: 9px; height: 2px; background: Theme.fg; }
+                Rectangle { x: parent.width - 11px; y: 9px; width: 2px; height: 9px; background: Theme.fg; }
+                Rectangle { x: 9px; y: parent.height - 11px; width: 9px; height: 2px; background: Theme.fg; }
+                Rectangle { x: 9px; y: parent.height - 18px; width: 2px; height: 9px; background: Theme.fg; }
+                Rectangle { x: parent.width - 18px; y: parent.height - 11px; width: 9px; height: 2px; background: Theme.fg; }
+                Rectangle { x: parent.width - 11px; y: parent.height - 18px; width: 2px; height: 9px; background: Theme.fg; }
+            }
         }
 
-        Divider { }
+        // The trackpad: a box with the gestures, no buttons. Its drag maps one full
+        // sweep across the box to one sweep across the host's screen.
+        if root.open && !root.immersive: trackpad := Rectangle {
+            vertical-stretch: 2;
+            border-radius: Theme.radius;
+            background: Theme.key;
+            border-width: 1px;
+            border-color: Theme.key-border;
+            property <float> scale: root.host-width > 0 && self.width > 0px ? root.host-width / (self.width / 1px) : 1.0;
+
+            pad := TouchArea {
+                property <length> last-x;
+                property <length> last-y;
+                property <bool> dragged;
+                pointer-event(e) => {
+                    if e.kind == PointerEventKind.down {
+                        pad.last-x = pad.mouse-x;
+                        pad.last-y = pad.mouse-y;
+                        pad.dragged = false;
+                        Feedback.tap();
+                        root.pointer-down();
+                    } else if e.kind == PointerEventKind.up {
+                        root.pointer-up(pad.dragged);
+                    }
+                }
+                moved => {
+                    root.pointer-move(
+                        (pad.mouse-x - pad.last-x) / 1px * trackpad.scale,
+                        (pad.mouse-y - pad.last-y) / 1px * trackpad.scale,
+                    );
+                    if abs(pad.mouse-x - pad.last-x) > 3px || abs(pad.mouse-y - pad.last-y) > 3px {
+                        pad.dragged = true;
+                    }
+                    pad.last-x = pad.mouse-x;
+                    pad.last-y = pad.mouse-y;
+                }
+            }
+            // The scroll strip: dragging on the trackpad's right edge turns the host's
+            // wheel, one notch per 24px of finger travel, down when dragging down.
+            strip := TouchArea {
+                x: parent.width - self.width;
+                width: 44px;
+                property <length> last-y;
+                property <length> acc;
+                pointer-event(e) => {
+                    if e.kind == PointerEventKind.down {
+                        strip.last-y = strip.mouse-y;
+                        strip.acc = 0px;
+                    }
+                }
+                moved => {
+                    // One tick per frame's worth of travel; the accumulator keeps
+                    // the change from a fast drag instead of dropping it.
+                    strip.acc += strip.mouse-y - strip.last-y;
+                    strip.last-y = strip.mouse-y;
+                    if (strip.acc / 1px) >= 24 {
+                        root.scroll(0, 1);
+                        strip.acc -= 24px;
+                    }
+                    if (strip.acc / 1px) <= -24 {
+                        root.scroll(0, -1);
+                        strip.acc += 24px;
+                    }
+                }
+            }
+        }
+
+        if !root.immersive: Divider { }
 
         // The host's keys and text, then its backlight and monitors.
-        VerticalLayout {
+        if !root.immersive: VerticalLayout {
             padding-left: 16px;
             padding-right: 16px;
             padding-top: 8px;
@@ -232,34 +280,9 @@ export component DesktopPage inherits Rectangle {
                 }
             }
 
-            if root.open: HorizontalLayout {
+            if root.open && root.air-mouse-supported: HorizontalLayout {
                 spacing: Theme.gap;
                 Key {
-                    horizontal-stretch: 1;
-                    height: 48px;
-                    label: @tr("Left");
-                    font-size: 16px;
-                    clicked => { root.pointer-click("left"); }
-                }
-                Key {
-                    horizontal-stretch: 1;
-                    height: 48px;
-                    label: @tr("Middle");
-                    font-size: 16px;
-                    clicked => { root.pointer-click("middle"); }
-                }
-                Key {
-                    horizontal-stretch: 1;
-                    height: 48px;
-                    label: @tr("Right");
-                    font-size: 16px;
-                    clicked => { root.pointer-click("right"); }
-                }
-            }
-
-            if root.open: HorizontalLayout {
-                spacing: Theme.gap;
-                if root.air-mouse-supported: Key {
                     height: 48px;
                     horizontal-stretch: 1;
                     label: root.air-mouse ? @tr("Air mouse on") : @tr("Air mouse");
@@ -268,17 +291,6 @@ export component DesktopPage inherits Rectangle {
                     clicked => {
                         root.air-mouse = !root.air-mouse;
                         root.air-mouse-toggled(root.air-mouse);
-                    }
-                }
-                Key {
-                    height: 48px;
-                    horizontal-stretch: 1;
-                    label: root.scroll-mode ? @tr("Scroll on") : @tr("Scroll");
-                    kind: root.scroll-mode ? KeyKind.primary : KeyKind.number;
-                    font-size: 16px;
-                    clicked => {
-                        root.scroll-mode = !root.scroll-mode;
-                        root.scroll-mode-toggled(root.scroll-mode);
                     }
                 }
             }
