@@ -170,7 +170,6 @@ export component AppWindow inherits Window {
     in property <int> host-monitor-index: 0;
     callback host-desktop-open();
     callback host-desktop-close();
-    callback host-refresh();
     callback host-pointer-move(float, float);
     callback host-pointer-click();
     callback host-send-text(string);
@@ -404,7 +403,6 @@ export component AppWindow inherits Window {
             monitors: root.host-monitors;
             monitor-index: root.host-monitor-index;
             close => { root.host-desktop-close(); }
-            refresh => { root.host-refresh(); }
             pointer-move(dx, dy) => { root.host-pointer-move(dx, dy); }
             pointer-click => { root.host-pointer-click(); }
             send-text(t) => { root.host-send-text(t); }

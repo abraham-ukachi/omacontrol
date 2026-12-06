@@ -468,6 +468,8 @@ fn blaster() -> Option<Arc<dyn IrTransmitter>> {
 /// What the worker thread is asked to do.
 /// The pause between digits when a saved channel is tuned.
 const TUNE_DIGIT_GAP_MS: u64 = 350;
+/// How often the host desktop feed asks for a fresh frame.
+const FEED_INTERVAL: Duration = Duration::from_secs(1);
 /// Gives the user time to observe the AC before the next NEC candidate is sent.
 const NEC_SCAN_STEP_GAP_MS: u64 = 350;
 
@@ -514,8 +516,6 @@ enum Job {
 enum DesktopJob {
     /// Open the session and show the desktop.
     Open,
-    /// Ask the host for a fresh frame.
-    Refresh,
     PointerMove(i32, i32),
     PointerClick,
     SendText(String),
@@ -1843,10 +1843,6 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
         let _ = tx.send(Job::HostDesktop(DesktopJob::Close));
     });
     let tx = jobs.clone();
-    ui.on_host_refresh(move || {
-        let _ = tx.send(Job::HostDesktop(DesktopJob::Refresh));
-    });
-    let tx = jobs.clone();
     ui.on_host_pointer_move(move |dx, dy| {
         let _ = tx.send(Job::HostDesktop(DesktopJob::PointerMove(
             dx.round() as i32,
@@ -2211,8 +2207,8 @@ fn spawn_worker(
                     }
                 }
                 Job::HostDesktop(DesktopJob::Open) => {
-                    if let Some(sender) = desktop.as_ref() {
-                        let _ = sender.send(DesktopJob::Refresh);
+                    if desktop.is_some() {
+                        let _ = weak.upgrade_in_event_loop(|ui| ui.set_page(7));
                         continue;
                     }
                     if let Err(error) = host_identity(&store) {
@@ -2664,27 +2660,50 @@ fn run_desktop_session(
         update_host_status(&weak, "open", &format!("{host_name} · {error}"));
     }
 
-    while let Ok(job) = jobs.recv() {
-        let result = match job {
-            DesktopJob::Close | DesktopJob::Open => break,
-            DesktopJob::Refresh => grab_frame(&mut session, &weak),
-            DesktopJob::PointerMove(dx, dy) => session
-                .pointer_move(dx, dy)
-                .and_then(|()| grab_frame(&mut session, &weak)),
-            DesktopJob::PointerClick => session
-                .pointer_button("left", true)
-                .and_then(|()| session.pointer_button("left", false))
-                .and_then(|()| grab_frame(&mut session, &weak)),
-            DesktopJob::SendText(text) => session
-                .text(&text)
-                .and_then(|()| grab_frame(&mut session, &weak)),
-            DesktopJob::SetBrightness(percent) => session
-                .set_brightness(percent.clamp(0, 100) as u8)
-                .map(|_| ()),
-            DesktopJob::FocusMonitor(index) => focus_monitor(&mut session, &weak, index),
-        };
-        if let Err(error) = result {
-            update_host_status(&weak, "open", &format!("{host_name} · {error}"));
+    // The live feed: one frame a second while the page is open, so the desktop follows on
+    // its own and no control waits on a refresh. Five frames in a row failing means the
+    // session is gone; say so and close instead of spinning.
+    let mut failures = 0u32;
+    loop {
+        match jobs.recv_timeout(FEED_INTERVAL) {
+            Ok(DesktopJob::Close | DesktopJob::Open) => break,
+            Ok(job) => {
+                let result = match job {
+                    DesktopJob::Close | DesktopJob::Open => Ok(()),
+                    DesktopJob::PointerMove(dx, dy) => session.pointer_move(dx, dy),
+                    DesktopJob::PointerClick => session
+                        .pointer_button("left", true)
+                        .and_then(|()| session.pointer_button("left", false)),
+                    DesktopJob::SendText(text) => session.text(&text),
+                    DesktopJob::SetBrightness(percent) => session
+                        .set_brightness(percent.clamp(0, 100) as u8)
+                        .map(|_| ()),
+                    DesktopJob::FocusMonitor(index) => focus_monitor(&mut session, &weak, index),
+                };
+                if let Err(error) = result {
+                    failures += 1;
+                    update_host_status(&weak, "open", &format!("{host_name} · {error}"));
+                } else {
+                    failures = 0;
+                }
+            }
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                if let Err(error) = grab_frame(&mut session, &weak) {
+                    failures += 1;
+                    update_host_status(&weak, "open", &format!("{host_name} · {error}"));
+                } else {
+                    failures = 0;
+                }
+            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => break,
+        }
+        if failures >= 5 {
+            update_host_status(
+                &weak,
+                "error",
+                &format!("{host_name} · the session stopped responding"),
+            );
+            break;
         }
     }
     let _ = session.close();
@@ -2824,7 +2843,7 @@ mod host_filter_tests {
             port: 8765,
             session_port: 8766,
             id: "host".into(),
-            version: "0.9.6-beta".into(),
+            version: "0.9.7-beta".into(),
             capabilities: Default::default(),
         }
     }

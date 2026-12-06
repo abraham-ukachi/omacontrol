@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.9.6-beta\n"
+"Project-Id-Version: OmaControl 0.9.7-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Turkish\n"
@@ -617,9 +617,6 @@ msgstr "Enter"
 
 msgid "Brightness"
 msgstr "Parlaklık"
-
-msgid "Refresh"
-msgstr "Yenile"
 
 msgid "Open desktop"
 msgstr "Masaüstünü aç"

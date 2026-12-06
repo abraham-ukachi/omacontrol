@@ -49,7 +49,6 @@ export component DesktopPage inherits Rectangle {
     in property <[string]> monitors;
     in property <int> monitor-index: 0;
     callback close();
-    callback refresh();
     callback pointer-move(float, float);
     callback pointer-click();
     callback send-text(string);
@@ -218,16 +217,6 @@ export component DesktopPage inherits Rectangle {
                     kind: i == root.monitor-index ? KeyKind.primary : KeyKind.number;
                     font-size: 14px;
                     clicked => { root.focus-monitor(i); }
-                }
-            }
-
-            HorizontalLayout {
-                spacing: Theme.gap;
-                Key {
-                    horizontal-stretch: 1;
-                    height: 48px;
-                    label: @tr("Refresh");
-                    clicked => { root.refresh(); }
                 }
             }
         }

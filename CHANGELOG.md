@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file. Versions fo
 
 ## [Unreleased]
 
+## [0.9.7-beta] - 2026-12-06
+
+### Changed
+- :computer: The desktop view is a live feed now: the phone asks the host for a fresh frame every second on its own, so the screen keeps updating without touching anything. If the host stops answering for a few seconds the session closes itself with a clear status instead of hanging on a stale picture.
+- :iphone: The **Refresh** button is gone - nothing on the desktop page needs a manual refresh any more.
+
 ## [0.9.6-beta] - 2026-12-06
 
 ### Fixed
