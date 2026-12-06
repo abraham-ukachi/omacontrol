@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.9.8-beta\n"
+"Project-Id-Version: OmaControl 0.9.9-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Spanish\n"
@@ -627,6 +627,12 @@ msgstr "Derecho"
 msgid "Brightness"
 msgstr "Brillo"
 
+
+msgid "Air mouse"
+msgstr "Ratón aéreo"
+
+msgid "Air mouse on"
+msgstr "Ratón aéreo activado"
 msgid "Open desktop"
 msgstr "Abrir escritorio"
 

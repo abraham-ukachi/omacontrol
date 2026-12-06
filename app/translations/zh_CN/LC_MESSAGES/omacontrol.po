@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.9.8-beta\n"
+"Project-Id-Version: OmaControl 0.9.9-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Simplified Chinese\n"
@@ -627,6 +627,12 @@ msgstr "右键"
 msgid "Brightness"
 msgstr "亮度"
 
+
+msgid "Air mouse"
+msgstr "空鼠"
+
+msgid "Air mouse on"
+msgstr "空鼠已开启"
 msgid "Open desktop"
 msgstr "打开桌面"
 

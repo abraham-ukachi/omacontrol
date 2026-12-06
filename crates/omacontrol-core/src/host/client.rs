@@ -115,6 +115,14 @@ impl HostSession {
         }
     }
 
+    /// Scroll by whole wheel ticks: positive `dy` scrolls down, positive `dx` right.
+    pub fn pointer_scroll(&mut self, dx: i32, dy: i32) -> Result<()> {
+        match self.ask(HostCommand::PointerScroll { dx, dy })? {
+            HostEvent::PointerMoved => Ok(()),
+            _ => Err(Self::unexpected()),
+        }
+    }
+
     /// Press or release a mouse button: `left`, `right` or `middle`.
     pub fn pointer_button(&mut self, button: &str, down: bool) -> Result<()> {
         match self.ask(HostCommand::PointerButton {

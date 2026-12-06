@@ -18,6 +18,8 @@ const DAEMON_TIMEOUT: Duration = Duration::from_secs(3);
 pub struct InputInjector {
     socket: PathBuf,
     daemon: Option<Child>,
+    /// The virtual wheel device, opened on the first scroll.
+    wheel: Option<crate::wheel::WheelDevice>,
 }
 
 impl InputInjector {
@@ -26,6 +28,7 @@ impl InputInjector {
         Self {
             socket: data_dir.join("ydotool.sock"),
             daemon: None,
+            wheel: None,
         }
     }
 
@@ -97,6 +100,22 @@ impl InputInjector {
                 message.trim().to_string(),
             )))
         }
+    }
+
+    /// Scrolls by whole wheel ticks (positive `dy` down), through the host's own
+    /// `uinput` wheel device. `ydotool` has no scroll, so this bypasses it.
+    pub fn scroll(&mut self, dx: i32, dy: i32) -> io::Result<()> {
+        if dx == 0 && dy == 0 {
+            return Ok(());
+        }
+        if self.wheel.is_none() {
+            self.wheel =
+                Some(crate::wheel::WheelDevice::open().map_err(|error| injection_error(&error))?);
+        }
+        self.wheel
+            .as_mut()
+            .expect("the wheel device")
+            .scroll(dx, dy)
     }
 
     pub fn move_relative(&mut self, dx: i32, dy: i32) -> io::Result<()> {

@@ -9,6 +9,7 @@ use std::process::Command;
 pub mod desktop;
 pub mod display;
 pub mod input;
+pub mod wheel;
 pub mod mdns;
 pub mod server;
 pub mod state;

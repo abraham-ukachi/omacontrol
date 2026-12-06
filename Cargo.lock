@@ -3490,7 +3490,7 @@ dependencies = [
 
 [[package]]
 name = "omacontrol"
-version = "0.9.8-beta"
+version = "0.9.9-beta"
 dependencies = [
  "android-build",
  "android_logger",
@@ -3510,7 +3510,7 @@ dependencies = [
 
 [[package]]
 name = "omacontrol-core"
-version = "0.9.8-beta"
+version = "0.9.9-beta"
 dependencies = [
  "base64 0.22.1",
  "log",
@@ -3531,9 +3531,10 @@ dependencies = [
 
 [[package]]
 name = "omacontrol-host"
-version = "0.9.8-beta"
+version = "0.9.9-beta"
 dependencies = [
  "base64 0.22.1",
+ "libc",
  "log",
  "omacontrol-core",
  "rustls",
@@ -3545,7 +3546,7 @@ dependencies = [
 
 [[package]]
 name = "omacontrol-netgrant"
-version = "0.9.8-beta"
+version = "0.9.9-beta"
 dependencies = [
  "omacontrol-core",
 ]

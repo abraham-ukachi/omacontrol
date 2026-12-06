@@ -409,6 +409,12 @@ fn run_command(command: HostCommand, input: &Arc<Mutex<InputInjector>>) -> HostE
                 message: error.to_string(),
             },
         },
+        HostCommand::PointerScroll { dx, dy } => match input.lock().unwrap().scroll(dx, dy) {
+            Ok(()) => HostEvent::PointerMoved,
+            Err(error) => HostEvent::Error {
+                message: error.to_string(),
+            },
+        },
         HostCommand::PointerTo { x, y } => match input.lock().unwrap().move_to(x, y) {
             Ok(()) => HostEvent::PointerMoved,
             Err(error) => HostEvent::Error {

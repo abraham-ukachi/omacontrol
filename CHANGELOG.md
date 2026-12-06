@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file. Versions fo
 
 ## [Unreleased]
 
+## [0.9.9-beta] - 2026-12-06
+
+### Added
+- :computer: **Scrolling the host's desktop**: the frame's right edge is a scroll strip - drag down to wheel down, up to wheel up, one notch per 24px of finger travel. The host drives the wheel through its own `uinput` device, because `ydotool` has no scroll.
+- :iphone: **Air mouse** (Android): the desktop page's toggle turns the phone's gyroscope into a pointer - tilt the phone like a remote and the host's pointer follows. A dead zone keeps a still hand still; the sensitivity is one setting (`AIR_MOUSE_GAIN`).
+
 ## [0.9.8-beta] - 2026-12-06
 
 ### Added

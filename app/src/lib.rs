@@ -40,6 +40,8 @@ mod android_ir;
 #[cfg(target_os = "android")]
 mod android_multicast;
 #[cfg(target_os = "android")]
+mod android_sensors;
+#[cfg(target_os = "android")]
 mod android_speech;
 #[cfg(target_os = "android")]
 mod android_url;
@@ -474,6 +476,9 @@ const FEED_INTERVAL: Duration = Duration::from_secs(1);
 const TAP_GAP: Duration = Duration::from_millis(300);
 /// A press held this long without moving is a right click.
 const HOLD_FOR_RIGHT_CLICK: Duration = Duration::from_millis(550);
+/// How many pointer pixels one radian of air-mouse tilt covers.
+#[cfg(target_os = "android")]
+const AIR_MOUSE_GAIN: f32 = 1200.0;
 /// Gives the user time to observe the AC before the next NEC candidate is sent.
 const NEC_SCAN_STEP_GAP_MS: u64 = 350;
 
@@ -527,12 +532,22 @@ enum DesktopJob {
     PointerUp(bool),
     /// One full click of a named button: left, right or middle.
     PointerClick(String),
+    /// Scroll by whole wheel ticks: positive `dy` scrolls down, positive `dx` right.
+    PointerScroll(i32, i32),
     SendText(String),
     SetBrightness(i32),
     FocusMonitor(i32),
     /// Close the session and go back to the host settings.
     Close,
 }
+
+/// Where the desktop session thread listens for controls; the air mouse's pointer
+/// moves arrive on the UI thread from the gyroscope, so they need this to reach it.
+static DESKTOP_JOBS: Mutex<Option<Sender<DesktopJob>>> = Mutex::new(None);
+
+/// The air mouse's un-flushed rotation, in radians, with the last sample's timestamp.
+#[cfg(target_os = "android")]
+static AIR_MOUSE: Mutex<(f32, f32, Option<i64>)> = Mutex::new((0.0, 0.0, None));
 
 #[derive(Clone)]
 enum IrDatabaseItem {
@@ -1040,6 +1055,42 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
     ui.set_ip_address(local_ip_address().unwrap_or_default().into());
     ui.set_can_add_host(cfg!(any(target_os = "android", target_os = "ios")));
     ui.set_host_mode(cfg!(target_os = "linux"));
+    ui.set_air_mouse_supported(cfg!(target_os = "android"));
+    // The air mouse: the gyroscope's samples accumulate here, and a fast timer turns
+    // the radians into relative pointer moves for the desktop session.
+    #[cfg(target_os = "android")]
+    {
+        android_sensors::set_sink(|motion| {
+            let mut air = AIR_MOUSE.lock().unwrap();
+            // The first sample has no predecessor; cap the step a resumption can take.
+            let dt = air
+                .2
+                .map_or(0.0, |last| ((motion.timestamp - last) as f32 / 1e9).clamp(0.0, 0.1));
+            air.2 = Some(motion.timestamp);
+            air.0 += motion.y * dt;
+            air.1 -= motion.x * dt;
+        });
+        let timer = Box::leak(Box::new(slint::Timer::default()));
+        timer.start(slint::TimerMode::Repeated, Duration::from_millis(30), || {
+            let radians = {
+                let mut air = AIR_MOUSE.lock().unwrap();
+                let radians = (air.0, air.1);
+                air.0 = 0.0;
+                air.1 = 0.0;
+                radians
+            };
+            let (dx, dy) = (
+                (radians.0 * AIR_MOUSE_GAIN).round() as i32,
+                (radians.1 * AIR_MOUSE_GAIN).round() as i32,
+            );
+            if dx == 0 && dy == 0 {
+                return;
+            }
+            if let Some(sender) = DESKTOP_JOBS.lock().unwrap().as_ref() {
+                let _ = sender.send(Job::HostDesktop(DesktopJob::PointerMove(dx, dy)));
+            }
+        });
+    }
     #[cfg(target_os = "linux")]
     refresh_net_access(&ui);
     #[cfg(target_os = "linux")]
@@ -1871,6 +1922,29 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
         let _ = tx.send(Job::HostDesktop(DesktopJob::PointerClick(button.to_string())));
     });
     let tx = jobs.clone();
+    ui.on_host_scroll(move |dx, dy| {
+        let _ = tx.send(Job::HostDesktop(DesktopJob::PointerScroll(dx, dy)));
+    });
+    #[cfg(target_os = "android")]
+    let weak = ui.as_weak();
+    ui.on_host_air_mouse_toggled(move |on| {
+        #[cfg(target_os = "android")]
+        if on {
+            if let Err(error) = android_sensors::start() {
+                if let Some(ui) = weak.upgrade() {
+                    ui.set_host_air_mouse(false);
+                    ui.set_host_status_detail(error.into());
+                }
+            }
+        }
+        #[cfg(target_os = "android")]
+        if !on {
+            android_sensors::stop();
+        }
+        #[cfg(not(target_os = "android"))]
+        let _ = on;
+    });
+    let tx = jobs.clone();
     ui.on_host_send_text(move |text| {
         let _ = tx.send(Job::HostDesktop(DesktopJob::SendText(text.to_string())));
     });
@@ -2233,6 +2307,7 @@ fn spawn_worker(
                         continue;
                     }
                     let (sender, jobs) = mpsc::channel::<DesktopJob>();
+                    *DESKTOP_JOBS.lock().unwrap() = Some(sender.clone());
                     let weak = weak.clone();
                     let store = store.clone();
                     thread::spawn(move || run_desktop_session(weak, store, jobs));
@@ -2240,6 +2315,7 @@ fn spawn_worker(
                 }
                 // Dropping the sender ends the session thread, which closes the session.
                 Job::HostDesktop(DesktopJob::Close) => {
+                    *DESKTOP_JOBS.lock().unwrap() = None;
                     desktop = None;
                 }
                 Job::HostDesktop(job) => {
@@ -2747,6 +2823,7 @@ fn run_desktop_session(
                     DesktopJob::PointerClick(button) => session
                         .pointer_button(&button, true)
                         .and_then(|()| session.pointer_button(&button, false)),
+                    DesktopJob::PointerScroll(dx, dy) => session.pointer_scroll(dx, dy),
                     DesktopJob::SendText(text) => session.text(&text),
                     DesktopJob::SetBrightness(percent) => session
                         .set_brightness(percent.clamp(0, 100) as u8)
@@ -2916,7 +2993,7 @@ mod host_filter_tests {
             port: 8765,
             session_port: 8766,
             id: "host".into(),
-            version: "0.9.8-beta".into(),
+            version: "0.9.9-beta".into(),
             capabilities: Default::default(),
         }
     }

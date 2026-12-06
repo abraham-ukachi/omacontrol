@@ -88,6 +88,8 @@ pub enum HostCommand {
     Close,
     /// Move the pointer by a relative delta, as a trackpad does.
     PointerMove { dx: i32, dy: i32 },
+    /// Scroll by whole wheel ticks: positive `dy` scrolls down, positive `dx` right.
+    PointerScroll { dx: i32, dy: i32 },
     /// Move the pointer to an absolute position in the focused output's layout.
     PointerTo { x: i32, y: i32 },
     /// A mouse button: `left`, `right` or `middle`.
@@ -153,6 +155,7 @@ mod tests {
             HostCommand::Ping,
             HostCommand::Close,
             HostCommand::PointerMove { dx: 3, dy: -4 },
+            HostCommand::PointerScroll { dx: 0, dy: 2 },
             HostCommand::PointerTo { x: 1, y: 2 },
             HostCommand::PointerButton {
                 button: "left".into(),

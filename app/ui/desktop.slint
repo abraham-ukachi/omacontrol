@@ -48,11 +48,16 @@ export component DesktopPage inherits Rectangle {
     in property <int> brightness: -1;
     in property <[string]> monitors;
     in property <int> monitor-index: 0;
+    // The phone's gyroscope as an air mouse (Android only).
+    in property <bool> air-mouse-supported: false;
+    in-out property <bool> air-mouse;
     callback close();
     callback pointer-move(float, float);
     callback pointer-down();
     callback pointer-up(bool);
     callback pointer-click(string);
+    callback scroll(int, int);
+    callback air-mouse-toggled(bool);
     callback send-text(string);
     callback set-brightness(float);
     callback focus-monitor(int);
@@ -119,6 +124,34 @@ export component DesktopPage inherits Rectangle {
                         }
                         pad.last-x = pad.mouse-x;
                         pad.last-y = pad.mouse-y;
+                    }
+                }
+                // The scroll strip: dragging on the frame's right edge turns the host's
+                // wheel, one tick per 24px of finger travel, down when dragging down.
+                strip := TouchArea {
+                    x: parent.width - self.width;
+                    width: 44px;
+                    property <length> last-y;
+                    property <length> acc;
+                    pointer-event(e) => {
+                        if e.kind == PointerEventKind.down {
+                            strip.last-y = strip.mouse-y;
+                            strip.acc = 0px;
+                        }
+                    }
+                    moved => {
+                        // One tick per frame's worth of travel; the accumulator keeps
+                        // the change from a fast drag instead of dropping it.
+                        strip.acc += strip.mouse-y - strip.last-y;
+                        strip.last-y = strip.mouse-y;
+                        if (strip.acc / 1px) >= 24 {
+                            root.scroll(0, 1);
+                            strip.acc -= 24px;
+                        }
+                        if (strip.acc / 1px) <= -24 {
+                            root.scroll(0, -1);
+                            strip.acc += 24px;
+                        }
                     }
                 }
             }
@@ -201,6 +234,21 @@ export component DesktopPage inherits Rectangle {
                     label: @tr("Right");
                     font-size: 16px;
                     clicked => { root.pointer-click("right"); }
+                }
+            }
+
+            if root.open && root.air-mouse-supported: HorizontalLayout {
+                spacing: Theme.gap;
+                Key {
+                    height: 48px;
+                    horizontal-stretch: 1;
+                    label: root.air-mouse ? @tr("Air mouse on") : @tr("Air mouse");
+                    kind: root.air-mouse ? KeyKind.primary : KeyKind.number;
+                    font-size: 16px;
+                    clicked => {
+                        root.air-mouse = !root.air-mouse;
+                        root.air-mouse-toggled(root.air-mouse);
+                    }
                 }
             }
 
