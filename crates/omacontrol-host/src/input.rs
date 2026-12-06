@@ -7,7 +7,7 @@
 
 use std::io;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Stdio};
 use std::time::{Duration, Instant};
 
 use omacontrol_core::host::keycode;
@@ -35,14 +35,14 @@ impl InputInjector {
 
     /// Whether the tools this host needs are installed.
     pub fn tools_present() -> bool {
-        Command::new("ydotool")
+        crate::tool("ydotool")
             .arg("--help")
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .status()
             .is_ok()
-            && Command::new("ydotoold")
+            && crate::tool("ydotoold")
                 .arg("--help")
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
@@ -58,7 +58,7 @@ impl InputInjector {
         if self.socket.exists() {
             return Ok(());
         }
-        let child = Command::new("ydotoold")
+        let child = crate::tool("ydotoold")
             .arg("--socket-path")
             .arg(&self.socket)
             .stdin(Stdio::null())
@@ -83,7 +83,7 @@ impl InputInjector {
 
     fn run(&mut self, args: &[&str]) -> io::Result<()> {
         self.ensure_daemon()?;
-        let output = Command::new("ydotool")
+        let output = crate::tool("ydotool")
             .args(args)
             .env("YDOTOOL_SOCKET", &self.socket)
             .stdin(Stdio::null())

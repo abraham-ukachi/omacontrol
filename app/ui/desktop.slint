@@ -124,6 +124,8 @@ export component DesktopPage inherits Rectangle {
                 color: root.status-code == "error" ? Theme.accent : Theme.muted;
                 font-size: 15px;
                 wrap: word-wrap;
+                overflow: elide;
+                max-height: 60px;
                 horizontal-alignment: center;
                 vertical-alignment: center;
             }

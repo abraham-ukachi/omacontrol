@@ -5,7 +5,6 @@
 //! of being promised a level the host cannot set.
 
 use std::io;
-use std::process::Command;
 
 use omacontrol_core::host::MonitorInfo;
 use serde::Deserialize;
@@ -31,7 +30,7 @@ fn yes() -> bool {
 
 /// The monitors Hyprland knows about, in its own order.
 pub fn monitors() -> io::Result<Vec<MonitorInfo>> {
-    let output = Command::new("hyprctl")
+    let output = crate::tool("hyprctl")
         .args(["monitors", "-j"])
         .output()
         .map_err(|error| io::Error::new(error.kind(), format!("hyprctl: {error}")))?;
@@ -80,7 +79,7 @@ pub fn percent(get: u64, max: u64) -> Option<u8> {
 
 pub fn set_brightness(percent: u8) -> io::Result<()> {
     let percent = percent.min(100);
-    let output = Command::new("brightnessctl")
+    let output = crate::tool("brightnessctl")
         .args(["set", &format!("{percent}%")])
         .output()
         .map_err(|error| io::Error::new(error.kind(), format!("brightnessctl: {error}")))?;
@@ -100,7 +99,7 @@ pub fn set_brightness(percent: u8) -> io::Result<()> {
 
 /// Focus a monitor by name, so the phone's view and keystrokes land where the user is looking.
 pub fn focus(name: &str) -> io::Result<()> {
-    let output = Command::new("hyprctl")
+    let output = crate::tool("hyprctl")
         .args(["dispatch", "focusmonitor", name])
         .output()
         .map_err(|error| io::Error::new(error.kind(), format!("hyprctl: {error}")))?;
@@ -115,7 +114,7 @@ pub fn focus(name: &str) -> io::Result<()> {
 }
 
 fn read(program: &str, args: &[&str]) -> io::Result<String> {
-    let output = Command::new(program).args(args).output()?;
+    let output = crate::tool(program).args(args).output()?;
     if output.status.success() {
         Ok(String::from_utf8_lossy(&output.stdout).to_string())
     } else {

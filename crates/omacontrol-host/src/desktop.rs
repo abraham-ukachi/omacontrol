@@ -4,7 +4,7 @@
 //! the wire. The phone asks for a frame when it wants one, so an idle session costs nothing.
 
 use std::io;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 use base64::Engine;
 
@@ -51,7 +51,7 @@ fn grab(monitor: Option<&str>) -> io::Result<Vec<u8>> {
         args.extend(["-o", name]);
     }
     args.push("-");
-    let output = Command::new("grim")
+    let output = crate::tool("grim")
         .args(&args)
         .output()
         .map_err(|error| io::Error::new(error.kind(), format!("grim: {error}")))?;
@@ -66,7 +66,7 @@ fn grab(monitor: Option<&str>) -> io::Result<Vec<u8>> {
 }
 
 fn resize(jpeg: &[u8], width: u32, height: u32) -> io::Result<Vec<u8>> {
-    let mut child = Command::new("magick")
+    let mut child = crate::tool("magick")
         .args([
             "-",
             "-resize",

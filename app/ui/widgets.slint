@@ -219,7 +219,7 @@ export component Header inherits HorizontalLayout {
             spacing: 10px;
             alignment: start;
             if root.online: VerticalLayout { alignment: center; Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.accent; } }
-            Text { text: root.subtitle; color: Theme.muted; font-size: 14px; overflow: elide; }
+            Text { text: root.subtitle; color: Theme.muted; font-size: 14px; overflow: elide; wrap: no-wrap; }
         }
     }
     Hamburger { clicked => { root.menu(); } }

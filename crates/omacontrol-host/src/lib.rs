@@ -4,6 +4,8 @@
 //! `grim`). A capability is advertised only when the host can actually do it, so a phone never
 //! offers a control that would silently do nothing.
 
+use std::process::Command;
+
 pub mod desktop;
 pub mod display;
 pub mod input;
@@ -28,4 +30,15 @@ pub fn capabilities() -> omacontrol_core::host::HostCapabilities {
         audio_out: false,
         mic_in: false,
     }
+}
+/// Strips the dynamic-library environment from a system tool's command. An app launched from
+/// a development shell or an AppImage can otherwise pass its own libraries down, and the tool
+/// fails with loader errors before it runs.
+/// A `Command` for a system tool, with the dynamic-library environment stripped. An app
+/// launched from a development shell or an AppImage can otherwise pass its own libraries
+/// down, and the tool fails with loader errors before it runs.
+pub(crate) fn tool(program: &str) -> Command {
+    let mut command = Command::new(program);
+    command.env_remove("LD_LIBRARY_PATH").env_remove("LD_PRELOAD");
+    command
 }

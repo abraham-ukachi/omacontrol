@@ -288,11 +288,24 @@ fn update_tv_status(weak: &slint::Weak<AppWindow>, status: TvStatus, online: boo
 
 fn update_host_status(weak: &slint::Weak<AppWindow>, code: &str, detail: &str) {
     let code = code.to_string();
-    let detail = detail.to_string();
+    // A tool's stderr can run for dozens of lines; the status row shows one short line.
+    let detail = status_line(detail);
     let _ = weak.upgrade_in_event_loop(move |ui| {
         ui.set_host_status_code(code.into());
         ui.set_host_status_detail(detail.into());
     });
+}
+
+/// The first line of a message, cut to a length a status row can show.
+fn status_line(message: &str) -> String {
+    let line = message.lines().next().unwrap_or("").trim();
+    if line.chars().count() <= 140 {
+        line.to_string()
+    } else {
+        let mut cut: String = line.chars().take(140).collect();
+        cut.push('…');
+        cut
+    }
 }
 
 #[cfg(target_os = "android")]
@@ -2811,7 +2824,7 @@ mod host_filter_tests {
             port: 8765,
             session_port: 8766,
             id: "host".into(),
-            version: "0.9.4-beta".into(),
+            version: "0.9.5-beta".into(),
             capabilities: Default::default(),
         }
     }

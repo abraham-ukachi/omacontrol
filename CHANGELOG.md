@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file. Versions fo
 
 ## [Unreleased]
 
+## [0.9.5-beta] - 2026-12-05
+
+### Fixed
+- :computer: The host's system tools (`hyprctl`, `grim`, `brightnessctl`, `ydotool`) now run with a clean dynamic-library environment, so an OmaControl launched from a development shell or an AppImage no longer passes its own libraries down and fails every frame grab with loader errors.
+- :iphone: The host status line is one short elided line again: a tool error no longer wraps its whole stderr across the desktop page and push the controls off screen.
+
 ## [0.9.4-beta] - 2026-12-05
 
 ### Added
