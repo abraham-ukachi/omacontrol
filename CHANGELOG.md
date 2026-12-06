@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file. Versions fo
 
 ## [Unreleased]
 
+## [0.9.8-beta] - 2026-12-06
+
+### Added
+- :computer: Trackpad gestures on the desktop view: a quick tap is a left click (as before), a press held still right-clicks, and tap-tap-move holds the left button down so a drag starts with two taps. A **Left / Middle / Right** key row sends an explicit click of any mouse button.
+
 ## [0.9.7-beta] - 2026-12-06
 
 ### Changed

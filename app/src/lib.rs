@@ -470,6 +470,10 @@ fn blaster() -> Option<Arc<dyn IrTransmitter>> {
 const TUNE_DIGIT_GAP_MS: u64 = 350;
 /// How often the host desktop feed asks for a fresh frame.
 const FEED_INTERVAL: Duration = Duration::from_secs(1);
+/// Two taps within this gap start a drag on the second press.
+const TAP_GAP: Duration = Duration::from_millis(300);
+/// A press held this long without moving is a right click.
+const HOLD_FOR_RIGHT_CLICK: Duration = Duration::from_millis(550);
 /// Gives the user time to observe the AC before the next NEC candidate is sent.
 const NEC_SCAN_STEP_GAP_MS: u64 = 350;
 
@@ -517,7 +521,12 @@ enum DesktopJob {
     /// Open the session and show the desktop.
     Open,
     PointerMove(i32, i32),
-    PointerClick,
+    /// The finger landed on the pad.
+    PointerDown,
+    /// The finger left the pad; true when it moved more than a jitter while down.
+    PointerUp(bool),
+    /// One full click of a named button: left, right or middle.
+    PointerClick(String),
     SendText(String),
     SetBrightness(i32),
     FocusMonitor(i32),
@@ -1850,8 +1859,16 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
         )));
     });
     let tx = jobs.clone();
-    ui.on_host_pointer_click(move || {
-        let _ = tx.send(Job::HostDesktop(DesktopJob::PointerClick));
+    ui.on_host_pointer_down(move || {
+        let _ = tx.send(Job::HostDesktop(DesktopJob::PointerDown));
+    });
+    let tx = jobs.clone();
+    ui.on_host_pointer_up(move |dragged| {
+        let _ = tx.send(Job::HostDesktop(DesktopJob::PointerUp(dragged)));
+    });
+    let tx = jobs.clone();
+    ui.on_host_pointer_click(move |button| {
+        let _ = tx.send(Job::HostDesktop(DesktopJob::PointerClick(button.to_string())));
     });
     let tx = jobs.clone();
     ui.on_host_send_text(move |text| {
@@ -2617,6 +2634,52 @@ fn host_identity(store: &Arc<Mutex<Store>>) -> omacontrol_core::Result<HostIdent
 
 /// The paired host's desktop session, on its own thread: opens the session, answers the
 /// controls the desktop page sends, and closes it when the job channel goes away.
+/// The desktop page's trackpad state, kept on the session thread.
+#[derive(Default)]
+struct PadGestures {
+    down_at: Option<Instant>,
+    moved: bool,
+    last_tap: Option<Instant>,
+    dragging: bool,
+}
+
+impl PadGestures {
+    fn down(&mut self, session: &mut omacontrol_core::host::HostSession) -> omacontrol_core::Result<()> {
+        if self.last_tap.is_some_and(|t| t.elapsed() < TAP_GAP) {
+            self.dragging = true;
+            session.pointer_button("left", true)?;
+        }
+        self.down_at = Some(Instant::now());
+        self.moved = false;
+        Ok(())
+    }
+
+    fn up(
+        &mut self,
+        dragged: bool,
+        session: &mut omacontrol_core::host::HostSession,
+    ) -> omacontrol_core::Result<()> {
+        self.moved = self.moved || dragged;
+        if self.dragging {
+            self.dragging = false;
+            return session.pointer_button("left", false);
+        }
+        if !self.moved {
+            let held = self.down_at.map_or(Duration::ZERO, |t| t.elapsed());
+            if held >= HOLD_FOR_RIGHT_CLICK {
+                session.pointer_button("right", true)?;
+                session.pointer_button("right", false)?;
+            } else {
+                session.pointer_button("left", true)?;
+                session.pointer_button("left", false)?;
+                self.last_tap = Some(Instant::now());
+            }
+        }
+        self.down_at = None;
+        Ok(())
+    }
+}
+
 fn run_desktop_session(
     weak: slint::Weak<AppWindow>,
     store: Arc<Mutex<Store>>,
@@ -2660,6 +2723,10 @@ fn run_desktop_session(
         update_host_status(&weak, "open", &format!("{host_name} · {error}"));
     }
 
+    // The pad's gestures: a quick unmoved press is a left click, a press held still is a
+    // right click, and a second tap within TAP_GAP holds the left button down until the
+    // finger lifts, so a drag starts with tap-tap-move.
+    let mut pad = PadGestures::default();
     // The live feed: one frame a second while the page is open, so the desktop follows on
     // its own and no control waits on a refresh. Five frames in a row failing means the
     // session is gone; say so and close instead of spinning.
@@ -2670,10 +2737,15 @@ fn run_desktop_session(
             Ok(job) => {
                 let result = match job {
                     DesktopJob::Close | DesktopJob::Open => Ok(()),
-                    DesktopJob::PointerMove(dx, dy) => session.pointer_move(dx, dy),
-                    DesktopJob::PointerClick => session
-                        .pointer_button("left", true)
-                        .and_then(|()| session.pointer_button("left", false)),
+                    DesktopJob::PointerMove(dx, dy) => {
+                        pad.moved = true;
+                        session.pointer_move(dx, dy)
+                    }
+                    DesktopJob::PointerDown => pad.down(&mut session),
+                    DesktopJob::PointerUp(dragged) => pad.up(dragged, &mut session),
+                    DesktopJob::PointerClick(button) => session
+                        .pointer_button(&button, true)
+                        .and_then(|()| session.pointer_button(&button, false)),
                     DesktopJob::SendText(text) => session.text(&text),
                     DesktopJob::SetBrightness(percent) => session
                         .set_brightness(percent.clamp(0, 100) as u8)
@@ -2843,7 +2915,7 @@ mod host_filter_tests {
             port: 8765,
             session_port: 8766,
             id: "host".into(),
-            version: "0.9.7-beta".into(),
+            version: "0.9.8-beta".into(),
             capabilities: Default::default(),
         }
     }

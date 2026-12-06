@@ -171,7 +171,9 @@ export component AppWindow inherits Window {
     callback host-desktop-open();
     callback host-desktop-close();
     callback host-pointer-move(float, float);
-    callback host-pointer-click();
+    callback host-pointer-down();
+    callback host-pointer-up(bool);
+    callback host-pointer-click(string);
     callback host-send-text(string);
     callback host-set-brightness(float);
     callback host-focus-monitor(int);
@@ -404,7 +406,9 @@ export component AppWindow inherits Window {
             monitor-index: root.host-monitor-index;
             close => { root.host-desktop-close(); }
             pointer-move(dx, dy) => { root.host-pointer-move(dx, dy); }
-            pointer-click => { root.host-pointer-click(); }
+            pointer-down() => { root.host-pointer-down(); }
+            pointer-up(d) => { root.host-pointer-up(d); }
+            pointer-click(b) => { root.host-pointer-click(b); }
             send-text(t) => { root.host-send-text(t); }
             set-brightness(p) => { root.host-set-brightness(p); }
             focus-monitor(i) => { root.host-focus-monitor(i); }

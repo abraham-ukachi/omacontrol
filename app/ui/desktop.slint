@@ -50,7 +50,9 @@ export component DesktopPage inherits Rectangle {
     in property <int> monitor-index: 0;
     callback close();
     callback pointer-move(float, float);
-    callback pointer-click();
+    callback pointer-down();
+    callback pointer-up(bool);
+    callback pointer-click(string);
     callback send-text(string);
     callback set-brightness(float);
     callback focus-monitor(int);
@@ -66,7 +68,9 @@ export component DesktopPage inherits Rectangle {
         }
         Divider { }
 
-        // The desktop: the frame fit inside the space, drag = move the pointer, tap = click.
+        // The desktop: the frame fit inside the space. Drag moves the pointer, a quick tap
+        // clicks, a held tap right-clicks, and tap-tap-move drags - the session thread
+        // times the gestures.
         Rectangle {
             vertical-stretch: 1;
             clip: true;
@@ -99,9 +103,10 @@ export component DesktopPage inherits Rectangle {
                             pad.last-x = pad.mouse-x;
                             pad.last-y = pad.mouse-y;
                             pad.dragged = false;
-                        } else if e.kind == PointerEventKind.up && !pad.dragged {
                             Feedback.tap();
-                            root.pointer-click();
+                            root.pointer-down();
+                        } else if e.kind == PointerEventKind.up {
+                            root.pointer-up(pad.dragged);
                         }
                     }
                     moved => {
@@ -171,6 +176,31 @@ export component DesktopPage inherits Rectangle {
                     height: 48px;
                     label: @tr("Enter");
                     clicked => { root.send-text("\\n"); }
+                }
+            }
+
+            if root.open: HorizontalLayout {
+                spacing: Theme.gap;
+                Key {
+                    horizontal-stretch: 1;
+                    height: 48px;
+                    label: @tr("Left");
+                    font-size: 16px;
+                    clicked => { root.pointer-click("left"); }
+                }
+                Key {
+                    horizontal-stretch: 1;
+                    height: 48px;
+                    label: @tr("Middle");
+                    font-size: 16px;
+                    clicked => { root.pointer-click("middle"); }
+                }
+                Key {
+                    horizontal-stretch: 1;
+                    height: 48px;
+                    label: @tr("Right");
+                    font-size: 16px;
+                    clicked => { root.pointer-click("right"); }
                 }
             }
 

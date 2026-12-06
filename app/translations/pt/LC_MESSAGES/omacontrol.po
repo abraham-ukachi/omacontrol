@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.9.7-beta\n"
+"Project-Id-Version: OmaControl 0.9.8-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Portuguese\n"
@@ -615,6 +615,15 @@ msgstr "Digitar no anfitrião…"
 msgid "Enter"
 msgstr "Enter"
 
+
+msgid "Left"
+msgstr "Esquerda"
+
+msgid "Middle"
+msgstr "Meio"
+
+msgid "Right"
+msgstr "Direita"
 msgid "Brightness"
 msgstr "Brilho"
 
