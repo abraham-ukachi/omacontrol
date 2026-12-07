@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.9.11-beta\n"
+"Project-Id-Version: OmaControl 0.9.12-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: German\n"
@@ -612,11 +612,7 @@ msgstr "Verbinde…"
 msgid "Type to the host…"
 msgstr "Am Rechner tippen…"
 
-msgid "Enter"
-msgstr "Eingabe"
 
-msgid "Brightness"
-msgstr "Helligkeit"
 
 
 msgid "Air mouse"

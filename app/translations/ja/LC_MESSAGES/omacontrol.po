@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.9.11-beta\n"
+"Project-Id-Version: OmaControl 0.9.12-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Japanese\n"
@@ -612,11 +612,7 @@ msgstr "接続中…"
 msgid "Type to the host…"
 msgstr "ホストに入力…"
 
-msgid "Enter"
-msgstr "Enter"
 
-msgid "Brightness"
-msgstr "明るさ"
 
 
 msgid "Air mouse"

@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.9.11-beta\n"
+"Project-Id-Version: OmaControl 0.9.12-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Simplified Chinese\n"
@@ -612,11 +612,7 @@ msgstr "连接中…"
 msgid "Type to the host…"
 msgstr "在主机上输入…"
 
-msgid "Enter"
-msgstr "回车"
 
-msgid "Brightness"
-msgstr "亮度"
 
 
 msgid "Air mouse"

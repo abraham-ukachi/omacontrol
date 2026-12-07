@@ -44,6 +44,8 @@ mod android_sensors;
 #[cfg(target_os = "android")]
 mod android_speech;
 #[cfg(target_os = "android")]
+mod android_ui;
+#[cfg(target_os = "android")]
 mod android_url;
 #[cfg(target_os = "android")]
 mod android_voice;
@@ -470,8 +472,8 @@ fn blaster() -> Option<Arc<dyn IrTransmitter>> {
 /// What the worker thread is asked to do.
 /// The pause between digits when a saved channel is tuned.
 const TUNE_DIGIT_GAP_MS: u64 = 350;
-/// How often the host desktop feed asks for a fresh frame.
-const FEED_INTERVAL: Duration = Duration::from_secs(1);
+/// The live feed's pace: a frame every 100 ms (10 fps) while the desktop page is open.
+const FEED_INTERVAL: Duration = Duration::from_millis(100);
 /// Two taps within this gap start a drag on the second press.
 const TAP_GAP: Duration = Duration::from_millis(300);
 /// A press held this long without moving is a right click.
@@ -546,6 +548,11 @@ static DESKTOP_JOBS: Mutex<Option<Sender<DesktopJob>>> = Mutex::new(None);
 /// The air mouse's un-flushed rotation, in radians, with the last sample's timestamp.
 #[cfg(target_os = "android")]
 static AIR_MOUSE: Mutex<(f32, f32, Option<i64>)> = Mutex::new((0.0, 0.0, None));
+/// Whether the gyroscope should be driving the pointer at all. The sensors keep
+/// sending samples for a moment after a stop, and a leftover rotation must never
+/// reach the pointer with the air mouse switched off.
+#[cfg(target_os = "android")]
+static AIR_MOUSE_ON: AtomicBool = AtomicBool::new(false);
 
 #[derive(Clone)]
 enum IrDatabaseItem {
@@ -1059,6 +1066,9 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
     #[cfg(target_os = "android")]
     {
         android_sensors::set_sink(|motion| {
+            if !AIR_MOUSE_ON.load(Ordering::Relaxed) {
+                return;
+            }
             let mut air = AIR_MOUSE.lock().unwrap();
             // The first sample has no predecessor; cap the step a resumption can take.
             let dt = air
@@ -1070,6 +1080,9 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
         });
         let timer = Box::leak(Box::new(slint::Timer::default()));
         timer.start(slint::TimerMode::Repeated, Duration::from_millis(30), || {
+            if !AIR_MOUSE_ON.load(Ordering::Relaxed) {
+                return;
+            }
             let radians = {
                 let mut air = AIR_MOUSE.lock().unwrap();
                 let radians = (air.0, air.1);
@@ -1929,14 +1942,50 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
                     ui.set_host_air_mouse(false);
                     ui.set_host_status_detail(error.into());
                 }
+            } else {
+                // Fresh start: no rotation from before the sensors ran may move the pointer.
+                let mut air = AIR_MOUSE.lock().unwrap();
+                *air = (0.0, 0.0, None);
+                AIR_MOUSE_ON.store(true, Ordering::Relaxed);
             }
         }
         #[cfg(target_os = "android")]
         if !on {
+            AIR_MOUSE_ON.store(false, Ordering::Relaxed);
             android_sensors::stop();
+            let mut air = AIR_MOUSE.lock().unwrap();
+            *air = (0.0, 0.0, None);
         }
         #[cfg(not(target_os = "android"))]
         let _ = on;
+    });
+    // Fullscreen on the desktop page: the phone follows the device's rotation and the
+    // system bars step out of the way (Android only; elsewhere there is nothing to do).
+    ui.on_host_fullscreen_toggled(move |on| {
+        #[cfg(target_os = "android")]
+        android_ui::set_fullscreen(on);
+        #[cfg(not(target_os = "android"))]
+        let _ = on;
+    });
+    // The prompt bar's line count: explicit line breaks plus the mono font's wraps,
+    // capped at the bar's four-line maximum.
+    ui.on_host_count_lines(|text, width| {
+        let per_line = ((width / 9.0).floor() as usize).max(8);
+        let mut lines = 1usize;
+        let mut column = 0usize;
+        for ch in text.chars() {
+            if ch == '\n' {
+                lines += 1;
+                column = 0;
+            } else {
+                column += 1;
+                if column >= per_line {
+                    lines += 1;
+                    column = 0;
+                }
+            }
+        }
+        lines.min(4) as i32
     });
     let tx = jobs.clone();
     ui.on_host_send_text(move |text| {
@@ -2292,7 +2341,9 @@ fn spawn_worker(
                     }
                 }
                 Job::HostDesktop(DesktopJob::Open) => {
-                    if desktop.is_some() {
+                    // DESKTOP_JOBS is cleared when the session thread exits, so it is
+                    // Some only while a session is actually alive.
+                    if DESKTOP_JOBS.lock().unwrap().is_some() {
                         let _ = weak.upgrade_in_event_loop(|ui| ui.set_page(7));
                         continue;
                     }
@@ -2311,6 +2362,21 @@ fn spawn_worker(
                 Job::HostDesktop(DesktopJob::Close) => {
                     *DESKTOP_JOBS.lock().unwrap() = None;
                     desktop = None;
+                    // The page must leave even when no session thread is alive to hear
+                    // the Close, and the air mouse never outlives the desktop page.
+                    #[cfg(target_os = "android")]
+                    {
+                        AIR_MOUSE_ON.store(false, Ordering::Relaxed);
+                        android_sensors::stop();
+                        *AIR_MOUSE.lock().unwrap() = (0.0, 0.0, None);
+                        android_ui::set_fullscreen(false);
+                    }
+                    let _ = weak.upgrade_in_event_loop(|ui| {
+                        ui.set_host_air_mouse(false);
+                        ui.set_host_fullscreen(false);
+                        ui.set_page(6);
+                        ui.set_settings_tab(3);
+                    });
                 }
                 Job::HostDesktop(job) => {
                     if let Some(sender) = desktop.as_ref() {
@@ -2838,7 +2904,9 @@ fn run_desktop_session(
             }
             Err(mpsc::RecvTimeoutError::Disconnected) => break,
         }
-        if failures >= 5 {
+        // At 10 fps, fifty failed frames in a row mean the session is truly gone;
+        // five would cut a healthy session off on a single Wi-Fi hiccup.
+        if failures >= 50 {
             update_host_status(
                 &weak,
                 "error",
@@ -2848,8 +2916,21 @@ fn run_desktop_session(
         }
     }
     let _ = session.close();
+    // Say the session thread is gone, so re-opening the desktop starts a fresh one
+    // instead of talking to a channel nobody listens on.
+    *DESKTOP_JOBS.lock().unwrap() = None;
+    // The air mouse and the fullscreen never outlive the desktop page.
+    #[cfg(target_os = "android")]
+    {
+        AIR_MOUSE_ON.store(false, Ordering::Relaxed);
+        android_sensors::stop();
+        *AIR_MOUSE.lock().unwrap() = (0.0, 0.0, None);
+        android_ui::set_fullscreen(false);
+    }
     update_host_status(&weak, "paired", &host_name);
     let _ = weak.upgrade_in_event_loop(|ui| {
+        ui.set_host_air_mouse(false);
+        ui.set_host_fullscreen(false);
         ui.set_page(6);
         ui.set_settings_tab(3);
         ui.set_host_frame(slint::Image::default());
@@ -2984,7 +3065,7 @@ mod host_filter_tests {
             port: 8765,
             session_port: 8766,
             id: "host".into(),
-            version: "0.9.11-beta".into(),
+            version: "0.9.12-beta".into(),
             capabilities: Default::default(),
         }
     }

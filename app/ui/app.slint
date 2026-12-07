@@ -56,6 +56,11 @@ export component AppWindow inherits Window {
     in property <string> host-status-code: "unpaired";
     in property <string> host-status-detail;
     in property <[string]> hosts;
+    // The desktop page's fullscreen: the window-level geometry follows it.
+    in-out property <bool> host-fullscreen: false;
+    callback host-fullscreen-toggled(bool);
+    // The prompt bar's wrapped-line count, computed on the Rust side.
+    callback host-count-lines(string, float) -> int;
 
     // Channels saved by name for the current TV, and Android TV pairing.
     in property <[ChannelRow]> channels;
@@ -397,7 +402,21 @@ export component AppWindow inherits Window {
             send-feedback => { root.send-feedback(); }
             kb-height: root.virtual-keyboard-size.height;
         }
-        if root.page == 7: DesktopPage {
+    }
+
+    // The paired host's desktop lives outside the padded page column: in fullscreen
+    // it fills the whole window (so a rotated phone uses the entire view), otherwise
+    // it sits where the other pages sit.
+    if root.page == 7: Rectangle {
+        property <length> safe-top: max(root.inset-top, root.safe-area-insets.top);
+        property <length> safe-bottom: max(root.inset-bottom, root.safe-area-insets.bottom);
+        property <bool> fs: root.host-fullscreen && root.host-status-code == "open";
+        x: self.fs ? 0px : 20px;
+        y: self.fs ? 0px : self.safe-top + 8px;
+        width: self.fs ? root.width : root.width - 40px;
+        height: self.fs ? root.height : root.height - self.safe-top - self.safe-bottom - 28px;
+
+        DesktopPage {
             host-name: root.host-name;
             status-code: root.host-status-code;
             status-detail: root.host-status-detail;
@@ -415,9 +434,14 @@ export component AppWindow inherits Window {
             air-mouse-supported: root.air-mouse-supported;
             air-mouse <=> root.host-air-mouse;
             air-mouse-toggled(on) => { root.host-air-mouse-toggled(on); }
+            fullscreen <=> root.host-fullscreen;
+            fullscreen-toggled(on) => { root.host-fullscreen-toggled(on); }
+            count-lines(t, w) => { return root.host-count-lines(t, w); }
             send-text(t) => { root.host-send-text(t); }
             set-brightness(p) => { root.host-set-brightness(p); }
             focus-monitor(i) => { root.host-focus-monitor(i); }
+            kb-top: root.virtual-keyboard-position.y;
+            kb-height: root.virtual-keyboard-size.height;
         }
     }
 }

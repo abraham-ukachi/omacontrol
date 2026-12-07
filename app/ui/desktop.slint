@@ -1,44 +1,106 @@
 import { Theme, Feedback } from "theme.slint";
 import { Header, Divider, Key, KeyKind } from "widgets.slint";
 
-// A text field the settings page's way: a key's surface, muted placeholder, ink text.
-component Field inherits Rectangle {
-    in property <string> placeholder;
+// A round icon button, the prompt bar's controls: a 40px circle with a stroked icon
+// drawn from path commands, accent-filled when it is the bar's main action.
+component RoundButton inherits Rectangle {
+    in property <string> icon;
+    in property <bool> accent: false;
+    callback clicked;
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+    background: root.accent ? Theme.accent : Theme.key;
+    border-width: 1px;
+    border-color: root.accent ? Theme.accent : Theme.key-border;
+    touch := TouchArea {
+        clicked => {
+            Feedback.tap();
+            root.clicked();
+        }
+    }
+    Path {
+        width: 22px;
+        height: 22px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        commands: root.icon;
+        stroke: root.accent ? Theme.bg : Theme.fg;
+        stroke-width: 2px;
+        fill: transparent;
+    }
+}
+
+// The prompt bar, the assistant app's way: a rounded 1px outline around a growing
+// text field with a row of round buttons under it - newline on the right and the
+// accent send arrow at the very end. The field grows with the text, four lines at most.
+component InputBar inherits Rectangle {
+    property <int> lines: 1;
     in-out property <string> text <=> input.text;
-    callback accepted <=> input.accepted;
-    in property <bool> multiline: false;
-    height: root.multiline ? 150px : 48px;
-    border-radius: Theme.radius;
+    // The line count for `text` at `width` characters wide; the Rust side counts,
+    // because the mono font's advance makes the estimate exact enough there.
+    callback count-lines(string, float) -> int;
+    callback send;
+    callback newline;
+    property <length> line-height: 20px;
+    property <int> shown-lines: min(max(self.lines, 1), 4);
+    height: 12px + self.shown-lines * root.line-height + 8px + 40px + 12px;
+    border-radius: 24px;
     background: Theme.key;
     border-width: 1px;
     border-color: input.has-focus ? Theme.accent : Theme.key-border;
-    input := TextInput {
-        x: 16px;
-        y: root.multiline ? 14px : 0px;
-        width: parent.width - 32px;
-        height: root.multiline ? parent.height - 28px : parent.height;
-        color: Theme.fg;
-        font-size: 15px;
-        single-line: !root.multiline;
-        wrap: root.multiline ? TextWrap.word-wrap : TextWrap.no-wrap;
-        vertical-alignment: root.multiline ? TextVerticalAlignment.top : TextVerticalAlignment.center;
+
+    // Appends a line break to the draft and keeps the keyboard up for the next line.
+    public function append-newline() {
+        input.text += "\n";
+        input.focus();
     }
-    if input.text == "": Text {
-        x: 16px;
-        height: parent.height;
-        text: root.placeholder;
-        color: Theme.muted;
-        font-size: 15px;
-        vertical-alignment: center;
+
+    VerticalLayout {
+        padding: 12px;
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 8px;
+
+        input := TextInput {
+            height: root.shown-lines * root.line-height;
+            color: Theme.fg;
+            font-size: 15px;
+            single-line: false;
+            wrap: word-wrap;
+            vertical-alignment: top;
+            changed text => {
+                root.lines = root.count-lines(self.text, (self.width / 1px));
+            }
+        }
+
+        HorizontalLayout {
+            height: 40px;
+            alignment: end;
+            spacing: 8px;
+
+            RoundButton {
+                icon: "M 20 4 L 20 11 C 20 13.2 18.2 15 16 15 L 5 15 M 10 10 L 5 15 L 10 20";
+                clicked => { root.newline(); }
+            }
+            RoundButton {
+                icon: "M 12 19 L 12 5 M 5 12 L 12 5 L 19 12";
+                accent: true;
+                clicked => { root.send(); }
+            }
+        }
     }
 }
 
 // The paired Omarchy host's desktop: the host's screen on top, a trackpad below it.
 // The trackpad carries the gestures - a quick tap clicks, a held tap right-clicks,
 // tap-tap-move drags, and its right edge scrolls - the session thread times them.
-// The corner button on the screen toggles fullscreen, where the screen takes the
-// whole page. A frame is a still, asked for on demand, so an idle desktop costs
-// nothing.
+// The round button on the screen's top right toggles fullscreen, where the screen
+// fills the phone's view entirely (the bars hide and the phone rotates freely) and
+// a round close button brings the chrome back. A frame is a still, asked for on
+// demand, so an idle desktop costs nothing.
 export component DesktopPage inherits Rectangle {
     in property <string> host-name;
     in property <string> status-code: "opening";
@@ -55,7 +117,13 @@ export component DesktopPage inherits Rectangle {
     in property <bool> air-mouse-supported: false;
     in-out property <bool> air-mouse;
     in-out property <bool> fullscreen;
+    // The soft keyboard's top edge and height in window coordinates; the controls
+    // climb above it so typing keeps them on screen.
+    in property <length> kb-top;
+    in property <length> kb-height;
     callback close();
+    callback fullscreen-toggled(bool);
+    callback count-lines(string, float) -> int;
     callback pointer-move(float, float);
     callback pointer-down();
     callback pointer-up(bool);
@@ -68,8 +136,15 @@ export component DesktopPage inherits Rectangle {
     property <bool> open: root.status-code == "open";
     // Fullscreen only while the session lives, so a dead session brings the chrome back.
     property <bool> immersive: root.fullscreen && root.open;
+    // The column stops above the soft keyboard while it is up (never in fullscreen,
+    // where there is no input bar to type into).
+    property <length> column-height: root.kb-height > 0px && !root.immersive
+        ? max(160px, root.kb-top - root.absolute-position.y - 8px)
+        : root.height;
 
     VerticalLayout {
+        height: root.column-height;
+
         if !root.immersive: Header {
             title: root.host-name == "" ? @tr("Desktop") : root.host-name;
             subtitle: root.status-detail;
@@ -143,29 +218,18 @@ export component DesktopPage inherits Rectangle {
                 vertical-alignment: center;
             }
 
-            // The fullscreen toggle: corner brackets over the screen's top right.
-            if root.open: Rectangle {
+            // The fullscreen toggle: expand arrows over the screen's top right, a
+            // close cross once fullscreen.
+            if root.open: RoundButton {
                 x: parent.width - self.width - 8px;
                 y: 8px;
-                width: 36px;
-                height: 36px;
-                border-radius: 18px;
-                background: Theme.divider;
-                fullscreen-touch := TouchArea {
-                    clicked => {
-                        Feedback.tap();
-                        root.fullscreen = !root.fullscreen;
-                    }
+                icon: root.immersive
+                    ? "M 6 6 L 18 18 M 18 6 L 6 18"
+                    : "M 15 3 L 21 3 L 21 9 M 9 21 L 3 21 L 3 15 M 21 3 L 14 10 M 3 21 L 10 14";
+                clicked => {
+                    root.fullscreen = !root.fullscreen;
+                    root.fullscreen-toggled(root.fullscreen);
                 }
-                // Four corner brackets, drawn from the theme's own ink.
-                Rectangle { x: 9px; y: 9px; width: 9px; height: 2px; background: Theme.fg; }
-                Rectangle { x: 9px; y: 9px; width: 2px; height: 9px; background: Theme.fg; }
-                Rectangle { x: parent.width - 18px; y: 9px; width: 9px; height: 2px; background: Theme.fg; }
-                Rectangle { x: parent.width - 11px; y: 9px; width: 2px; height: 9px; background: Theme.fg; }
-                Rectangle { x: 9px; y: parent.height - 11px; width: 9px; height: 2px; background: Theme.fg; }
-                Rectangle { x: 9px; y: parent.height - 18px; width: 2px; height: 9px; background: Theme.fg; }
-                Rectangle { x: parent.width - 18px; y: parent.height - 11px; width: 9px; height: 2px; background: Theme.fg; }
-                Rectangle { x: parent.width - 11px; y: parent.height - 18px; width: 2px; height: 9px; background: Theme.fg; }
             }
         }
 
@@ -238,7 +302,7 @@ export component DesktopPage inherits Rectangle {
 
         if !root.immersive: Divider { }
 
-        // The host's keys and text, then its backlight and monitors.
+        // The prompt bar, then the host's backlight, monitors and air mouse.
         if !root.immersive: VerticalLayout {
             padding-left: 16px;
             padding-right: 16px;
@@ -247,36 +311,22 @@ export component DesktopPage inherits Rectangle {
             spacing: Theme.gap;
             vertical-stretch: 0;
 
-            input := Field {
-                placeholder: @tr("Type to the host…");
-                accepted => {
-                    if input.text != "" {
-                        root.send-text(input.text);
-                        input.text = "";
+            bar := InputBar {
+                count-lines(t, w) => { return root.count-lines(t, w); }
+                newline => {
+                    // An empty bar passes the newline straight to the host; otherwise
+                    // it composes a multi-line text.
+                    if bar.text == "" {
+                        root.send-text("\n");
+                    } else {
+                        bar.append-newline();
                     }
                 }
-            }
-
-            HorizontalLayout {
-                spacing: Theme.gap;
-                Key {
-                    horizontal-stretch: 1;
-                    height: 48px;
-                    label: @tr("Send");
-                    kind: KeyKind.primary;
-                    font-size: 16px;
-                    clicked => {
-                        if input.text != "" {
-                            root.send-text(input.text);
-                            input.text = "";
-                        }
+                send => {
+                    if bar.text != "" {
+                        root.send-text(bar.text);
+                        bar.text = "";
                     }
-                }
-                Key {
-                    horizontal-stretch: 1;
-                    height: 48px;
-                    label: @tr("Enter");
-                    clicked => { root.send-text("\\n"); }
                 }
             }
 
@@ -297,16 +347,10 @@ export component DesktopPage inherits Rectangle {
 
             if root.brightness >= 0: HorizontalLayout {
                 spacing: Theme.gap;
-                alignment: center;
-                Text {
-                    vertical-alignment: center;
-                    text: @tr("Brightness");
-                    color: Theme.muted;
-                    font-size: 14px;
-                }
                 Rectangle {
                     horizontal-stretch: 1;
                     height: 26px;
+                    y: (parent.height - self.height) / 2;
                     border-radius: 13px;
                     background: Theme.divider;
                     property <float> shown: root.brightness / 100.0;

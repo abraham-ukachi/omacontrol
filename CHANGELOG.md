@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file. Versions fo
 
 ## [Unreleased]
 
+## [0.9.12-beta] - 2026-12-07
+
+### Fixed
+- :bug: **The desktop page no longer gets stuck at "Connecting…"**: re-opening the paired host after leaving it (or after the session cut off) starts a fresh session instead of talking to a dead one, and the header's menu icon works again - closing always returns to the host's settings page.
+- :bug: **The pointer no longer drifts**: the gyroscope's rotation is dropped entirely while the air mouse is off, and the sensors stop (and their rotation resets) whenever the desktop page closes.
+- :bug: The prompt bar now sits **above the phone's keyboard** (the controls climb over it while typing), and the Enter control sends a real newline instead of the two characters `\n`.
+
+### Changed
+- :iphone: **The live feed runs at 10 fps** (a frame every 100 ms) instead of once a second.
+- :iphone: **Fullscreen, the real thing**: the expand icon (arrows, not a box) fills the phone's view entirely - the system bars hide and the phone rotates freely - with a small round close button on the top right; leaving fullscreen restores portrait.
+- :iphone: **The prompt bar looks like the assistant's**: a rounded 1px outline around a text field that grows with the text (four lines at most), with round buttons under it - a newline key on the right and the accent send arrow at the very end.
+- :iphone: The **Brightness caption is gone**; the slider speaks for itself.
+
 ## [0.9.11-beta] - 2026-12-06
 
 ### Changed
