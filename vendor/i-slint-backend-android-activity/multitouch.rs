@@ -5,12 +5,11 @@
 //! gesture recognizer (`omacontrol-gestures`) before Slint dispatches the event,
 //! because Slint's touch areas track a single pointer and never see two fingers.
 
+use super::android_activity::input::{MotionAction, MotionEvent};
 use super::androidwindowadapter::pointer_logical_position;
-use android_activity::input::{MotionAction, MotionEvent};
 use i_slint_core::api::PhysicalPosition;
 use omacontrol_gestures::TouchAction;
 use std::cell::Cell;
-use std::rc::Rc;
 
 /// Feeds one motion event to the recognizer: the pointers as
 /// (Android pointer id, logical x, logical y).
