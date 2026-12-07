@@ -1,9 +1,14 @@
 [workspace]
 resolver = "2"
-members = ["crates/omacontrol-core", "crates/omacontrol-host", "crates/omacontrol-netgrant", "app"]
+members = ["crates/omacontrol-core", "crates/omacontrol-gestures", "crates/omacontrol-host", "crates/omacontrol-netgrant", "app"]
+
+# The Android backend is vendored so it can feed OmaControl's multi-finger gesture
+# recognizer the raw touch events Slint itself never exposes.
+[patch.crates-io]
+i-slint-backend-android-activity = { path = "vendor/i-slint-backend-android-activity" }
 
 [workspace.package]
-version = "0.9.12-beta"
+version = "0.9.13-beta"
 edition = "2021"
 authors = ["Abraham Ukachi <abraham.ukachi@laplateforme.io>"]
 license = "MIT"

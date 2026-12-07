@@ -1,0 +1,10 @@
+[package]
+name = "omacontrol-gestures"
+description = "Multi-finger touch gesture recognition for OmaControl's trackpad"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]

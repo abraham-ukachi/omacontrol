@@ -1926,8 +1926,6 @@ checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
 [[package]]
 name = "i-slint-backend-android-activity"
 version = "1.18.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "70d538003a566d7312572ac1435be0704934e46a63d55abdabede513f72332cb"
 dependencies = [
  "android-activity 0.5.2",
  "android-activity 0.6.1",
@@ -1937,6 +1935,7 @@ dependencies = [
  "i-slint-renderer-skia",
  "jni 0.22.4",
  "ndk 0.9.0",
+ "omacontrol-gestures",
  "raw-window-handle",
 ]
 
@@ -3490,7 +3489,7 @@ dependencies = [
 
 [[package]]
 name = "omacontrol"
-version = "0.9.12-beta"
+version = "0.9.13-beta"
 dependencies = [
  "android-build",
  "android_logger",
@@ -3502,6 +3501,7 @@ dependencies = [
  "objc2 0.6.5",
  "objc2-foundation 0.3.2",
  "omacontrol-core",
+ "omacontrol-gestures",
  "omacontrol-host",
  "slint",
  "slint-build",
@@ -3510,7 +3510,7 @@ dependencies = [
 
 [[package]]
 name = "omacontrol-core"
-version = "0.9.12-beta"
+version = "0.9.13-beta"
 dependencies = [
  "base64 0.22.1",
  "log",
@@ -3530,8 +3530,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "omacontrol-gestures"
+version = "0.9.13-beta"
+
+[[package]]
 name = "omacontrol-host"
-version = "0.9.12-beta"
+version = "0.9.13-beta"
 dependencies = [
  "base64 0.22.1",
  "libc",
@@ -3546,7 +3550,7 @@ dependencies = [
 
 [[package]]
 name = "omacontrol-netgrant"
-version = "0.9.12-beta"
+version = "0.9.13-beta"
 dependencies = [
  "omacontrol-core",
 ]

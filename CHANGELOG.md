@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file. Versions fo
 
 ## [Unreleased]
 
+## [0.9.13-beta] - 2026-12-07
+
+### Added
+- :iphone: **Two-finger scroll** on the paired host: drag two fingers anywhere on the phone and the host's wheel turns (24 logical px of travel per tick, same pace as the trackpad's scroll strip). The gestures are recognized natively - Slint's touch areas only ever see one finger - by a vendored Slint Android backend that feeds the raw touch events to the new `omacontrol-gestures` recognizer; while two fingers are down, the trackpad's own clicks are swallowed, so a scroll never clicks.
+
 ## [0.9.12-beta] - 2026-12-07
 
 ### Fixed

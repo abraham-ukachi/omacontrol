@@ -534,6 +534,9 @@ enum DesktopJob {
     PointerUp(bool),
     /// Scroll by whole wheel ticks: positive `dy` scrolls down, positive `dx` right.
     PointerScroll(i32, i32),
+    /// More than one finger is down (`true`) or back to one or none (`false`): the
+    /// two-finger scroll's recognizer tells the pad to swallow its clicks meanwhile.
+    PadMultiTouch(bool),
     SendText(String),
     SetBrightness(i32),
     FocusMonitor(i32),
@@ -1102,6 +1105,17 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
             }
         });
     }
+    // The multi-finger gestures (the two-finger scroll): recognized from the raw
+    // touch events the vendored backend forwards, sent straight to the session thread.
+    omacontrol_gestures::set_sink(|gesture| {
+        let job = match gesture {
+            omacontrol_gestures::Gesture::PadActive(on) => DesktopJob::PadMultiTouch(on),
+            omacontrol_gestures::Gesture::Scroll(ticks) => DesktopJob::PointerScroll(0, ticks),
+        };
+        if let Some(sender) = DESKTOP_JOBS.lock().unwrap().as_ref() {
+            let _ = sender.send(job);
+        }
+    });
     #[cfg(target_os = "linux")]
     refresh_net_access(&ui);
     #[cfg(target_os = "linux")]
@@ -2344,6 +2358,7 @@ fn spawn_worker(
                     // DESKTOP_JOBS is cleared when the session thread exits, so it is
                     // Some only while a session is actually alive.
                     if DESKTOP_JOBS.lock().unwrap().is_some() {
+                        omacontrol_gestures::set_enabled(true);
                         let _ = weak.upgrade_in_event_loop(|ui| ui.set_page(7));
                         continue;
                     }
@@ -2356,12 +2371,15 @@ fn spawn_worker(
                     let weak = weak.clone();
                     let store = store.clone();
                     thread::spawn(move || run_desktop_session(weak, store, jobs));
+                    omacontrol_gestures::set_enabled(true);
                     desktop = Some(sender);
                 }
                 // Dropping the sender ends the session thread, which closes the session.
                 Job::HostDesktop(DesktopJob::Close) => {
                     *DESKTOP_JOBS.lock().unwrap() = None;
                     desktop = None;
+                    // The two-finger gestures mean nothing without the desktop page.
+                    omacontrol_gestures::set_enabled(false);
                     // The page must leave even when no session thread is alive to hear
                     // the Close, and the air mouse never outlives the desktop page.
                     #[cfg(target_os = "android")]
@@ -2778,9 +2796,35 @@ struct PadGestures {
     moved: bool,
     last_tap: Option<std::time::Instant>,
     dragging: bool,
+    /// A two-finger gesture is running: the pad's own clicks and drags are swallowed.
+    multitouch: bool,
+    /// A short grace after a multi-finger gesture ends, so Slint's synthetic
+    /// release and press of the remaining finger never clicks.
+    swallow_until: Option<std::time::Instant>,
 }
 
+/// How long the pad stays deaf after a two-finger gesture ends.
+const SWALLOW_AFTER_MULTITOUCH: Duration = Duration::from_millis(150);
+
 impl PadGestures {
+    fn multi_touch(&mut self, on: bool) {
+        if on {
+            self.multitouch = true;
+            self.swallow_until = None;
+            self.down_at = None;
+            self.last_tap = None;
+        } else {
+            self.multitouch = false;
+            self.swallow_until = Some(std::time::Instant::now() + SWALLOW_AFTER_MULTITOUCH);
+        }
+    }
+
+    /// Whether the pad's clicks and drags must be swallowed right now.
+    fn swallowed(&self) -> bool {
+        self.multitouch
+            || self.swallow_until.is_some_and(|t| std::time::Instant::now() < t)
+    }
+
     fn down(&mut self, session: &mut omacontrol_core::host::HostSession) -> omacontrol_core::Result<()> {
         if self.last_tap.is_some_and(|t| t.elapsed() < TAP_GAP) {
             self.dragging = true;
@@ -2874,12 +2918,27 @@ fn run_desktop_session(
             Ok(job) => {
                 let result = match job {
                     DesktopJob::Close | DesktopJob::Open => Ok(()),
-                    DesktopJob::PointerMove(dx, dy) => {
+                    DesktopJob::PadMultiTouch(on) => {
+                        if on && pad.dragging {
+                            // The second finger landed mid-drag: the drag is over.
+                            pad.dragging = false;
+                            let released = session.pointer_button("left", false);
+                            pad.multi_touch(true);
+                            released
+                        } else {
+                            pad.multi_touch(on);
+                            Ok(())
+                        }
+                    }
+                    DesktopJob::PointerMove(dx, dy) if !pad.swallowed() => {
                         pad.moved = true;
                         session.pointer_move(dx, dy)
                     }
-                    DesktopJob::PointerDown => pad.down(&mut session),
-                    DesktopJob::PointerUp(dragged) => pad.up(dragged, &mut session),
+                    DesktopJob::PointerDown if !pad.swallowed() => pad.down(&mut session),
+                    DesktopJob::PointerUp(dragged) if !pad.swallowed() => {
+                        pad.up(dragged, &mut session)
+                    }
+                    DesktopJob::PointerMove(..) | DesktopJob::PointerDown | DesktopJob::PointerUp(..) => Ok(()),
                     DesktopJob::PointerScroll(dx, dy) => session.pointer_scroll(dx, dy),
                     DesktopJob::SendText(text) => session.text(&text),
                     DesktopJob::SetBrightness(percent) => session
@@ -2919,6 +2978,7 @@ fn run_desktop_session(
     // Say the session thread is gone, so re-opening the desktop starts a fresh one
     // instead of talking to a channel nobody listens on.
     *DESKTOP_JOBS.lock().unwrap() = None;
+    omacontrol_gestures::set_enabled(false);
     // The air mouse and the fullscreen never outlive the desktop page.
     #[cfg(target_os = "android")]
     {
@@ -3065,7 +3125,7 @@ mod host_filter_tests {
             port: 8765,
             session_port: 8766,
             id: "host".into(),
-            version: "0.9.12-beta".into(),
+            version: "0.9.13-beta".into(),
             capabilities: Default::default(),
         }
     }
