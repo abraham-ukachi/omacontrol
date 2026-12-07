@@ -537,6 +537,11 @@ enum DesktopJob {
     /// More than one finger is down (`true`) or back to one or none (`false`): the
     /// two-finger scroll's recognizer tells the pad to swallow its clicks meanwhile.
     PadMultiTouch(bool),
+    /// A quick, unmoved three-finger tap: the host's middle mouse button.
+    MiddleClick,
+    /// A horizontal three-finger swipe: `1` switches to the next workspace, `-1`
+    /// to the previous one.
+    WorkspaceSwitch(i32),
     SendText(String),
     SetBrightness(i32),
     FocusMonitor(i32),
@@ -1111,6 +1116,8 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
         let job = match gesture {
             omacontrol_gestures::Gesture::PadActive(on) => DesktopJob::PadMultiTouch(on),
             omacontrol_gestures::Gesture::Scroll(ticks) => DesktopJob::PointerScroll(0, ticks),
+            omacontrol_gestures::Gesture::MiddleClick => DesktopJob::MiddleClick,
+            omacontrol_gestures::Gesture::Workspace(step) => DesktopJob::WorkspaceSwitch(step),
         };
         if let Some(sender) = DESKTOP_JOBS.lock().unwrap().as_ref() {
             let _ = sender.send(job);
@@ -2940,6 +2947,25 @@ fn run_desktop_session(
                     }
                     DesktopJob::PointerMove(..) | DesktopJob::PointerDown | DesktopJob::PointerUp(..) => Ok(()),
                     DesktopJob::PointerScroll(dx, dy) => session.pointer_scroll(dx, dy),
+                    DesktopJob::MiddleClick => session
+                        .pointer_button("middle", true)
+                        .and_then(|_| session.pointer_button("middle", false)),
+                    // Omarchy switches workspaces with Super+Tab (next) and
+                    // Super+Shift+Tab (previous); the swipe plays those keys.
+                    DesktopJob::WorkspaceSwitch(step) => session
+                        .key("super", true)
+                        .and_then(|_| {
+                            if step >= 0 {
+                                session.key("tab", true).and_then(|_| session.key("tab", false))
+                            } else {
+                                session
+                                    .key("leftshift", true)
+                                    .and_then(|_| session.key("tab", true))
+                                    .and_then(|_| session.key("tab", false))
+                                    .and_then(|_| session.key("leftshift", false))
+                            }
+                        })
+                        .and_then(|_| session.key("super", false)),
                     DesktopJob::SendText(text) => session.text(&text),
                     DesktopJob::SetBrightness(percent) => session
                         .set_brightness(percent.clamp(0, 100) as u8)
@@ -3125,7 +3151,7 @@ mod host_filter_tests {
             port: 8765,
             session_port: 8766,
             id: "host".into(),
-            version: "0.9.13-beta".into(),
+            version: "0.9.14-beta".into(),
             capabilities: Default::default(),
         }
     }

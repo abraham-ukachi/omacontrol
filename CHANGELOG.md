@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file. Versions fo
 
 ## [Unreleased]
 
+## [0.9.14-beta] - 2026-12-07
+
+### Added
+- :iphone: **Three-finger gestures**: a quick, unmoved three-finger tap middle-clicks on the host, and a horizontal three-finger swipe switches workspaces (swipe left is next, right is previous, played as Omarchy's Super+Tab / Super+Shift+Tab). A resting third or fourth finger still scrolls, as before.
+
 ## [0.9.13-beta] - 2026-12-07
 
 ### Added

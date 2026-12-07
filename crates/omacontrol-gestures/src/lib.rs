@@ -7,9 +7,12 @@
 //! every motion event here through [`observe`] before Slint dispatches it. Two
 //! fingers dragged anywhere on the screen turn the host's wheel, like a laptop
 //! trackpad's two-finger scroll; Slint's own trackpad clicks are swallowed while
-//! more than one finger is down, so a scroll never clicks.
+//! more than one finger is down, so a scroll never clicks. Three fingers add the
+//! laptop trackpad's multi-finger taps and swipes: a quick three-finger tap is a
+//! middle click, and a horizontal three-finger swipe switches workspaces.
 
 use std::sync::Mutex;
+use std::time::Instant;
 
 /// How the motion event moved. Values mirror Android's `AMOTION_EVENT_ACTION_*`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,11 +41,25 @@ pub enum Gesture {
     PadActive(bool),
     /// Turn the host's wheel by whole ticks; positive scrolls down.
     Scroll(i32),
+    /// A quick, unmoved three-finger tap: the host's middle mouse button.
+    MiddleClick,
+    /// A horizontal three-finger swipe: `1` switches to the next workspace,
+    /// `-1` to the previous one (the phone's content follows the fingers).
+    Workspace(i32),
 }
 
 /// Vertical logical pixels of two-finger travel per wheel tick. The scroll strip on
 /// the trackpad's right edge uses the same pace, so both feel alike.
 const TICK_PX: f32 = 24.0;
+
+/// A three-finger touch shorter than this is a tap, not a swipe.
+const TAP_MS: u128 = 250;
+/// A tap's fingers may not travel further than this, in logical pixels.
+const TAP_JITTER_PX: f32 = 10.0;
+/// A horizontal three-finger travel past this many logical pixels is a swipe.
+const SWIPE_PX: f32 = 60.0;
+/// How much wider than tall a swipe's travel must be to count as horizontal.
+const SWIPE_DOMINANCE: f32 = 1.5;
 
 /// Where recognized gestures go; the app forwards them to the desktop session.
 type Sink = Box<dyn Fn(Gesture) + Send>;
@@ -61,6 +78,72 @@ struct Recognizer {
     last: (f32, f32),
     /// Vertical travel accumulated toward the next wheel tick.
     acc: f32,
+    /// A three-finger gesture in progress, when three or more fingers are down.
+    three: Option<ThreeGesture>,
+}
+
+/// The travel of three or more fingers, judged when they drop below three or all
+/// lift: a quick, unmoved touch is a tap, a mostly horizontal travel a swipe.
+#[derive(Default)]
+struct ThreeGesture {
+    /// When the third finger landed.
+    since: Option<Instant>,
+    /// Where the fingers' average sat when this state began, so a later finger
+    /// joining or leaving does not fake travel.
+    origin: (f32, f32),
+    /// Horizontal and vertical travel of the fingers' average since `origin`.
+    dx: f32,
+    dy: f32,
+}
+
+impl ThreeGesture {
+    fn begin(pointers: &[(i32, f32, f32)]) -> Self {
+        Self {
+            since: Some(Instant::now()),
+            origin: average(&pointers[..3.min(pointers.len())]),
+            dx: 0.0,
+            dy: 0.0,
+        }
+    }
+
+    fn re_anchor(&mut self, pointers: &[(i32, f32, f32)]) {
+        self.origin = average(&pointers[..3.min(pointers.len())]);
+    }
+
+    fn track(&mut self, pointers: &[(i32, f32, f32)]) {
+        let now = average(&pointers[..3.min(pointers.len())]);
+        self.dx += now.0 - self.origin.0;
+        self.dy += now.1 - self.origin.1;
+        self.origin = now;
+    }
+
+    /// Decides the gesture: a middle click for a tap, a workspace step for a
+    /// mostly horizontal swipe, nothing otherwise.
+    fn decide(self) -> Option<Gesture> {
+        let elapsed = self.since.map(|s| s.elapsed().as_millis());
+        if elapsed.is_some_and(|ms| ms <= TAP_MS)
+            && self.dx.abs() < TAP_JITTER_PX
+            && self.dy.abs() < TAP_JITTER_PX
+        {
+            return Some(Gesture::MiddleClick);
+        }
+        if self.dx.abs() >= SWIPE_PX && self.dx.abs() > self.dy.abs() * SWIPE_DOMINANCE {
+            return Some(Gesture::Workspace(if self.dx < 0.0 { 1 } else { -1 }));
+        }
+        None
+    }
+}
+
+fn midpoint(a: &(i32, f32, f32), b: &(i32, f32, f32)) -> (f32, f32) {
+    ((a.1 + b.1) / 2.0, (a.2 + b.2) / 2.0)
+}
+
+fn average(pointers: &[(i32, f32, f32)]) -> (f32, f32) {
+    let n = pointers.len() as f32;
+    let (x, y) = pointers
+        .iter()
+        .fold((0.0, 0.0), |(x, y), p| (x + p.1, y + p.2));
+    (x / n, y / n)
 }
 
 impl Recognizer {
@@ -68,6 +151,7 @@ impl Recognizer {
         self.active = false;
         self.ids = [None, None];
         self.acc = 0.0;
+        self.three = None;
     }
 
     fn start(&mut self, pointers: &[(i32, f32, f32)]) -> Gesture {
@@ -129,10 +213,6 @@ impl Recognizer {
     }
 }
 
-fn midpoint(a: &(i32, f32, f32), b: &(i32, f32, f32)) -> (f32, f32) {
-    ((a.1 + b.1) / 2.0, (a.2 + b.2) / 2.0)
-}
-
 static RECOGNIZER: Mutex<Option<Recognizer>> = Mutex::new(None);
 
 /// Where the recognized gestures go. Without a sink (or while the desktop page is
@@ -173,7 +253,14 @@ pub fn observe(
         }
         TouchAction::PointerDown => {
             if recognizer.active {
-                // A third finger joins: stay on the tracked pair.
+                // A third (or later) finger joins: stay on the tracked pair, and
+                // open or re-anchor the three-finger gesture.
+                if pointers.len() >= 3 {
+                    match recognizer.three.as_mut() {
+                        Some(three) => three.re_anchor(pointers),
+                        None => recognizer.three = Some(ThreeGesture::begin(pointers)),
+                    }
+                }
                 Vec::new()
             } else if pointers.len() >= 2 {
                 vec![recognizer.start(pointers)]
@@ -182,15 +269,47 @@ pub fn observe(
             }
         }
         TouchAction::Move if recognizer.active => {
+            if pointers.len() >= 3 {
+                if let Some(three) = recognizer.three.as_mut() {
+                    three.track(pointers);
+                }
+            }
             recognizer.track(pointers).into_iter().collect()
         }
         TouchAction::PointerUp if recognizer.active => {
-            recognizer.lifted(pointers, pointer_index).into_iter().collect()
+            let mut gestures = recognizer
+                .lifted(pointers, pointer_index)
+                .into_iter()
+                .collect::<Vec<_>>();
+            // The fingers that stay down after the lifting one leaves; Android
+            // still reports the lifted pointer within `pointers`.
+            let remaining: Vec<_> = pointers
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| *i != pointer_index)
+                .map(|(_, p)| *p)
+                .collect();
+            match recognizer.three.take() {
+                Some(three) if remaining.len() >= 3 => {
+                    recognizer.three = Some(three);
+                    recognizer.three.as_mut().unwrap().re_anchor(&remaining);
+                }
+                Some(three) => {
+                    if let Some(gesture) = three.decide() {
+                        gestures.push(gesture);
+                    }
+                }
+                None => {}
+            }
+            gestures
         }
         TouchAction::Up | TouchAction::Cancel => {
+            let decision = recognizer.three.take().and_then(ThreeGesture::decide);
             let was_active = recognizer.active;
             recognizer.reset();
-            was_active.then_some(Gesture::PadActive(false)).into_iter().collect()
+            let mut gestures = decision.into_iter().collect::<Vec<_>>();
+            gestures.extend(was_active.then_some(Gesture::PadActive(false)));
+            gestures
         }
         _ => Vec::new(),
     };
@@ -316,6 +435,155 @@ mod tests {
                 Gesture::Scroll(1),
                 Gesture::PadActive(false),
             ]
+        );
+    }
+
+    #[test]
+    fn a_three_finger_tap_is_a_middle_click() {
+        let gestures = drive(&[
+            (TouchAction::Down, 0, vec![point(1, 100.0, 200.0)]),
+            (TouchAction::PointerDown, 1, vec![point(1, 100.0, 200.0), point(2, 130.0, 200.0)]),
+            (
+                TouchAction::PointerDown,
+                2,
+                vec![point(1, 100.0, 200.0), point(2, 130.0, 200.0), point(3, 160.0, 200.0)],
+            ),
+            // Fingers settle with a sub-jitter wobble, then all lift together.
+            (
+                TouchAction::Move,
+                0,
+                vec![point(1, 101.0, 201.0), point(2, 131.0, 199.0), point(3, 159.0, 201.0)],
+            ),
+            (
+                TouchAction::Up,
+                0,
+                vec![point(1, 101.0, 201.0), point(2, 131.0, 199.0), point(3, 159.0, 201.0)],
+            ),
+        ]);
+        assert_eq!(
+            gestures,
+            vec![Gesture::PadActive(true), Gesture::MiddleClick, Gesture::PadActive(false)]
+        );
+    }
+
+    #[test]
+    fn a_three_finger_swipe_left_switches_to_the_next_workspace() {
+        let gestures = drive(&[
+            (TouchAction::Down, 0, vec![point(1, 100.0, 200.0)]),
+            (TouchAction::PointerDown, 1, vec![point(1, 100.0, 200.0), point(2, 130.0, 200.0)]),
+            (
+                TouchAction::PointerDown,
+                2,
+                vec![point(1, 100.0, 200.0), point(2, 130.0, 200.0), point(3, 160.0, 200.0)],
+            ),
+            (TouchAction::Move, 0, vec![point(1, 80.0, 200.0), point(2, 110.0, 200.0), point(3, 140.0, 200.0)]),
+            (TouchAction::Move, 0, vec![point(1, 40.0, 202.0), point(2, 70.0, 202.0), point(3, 100.0, 202.0)]),
+            (TouchAction::Move, 0, vec![point(1, 20.0, 200.0), point(2, 50.0, 200.0), point(3, 80.0, 200.0)]),
+            // One finger lifts first; the swipe is judged there.
+            (
+                TouchAction::PointerUp,
+                2,
+                vec![point(1, 20.0, 200.0), point(2, 50.0, 200.0), point(3, 80.0, 200.0)],
+            ),
+            (TouchAction::Up, 0, vec![point(1, 20.0, 200.0), point(2, 50.0, 200.0)]),
+        ]);
+        assert_eq!(
+            gestures,
+            vec![Gesture::PadActive(true), Gesture::Workspace(1), Gesture::PadActive(false)]
+        );
+    }
+
+    #[test]
+    fn a_three_finger_swipe_right_switches_to_the_previous_workspace() {
+        let gestures = drive(&[
+            (TouchAction::Down, 0, vec![point(1, 100.0, 200.0)]),
+            (TouchAction::PointerDown, 1, vec![point(1, 100.0, 200.0), point(2, 130.0, 200.0)]),
+            (
+                TouchAction::PointerDown,
+                2,
+                vec![point(1, 100.0, 200.0), point(2, 130.0, 200.0), point(3, 160.0, 200.0)],
+            ),
+            (TouchAction::Move, 0, vec![point(1, 150.0, 200.0), point(2, 180.0, 200.0), point(3, 210.0, 200.0)]),
+            (TouchAction::Move, 0, vec![point(1, 190.0, 200.0), point(2, 220.0, 200.0), point(3, 250.0, 200.0)]),
+            (
+                TouchAction::Up,
+                0,
+                vec![point(1, 190.0, 200.0), point(2, 220.0, 200.0), point(3, 250.0, 200.0)],
+            ),
+        ]);
+        assert_eq!(
+            gestures,
+            vec![Gesture::PadActive(true), Gesture::Workspace(-1), Gesture::PadActive(false)]
+        );
+    }
+
+    #[test]
+    fn a_small_horizontal_drift_is_no_swipe_and_no_tap() {
+        let gestures = drive(&[
+            (TouchAction::Down, 0, vec![point(1, 100.0, 200.0)]),
+            (TouchAction::PointerDown, 1, vec![point(1, 100.0, 200.0), point(2, 130.0, 200.0)]),
+            (
+                TouchAction::PointerDown,
+                2,
+                vec![point(1, 100.0, 200.0), point(2, 130.0, 200.0), point(3, 160.0, 200.0)],
+            ),
+            (TouchAction::Move, 0, vec![point(1, 120.0, 205.0), point(2, 150.0, 205.0), point(3, 180.0, 205.0)]),
+            (
+                TouchAction::Up,
+                0,
+                vec![point(1, 120.0, 205.0), point(2, 150.0, 205.0), point(3, 180.0, 205.0)],
+            ),
+        ]);
+        assert_eq!(gestures, vec![Gesture::PadActive(true), Gesture::PadActive(false)]);
+    }
+
+    #[test]
+    fn a_fourth_finger_keeps_the_three_finger_gesture_alive() {
+        let gestures = drive(&[
+            (TouchAction::Down, 0, vec![point(1, 100.0, 200.0)]),
+            (TouchAction::PointerDown, 1, vec![point(1, 100.0, 200.0), point(2, 130.0, 200.0)]),
+            (
+                TouchAction::PointerDown,
+                2,
+                vec![point(1, 100.0, 200.0), point(2, 130.0, 200.0), point(3, 160.0, 200.0)],
+            ),
+            (
+                TouchAction::PointerDown,
+                3,
+                vec![
+                    point(1, 100.0, 200.0),
+                    point(2, 130.0, 200.0),
+                    point(3, 160.0, 200.0),
+                    point(4, 190.0, 200.0),
+                ],
+            ),
+            // A mostly horizontal travel past the swipe threshold.
+            (
+                TouchAction::Move,
+                0,
+                vec![
+                    point(1, 10.0, 200.0),
+                    point(2, 40.0, 200.0),
+                    point(3, 70.0, 200.0),
+                    point(4, 100.0, 200.0),
+                ],
+            ),
+            (
+                TouchAction::PointerUp,
+                3,
+                vec![
+                    point(1, 10.0, 200.0),
+                    point(2, 40.0, 200.0),
+                    point(3, 70.0, 200.0),
+                    point(4, 100.0, 200.0),
+                ],
+            ),
+            (TouchAction::Up, 0, vec![point(1, 10.0, 200.0), point(2, 40.0, 200.0), point(3, 70.0, 200.0)]),
+        ]);
+        // The swipe fires once, when the count drops back below three.
+        assert_eq!(
+            gestures,
+            vec![Gesture::PadActive(true), Gesture::Workspace(1), Gesture::PadActive(false)]
         );
     }
 
