@@ -32,7 +32,7 @@ impl Player {
         let mut env = vm
             .attach_current_thread_permanently()
             .map_err(|e| e.to_string())?;
-        let result = (|| -> jni::errors::Result<Player> {
+        let result = (|| -> jni::errors::Result<GlobalRef> {
             let track_class = env.find_class("android/media/AudioTrack")?;
             let channel_config = if channels >= 2 {
                 CHANNEL_OUT_STEREO
@@ -69,13 +69,10 @@ impl Player {
             )?;
             let track_ref = env.new_global_ref(&track)?;
             env.call_method(&track, "play", "()V", &[])?;
-            Ok(Player {
-                vm,
-                track: track_ref,
-            })
+            Ok(track_ref)
         })();
-        let player = clear_exception(&mut env, result)?;
-        Ok(player)
+        let track = clear_exception(&mut env, result)?;
+        Ok(Player { vm, track })
     }
 
     /// Hands one PCM chunk (little-endian s16, interleaved) to the track, blocking
