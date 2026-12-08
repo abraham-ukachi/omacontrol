@@ -17,8 +17,8 @@ pub mod wire;
 pub use discovery::{discover, discover_cancellable, discover_first, HostAnnouncement, SERVICE_TYPE};
 pub use keys::{key_name, keycode};
 pub use protocol::{
-    HostCapabilities, HostCommand, HostError, HostEvent, MonitorInfo, PairAccept, PairRequest,
-    SessionHello, SessionWelcome,
+    AudioStarted, HostCapabilities, HostCommand, HostError, HostEvent, MonitorInfo, PairAccept,
+    PairRequest, SessionHello, SessionWelcome,
 };
 
 /// Default TCP port for the host service.
@@ -26,7 +26,7 @@ pub const DEFAULT_PORT: u16 = 8765;
 /// Mutual-TLS session port, adjacent to the pairing port.
 pub const SESSION_PORT: u16 = 8766;
 
-pub use client::{open_host_session, pair_host, HostSession};
+pub use client::{open_audio_stream, open_host_session, pair_host, AudioStream, HostSession};
 pub use identity::{
     fingerprint, pairing_client_config, pairing_server_config, session_client_config,
     session_server_config, HostIdentity,

@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file. Versions fo
 
 ## [Unreleased]
 
+## [0.9.15-beta] - 2026-12-08
+
+### Added
+- :iphone: **The host's audio on the phone**: a "Host audio" toggle on the desktop page streams what the computer plays (its default output's monitor, captured by PipeWire's `pw-record`) over the paired session and plays it through the phone's speaker or plugged headphones, paced by a blocking `AudioTrack` write. The stream runs on its own connection, stops with the toggle, and dies with the desktop session. Latency is roughly 200-300 ms; this is a listening link, not a lip-sync one.
+
 ## [0.9.14-beta] - 2026-12-07
 
 ### Added

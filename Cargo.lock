@@ -3489,7 +3489,7 @@ dependencies = [
 
 [[package]]
 name = "omacontrol"
-version = "0.9.14-beta"
+version = "0.9.15-beta"
 dependencies = [
  "android-build",
  "android_logger",
@@ -3510,7 +3510,7 @@ dependencies = [
 
 [[package]]
 name = "omacontrol-core"
-version = "0.9.14-beta"
+version = "0.9.15-beta"
 dependencies = [
  "base64 0.22.1",
  "log",
@@ -3531,11 +3531,11 @@ dependencies = [
 
 [[package]]
 name = "omacontrol-gestures"
-version = "0.9.14-beta"
+version = "0.9.15-beta"
 
 [[package]]
 name = "omacontrol-host"
-version = "0.9.14-beta"
+version = "0.9.15-beta"
 dependencies = [
  "base64 0.22.1",
  "libc",
@@ -3550,7 +3550,7 @@ dependencies = [
 
 [[package]]
 name = "omacontrol-netgrant"
-version = "0.9.14-beta"
+version = "0.9.15-beta"
 dependencies = [
  "omacontrol-core",
 ]

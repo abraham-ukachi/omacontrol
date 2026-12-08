@@ -107,6 +107,11 @@ pub enum HostCommand {
     DisplayFocus { name: String },
     /// Ask for one still frame of the desktop.
     ScreenCapture { monitor: Option<String> },
+    /// Start streaming the host's audio (its default output's monitor) as raw
+    /// little-endian s16 PCM chunks, on the connection that asks.
+    AudioStart { sample_rate: u32, channels: u16 },
+    /// Stop the audio stream on this connection.
+    AudioStop,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -130,6 +135,21 @@ pub enum HostEvent {
         width: u32,
         height: u32,
     },
+    /// The audio stream started, at the rate and channel count the host actually
+    /// captured with.
+    AudioStarted { sample_rate: u32, channels: u16 },
+    /// A raw PCM chunk (little-endian s16, interleaved) as base64. The host sends
+    /// these unprompted on an audio connection, one every few milliseconds.
+    AudioChunk { data: String },
+    /// The audio stream stopped.
+    AudioStopped,
+}
+
+/// What an audio stream started with, echoed to the phone so its player matches.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AudioStarted {
+    pub sample_rate: u32,
+    pub channels: u16,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

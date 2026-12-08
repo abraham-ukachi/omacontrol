@@ -6,6 +6,7 @@
 
 use std::process::Command;
 
+pub mod audio;
 pub mod desktop;
 pub mod display;
 pub mod input;

@@ -6,9 +6,9 @@ use rustls::{ClientConnection, StreamOwned};
 use serde::Deserialize;
 
 use crate::host::{
-    pairing_client_config, read_json, session_client_config, write_json, HostAnnouncement,
-    HostCommand, HostEvent, HostIdentity, MonitorInfo, PairAccept, PairRequest, SessionHello,
-    SessionWelcome,
+    pairing_client_config, read_json, session_client_config, write_json, AudioStarted,
+    HostAnnouncement, HostCommand, HostEvent, HostIdentity, MonitorInfo, PairAccept, PairRequest,
+    SessionHello, SessionWelcome,
 };
 use crate::{Error, Result};
 
@@ -58,6 +58,15 @@ pub fn pair_host(
 pub struct HostSession {
     stream: StreamOwned<ClientConnection, TcpStream>,
     pub welcome: SessionWelcome,
+}
+
+/// One audio stream from the host, on its own connection so the control session
+/// keeps its one-command-one-reply shape. `next_chunk` blocks until the next PCM
+/// chunk arrives; dropping the stream tells the host to stop.
+pub struct AudioStream {
+    stream: StreamOwned<ClientConnection, TcpStream>,
+    /// The rate and channel count the host actually captured with.
+    pub started: AudioStarted,
 }
 
 impl HostSession {
@@ -214,6 +223,81 @@ pub fn open_host_session(
     )?;
     let welcome: SessionWelcome = read_json(&mut stream)?;
     Ok(HostSession { stream, welcome })
+}
+
+/// Opens a dedicated audio connection and starts the host's audio stream. The
+/// host answers with the rate and channel count it captured at; the chunks then
+/// flow through [`AudioStream::next_chunk`].
+pub fn open_audio_stream(
+    host: &HostAnnouncement,
+    identity: &HostIdentity,
+    host_cert_pem: &str,
+    device_id: &str,
+) -> Result<AudioStream> {
+    let stream = connect(&host.host, host.session_port)?;
+    let config = session_client_config(identity, host_cert_pem)?;
+    let server_name = ServerName::try_from("omacontrol-host")
+        .map_err(|e| Error::Protocol(format!("host TLS name: {e}")))?;
+    let connection =
+        ClientConnection::new(config, server_name).map_err(|e| Error::Protocol(e.to_string()))?;
+    let mut stream = StreamOwned::new(connection, stream);
+    write_json(
+        &mut stream,
+        &SessionHello {
+            device_id: device_id.to_string(),
+            protocol: 1,
+        },
+    )?;
+    let _welcome: SessionWelcome = read_json(&mut stream)?;
+    write_json(
+        &mut stream,
+        &HostCommand::AudioStart {
+            sample_rate: 48_000,
+            channels: 2,
+        },
+    )?;
+    let started = match read_json(&mut stream)? {
+        HostEvent::AudioStarted {
+            sample_rate,
+            channels,
+        } => AudioStarted {
+            sample_rate,
+            channels,
+        },
+        HostEvent::Error { message } => return Err(Error::Protocol(message)),
+        HostEvent::Closed { reason } => {
+            return Err(Error::Protocol(format!("session closed: {reason}")))
+        }
+        _ => return Err(Error::Protocol("unexpected host reply to audio start".into())),
+    };
+    Ok(AudioStream { stream, started })
+}
+
+impl AudioStream {
+    /// The next PCM chunk (little-endian s16, interleaved), blocking until it arrives.
+    pub fn next_chunk(&mut self) -> Result<Vec<u8>> {
+        use base64::Engine;
+        match read_json(&mut self.stream)? {
+            HostEvent::AudioChunk { data } => base64::engine::general_purpose::STANDARD
+                .decode(data)
+                .map_err(|e| Error::Protocol(format!("audio chunk: {e}"))),
+            HostEvent::Error { message } => Err(Error::Protocol(message)),
+            HostEvent::Closed { reason } => {
+                Err(Error::Protocol(format!("session closed: {reason}")))
+            }
+            _ => Err(Error::Protocol("unexpected host event on audio stream".into())),
+        }
+    }
+}
+
+impl Drop for AudioStream {
+    fn drop(&mut self) {
+        use std::net::Shutdown;
+        let _ = self
+            .stream
+            .get_ref()
+            .shutdown(Shutdown::Both);
+    }
 }
 
 fn connect(host: &str, port: u16) -> Result<TcpStream> {

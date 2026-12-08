@@ -116,6 +116,7 @@ export component DesktopPage inherits Rectangle {
     // The phone's gyroscope as an air mouse (Android only).
     in property <bool> air-mouse-supported: false;
     in-out property <bool> air-mouse;
+    in-out property <bool> audio;
     in-out property <bool> fullscreen;
     // The soft keyboard's top edge and height in window coordinates; the controls
     // climb above it so typing keeps them on screen.
@@ -129,6 +130,7 @@ export component DesktopPage inherits Rectangle {
     callback pointer-up(bool);
     callback scroll(int, int);
     callback air-mouse-toggled(bool);
+    callback audio-toggled(bool);
     callback send-text(string);
     callback set-brightness(float);
     callback focus-monitor(int);
@@ -326,6 +328,23 @@ export component DesktopPage inherits Rectangle {
                     if bar.text != "" {
                         root.send-text(bar.text);
                         bar.text = "";
+                    }
+                }
+            }
+
+            // The host's audio on the phone: what the computer plays comes out of
+            // the phone's speaker or its plugged headphones.
+            if root.open: HorizontalLayout {
+                spacing: Theme.gap;
+                Key {
+                    height: 48px;
+                    horizontal-stretch: 1;
+                    label: root.audio ? @tr("Host audio on") : @tr("Host audio");
+                    kind: root.audio ? KeyKind.primary : KeyKind.number;
+                    font-size: 16px;
+                    clicked => {
+                        root.audio = !root.audio;
+                        root.audio-toggled(root.audio);
                     }
                 }
             }

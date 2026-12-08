@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.9.14-beta\n"
+"Project-Id-Version: OmaControl 0.9.15-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: French\n"
@@ -620,6 +620,13 @@ msgstr "Souris aérienne"
 
 msgid "Air mouse on"
 msgstr "Souris aérienne activée"
+
+msgid "Host audio"
+msgstr "Audio de l'hôte"
+
+msgid "Host audio on"
+msgstr "Audio de l'hôte activé"
+
 msgid "Open desktop"
 msgstr "Ouvrir le bureau"
 

@@ -390,6 +390,35 @@ fn handle_session_client(
                 break;
             }
             other => {
+                // An audio request turns this connection into a one-way audio
+                // stream: the phone opens a dedicated connection for it, so the
+                // control session's one-command-one-reply framing stays intact.
+                if let HostCommand::AudioStart { .. } = other {
+                    let _ = stream
+                        .get_ref()
+                        .set_read_timeout(Some(Duration::from_millis(100)));
+                    match crate::audio::Capture::start() {
+                        Ok(capture) => {
+                            let _ = write_json(
+                                &mut stream,
+                                &HostEvent::AudioStarted {
+                                    sample_rate: crate::audio::SAMPLE_RATE,
+                                    channels: crate::audio::CHANNELS,
+                                },
+                            );
+                            stream_audio(stream, capture);
+                        }
+                        Err(error) => {
+                            let _ = write_json(
+                                &mut stream,
+                                &HostEvent::Error {
+                                    message: error.to_string(),
+                                },
+                            );
+                        }
+                    }
+                    break;
+                }
                 let event = run_command(other, &input);
                 write_json(&mut stream, &event).map_err(std::io::Error::other)?;
             }
@@ -398,6 +427,37 @@ fn handle_session_client(
     state.lock().unwrap().close_session(&session_id);
     let _ = store;
     Ok(())
+}
+
+/// Streams the capture's chunks until the phone hangs up or asks to stop. The
+/// read timeout makes the loop poll instead of block, so a hung-up phone ends
+/// the stream on its own.
+fn stream_audio(mut stream: StreamOwned<ServerConnection, TcpStream>, mut capture: crate::audio::Capture) {
+    use base64::Engine;
+    loop {
+        match read_json(&mut stream) {
+            Ok(HostCommand::AudioStop | HostCommand::Close) => {
+                let _ = write_json(&mut stream, &HostEvent::AudioStopped);
+                break;
+            }
+            Ok(_) => {}
+            Err(omacontrol_core::Error::Io(error))
+                if matches!(
+                    error.kind(),
+                    std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+                ) => {}
+            Err(_) => break,
+        }
+        if let Some(chunk) = capture.chunk() {
+            let encoded = base64::engine::general_purpose::STANDARD.encode(chunk);
+            if write_json(&mut stream, &HostEvent::AudioChunk { data: encoded }).is_err() {
+                break;
+            }
+        } else {
+            thread::sleep(Duration::from_millis(5));
+        }
+    }
+    capture.stop();
 }
 
 /// One command from the phone, answered with the event that says what happened.
@@ -482,7 +542,10 @@ fn run_command(command: HostCommand, input: &Arc<Mutex<InputInjector>>) -> HostE
                 message: error.to_string(),
             },
         },
-        HostCommand::Ping | HostCommand::Close => HostEvent::Error {
+        HostCommand::Ping
+        | HostCommand::Close
+        | HostCommand::AudioStart { .. }
+        | HostCommand::AudioStop => HostEvent::Error {
             message: "unexpected command".into(),
         },
     }

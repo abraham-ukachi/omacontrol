@@ -19,6 +19,8 @@ use omacontrol_core::feedback::{Feedback as FeedbackForm, Kind as FeedbackKind};
 use omacontrol_core::host::{
     open_host_session, pair_host, HostAnnouncement, HostEvent, HostIdentity, MonitorInfo,
 };
+#[cfg(target_os = "android")]
+use omacontrol_core::host::open_audio_stream;
 use omacontrol_core::ir::Pattern;
 use omacontrol_core::store::PairedHost;
 use omacontrol_core::tv::androidtv::{Identity, Pairing};
@@ -35,6 +37,8 @@ use omacontrol_core::host::firewall;
 
 slint::include_modules!();
 
+#[cfg(target_os = "android")]
+mod android_audio;
 #[cfg(target_os = "android")]
 mod android_ir;
 #[cfg(target_os = "android")]
@@ -542,6 +546,9 @@ enum DesktopJob {
     /// A horizontal three-finger swipe: `1` switches to the next workspace, `-1`
     /// to the previous one.
     WorkspaceSwitch(i32),
+    /// The paired host's audio on the phone: `true` opens the audio stream and
+    /// starts playing it, `false` stops both.
+    Audio(bool),
     SendText(String),
     SetBrightness(i32),
     FocusMonitor(i32),
@@ -552,6 +559,12 @@ enum DesktopJob {
 /// Where the desktop session thread listens for controls; the air mouse's pointer
 /// moves arrive on the UI thread from the gyroscope, so they need this to reach it.
 static DESKTOP_JOBS: Mutex<Option<Sender<DesktopJob>>> = Mutex::new(None);
+
+/// Whether the phone should be playing the host's audio, and the flag that ends
+/// the player thread when the toggle goes off or the session closes. The sensors
+/// pattern again: a thread keeps reading for a moment after the toggle, so the
+/// flag, not the toggle, is the thread's truth.
+static AUDIO_STOP: AtomicBool = AtomicBool::new(false);
 
 /// The air mouse's un-flushed rotation, in radians, with the last sample's timestamp.
 #[cfg(target_os = "android")]
@@ -1953,6 +1966,10 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
     ui.on_host_scroll(move |dx, dy| {
         let _ = tx.send(Job::HostDesktop(DesktopJob::PointerScroll(dx, dy)));
     });
+    let tx = jobs.clone();
+    ui.on_host_audio_toggled(move |on| {
+        let _ = tx.send(Job::HostDesktop(DesktopJob::Audio(on)));
+    });
     #[cfg(target_os = "android")]
     let weak = ui.as_weak();
     ui.on_host_air_mouse_toggled(move |on| {
@@ -2966,6 +2983,29 @@ fn run_desktop_session(
                             }
                         })
                         .and_then(|_| session.key("super", false)),
+                    DesktopJob::Audio(on) => {
+                        if on {
+                            // A fresh player thread per toggle; the old one died with
+                            // its stop flag or its stream.
+                            AUDIO_STOP.store(false, Ordering::Relaxed);
+                            let announcement = pairing.announcement.clone();
+                            let cert = pairing.accepted.host_cert_pem.clone();
+                            let identity = identity.clone();
+                            let device_id = identity.id.clone();
+                            let weak = weak.clone();
+                            let host_name = host_name.clone();
+                            #[cfg(target_os = "android")]
+                            thread::spawn(move || {
+                                run_audio_stream(&announcement, &identity, &cert, &device_id, &weak, &host_name)
+                            });
+                            #[cfg(not(target_os = "android"))]
+                            let _ = (&announcement, &cert, &device_id, &weak, &host_name);
+                            Ok(())
+                        } else {
+                            AUDIO_STOP.store(true, Ordering::Relaxed);
+                            Ok(())
+                        }
+                    }
                     DesktopJob::SendText(text) => session.text(&text),
                     DesktopJob::SetBrightness(percent) => session
                         .set_brightness(percent.clamp(0, 100) as u8)
@@ -3005,6 +3045,8 @@ fn run_desktop_session(
     // instead of talking to a channel nobody listens on.
     *DESKTOP_JOBS.lock().unwrap() = None;
     omacontrol_gestures::set_enabled(false);
+    // Nor does the host's audio.
+    AUDIO_STOP.store(true, Ordering::Relaxed);
     // The air mouse and the fullscreen never outlive the desktop page.
     #[cfg(target_os = "android")]
     {
@@ -3021,6 +3063,52 @@ fn run_desktop_session(
         ui.set_settings_tab(3);
         ui.set_host_frame(slint::Image::default());
     });
+}
+
+/// The host's audio on the phone, on its own connection: open the stream, play
+/// every chunk as it arrives, stop on the toggle or when the stream breaks. The
+/// AudioTrack's blocking write is the pacing, so no manual buffering lives here.
+#[cfg(target_os = "android")]
+fn run_audio_stream(
+    announcement: &omacontrol_core::host::HostAnnouncement,
+    identity: &HostIdentity,
+    host_cert_pem: &str,
+    device_id: &str,
+    weak: &slint::Weak<AppWindow>,
+    host_name: &str,
+) {
+    let mut stream = match open_audio_stream(announcement, identity, host_cert_pem, device_id) {
+        Ok(stream) => stream,
+        Err(error) => {
+            update_host_status(weak, "open", &format!("{host_name} · audio: {error}"));
+            return;
+        }
+    };
+    let (rate, channels) = (stream.started.sample_rate, stream.started.channels);
+    let mut player = match android_audio::Player::start(rate, channels) {
+        Ok(player) => player,
+        Err(error) => {
+            update_host_status(weak, "open", &format!("{host_name} · audio: {error}"));
+            return;
+        }
+    };
+    while !AUDIO_STOP.load(Ordering::Relaxed) {
+        match stream.next_chunk() {
+            Ok(pcm) => {
+                if let Err(error) = player.write(&pcm) {
+                    update_host_status(weak, "open", &format!("{host_name} · audio: {error}"));
+                    break;
+                }
+            }
+            Err(error) => {
+                if !AUDIO_STOP.load(Ordering::Relaxed) {
+                    update_host_status(weak, "open", &format!("{host_name} · audio: {error}"));
+                }
+                break;
+            }
+        }
+    }
+    player.stop();
 }
 
 /// One still frame of the desktop, drawn on the page when it arrives.
@@ -3151,7 +3239,7 @@ mod host_filter_tests {
             port: 8765,
             session_port: 8766,
             id: "host".into(),
-            version: "0.9.14-beta".into(),
+            version: "0.9.15-beta".into(),
             capabilities: Default::default(),
         }
     }
