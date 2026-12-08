@@ -26,7 +26,10 @@ pub const DEFAULT_PORT: u16 = 8765;
 /// Mutual-TLS session port, adjacent to the pairing port.
 pub const SESSION_PORT: u16 = 8766;
 
-pub use client::{open_audio_stream, open_host_session, pair_host, AudioStream, HostSession};
+pub use client::{
+    open_audio_stream, open_host_session, open_mic_stream, pair_host, AudioStream, HostSession,
+    MicStream,
+};
 pub use identity::{
     fingerprint, pairing_client_config, pairing_server_config, session_client_config,
     session_server_config, HostIdentity,

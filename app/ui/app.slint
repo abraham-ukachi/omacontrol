@@ -184,6 +184,8 @@ export component AppWindow inherits Window {
     in-out property <bool> host-air-mouse;
     in-out property <bool> host-audio;
     callback host-audio-toggled(bool);
+    in-out property <bool> host-mic;
+    callback host-mic-toggled(bool);
     callback host-send-text(string);
     callback host-set-brightness(float);
     callback host-focus-monitor(int);
@@ -438,6 +440,8 @@ export component AppWindow inherits Window {
             air-mouse-toggled(on) => { root.host-air-mouse-toggled(on); }
             audio <=> root.host-audio;
             audio-toggled(on) => { root.host-audio-toggled(on); }
+            mic <=> root.host-mic;
+            mic-toggled(on) => { root.host-mic-toggled(on); }
             fullscreen <=> root.host-fullscreen;
             fullscreen-toggled(on) => { root.host-fullscreen-toggled(on); }
             count-lines(t, w) => { return root.host-count-lines(t, w); }

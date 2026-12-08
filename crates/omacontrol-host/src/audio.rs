@@ -3,6 +3,7 @@
 //! little-endian s16 PCM to the session that streams it.
 
 use std::io::Read;
+use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::thread;
@@ -84,6 +85,81 @@ impl Capture {
 }
 
 impl Drop for Capture {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+/// The phone's microphone on the host: a virtual mic source fed by a named pipe.
+/// Everything the phone sends is written into the pipe, which `module-pipe-source`
+/// (PipeWire's pulse replacement answers for it) exposes as a normal input device
+/// any host app can pick, named `omacontrol_mic`.
+pub struct MicSource {
+    pipe: std::fs::File,
+    path: PathBuf,
+    module: String,
+}
+
+impl MicSource {
+    /// Creates the pipe, loads the source module, and opens the pipe for writing.
+    pub fn start(sample_rate: u32, channels: u16) -> Result<Self> {
+        let path = std::env::temp_dir().join("omacontrol-mic.pcm");
+        let _ = std::fs::remove_file(&path);
+        Command::new("mkfifo")
+            .arg(&path)
+            .output()
+            .map_err(|e| Error::Protocol(format!("phone mic: {e}")))?;
+        let loaded = Command::new("pactl")
+            .args([
+                "load-module",
+                "module-pipe-source",
+                "source_name=omacontrol_mic",
+                &format!("file={}", path.display()),
+                "format=s16",
+                &format!("rate={sample_rate}"),
+                &format!("channels={channels}"),
+            ])
+            .output()
+            .map_err(|e| Error::Protocol(format!("phone mic: {e}")))?;
+        if !loaded.status.success() {
+            let _ = std::fs::remove_file(&path);
+            return Err(Error::Protocol(format!(
+                "phone mic: {}",
+                String::from_utf8_lossy(&loaded.stderr).trim()
+            )));
+        }
+        let module = String::from_utf8_lossy(&loaded.stdout).trim().to_string();
+        // The module opened the pipe's read end at load, so this open returns.
+        let pipe = std::fs::OpenOptions::new()
+            .write(true)
+            .open(&path)
+            .map_err(|e| Error::Protocol(format!("phone mic: {e}")))?;
+        Ok(Self {
+            pipe,
+            path,
+            module,
+        })
+    }
+
+    /// Writes one PCM chunk into the virtual source.
+    pub fn write(&mut self, pcm: &[u8]) -> Result<()> {
+        use std::io::Write;
+        self.pipe
+            .write_all(pcm)
+            .map_err(|e| Error::Protocol(format!("phone mic: {e}")))
+    }
+
+    /// Removes the source and the pipe.
+    pub fn stop(&mut self) {
+        if !self.module.is_empty() {
+            let _ = Command::new("pactl").args(["unload-module", &self.module]).output();
+            self.module.clear();
+        }
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
+
+impl Drop for MicSource {
     fn drop(&mut self) {
         self.stop();
     }

@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.9.15-beta\n"
+"Project-Id-Version: OmaControl 0.9.16-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Hindi\n"
@@ -626,6 +626,13 @@ msgstr "होस्ट ऑडियो"
 
 msgid "Host audio on"
 msgstr "होस्ट ऑडियो चालू"
+
+msgid "Phone mic"
+msgstr "फ़ोन माइक"
+
+msgid "Phone mic on"
+msgstr "फ़ोन माइक चालू"
+
 
 msgid "Open desktop"
 msgstr "डेस्कटॉप खोलें"

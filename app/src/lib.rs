@@ -20,7 +20,7 @@ use omacontrol_core::host::{
     open_host_session, pair_host, HostAnnouncement, HostEvent, HostIdentity, MonitorInfo,
 };
 #[cfg(target_os = "android")]
-use omacontrol_core::host::open_audio_stream;
+use omacontrol_core::host::{open_audio_stream, open_mic_stream};
 use omacontrol_core::ir::Pattern;
 use omacontrol_core::store::PairedHost;
 use omacontrol_core::tv::androidtv::{Identity, Pairing};
@@ -549,6 +549,9 @@ enum DesktopJob {
     /// The paired host's audio on the phone: `true` opens the audio stream and
     /// starts playing it, `false` stops both.
     Audio(bool),
+    /// The phone's microphone on the host: `true` starts recording and feeds the
+    /// host's virtual mic source, `false` stops both.
+    Mic(bool),
     SendText(String),
     SetBrightness(i32),
     FocusMonitor(i32),
@@ -565,6 +568,8 @@ static DESKTOP_JOBS: Mutex<Option<Sender<DesktopJob>>> = Mutex::new(None);
 /// pattern again: a thread keeps reading for a moment after the toggle, so the
 /// flag, not the toggle, is the thread's truth.
 static AUDIO_STOP: AtomicBool = AtomicBool::new(false);
+/// Same pattern for the phone's microphone thread.
+static MIC_STOP: AtomicBool = AtomicBool::new(false);
 
 /// The air mouse's un-flushed rotation, in radians, with the last sample's timestamp.
 #[cfg(target_os = "android")]
@@ -1970,6 +1975,10 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
     ui.on_host_audio_toggled(move |on| {
         let _ = tx.send(Job::HostDesktop(DesktopJob::Audio(on)));
     });
+    let tx = jobs.clone();
+    ui.on_host_mic_toggled(move |on| {
+        let _ = tx.send(Job::HostDesktop(DesktopJob::Mic(on)));
+    });
     #[cfg(target_os = "android")]
     let weak = ui.as_weak();
     ui.on_host_air_mouse_toggled(move |on| {
@@ -3006,6 +3015,27 @@ fn run_desktop_session(
                             Ok(())
                         }
                     }
+                    DesktopJob::Mic(on) => {
+                        if on {
+                            MIC_STOP.store(false, Ordering::Relaxed);
+                            let announcement = pairing.announcement.clone();
+                            let cert = pairing.accepted.host_cert_pem.clone();
+                            let identity = identity.clone();
+                            let device_id = identity.id.clone();
+                            let weak = weak.clone();
+                            let host_name = host_name.clone();
+                            #[cfg(target_os = "android")]
+                            thread::spawn(move || {
+                                run_mic_stream(&announcement, &identity, &cert, &device_id, &weak, &host_name)
+                            });
+                            #[cfg(not(target_os = "android"))]
+                            let _ = (&announcement, &cert, &device_id, &weak, &host_name);
+                            Ok(())
+                        } else {
+                            MIC_STOP.store(true, Ordering::Relaxed);
+                            Ok(())
+                        }
+                    }
                     DesktopJob::SendText(text) => session.text(&text),
                     DesktopJob::SetBrightness(percent) => session
                         .set_brightness(percent.clamp(0, 100) as u8)
@@ -3045,8 +3075,9 @@ fn run_desktop_session(
     // instead of talking to a channel nobody listens on.
     *DESKTOP_JOBS.lock().unwrap() = None;
     omacontrol_gestures::set_enabled(false);
-    // Nor does the host's audio.
+    // Nor do the host's audio and the phone's mic.
     AUDIO_STOP.store(true, Ordering::Relaxed);
+    MIC_STOP.store(true, Ordering::Relaxed);
     // The air mouse and the fullscreen never outlive the desktop page.
     #[cfg(target_os = "android")]
     {
@@ -3109,6 +3140,62 @@ fn run_audio_stream(
         }
     }
     player.stop();
+}
+
+/// The phone's microphone on the host, on its own connection: record mono 48 kHz
+/// from the phone's mic and send each bufferful to the host's virtual source, so
+/// host apps can pick `omacontrol_mic` as an input. Stops on the toggle, on a
+/// broken stream, and with the desktop session.
+#[cfg(target_os = "android")]
+fn run_mic_stream(
+    announcement: &omacontrol_core::host::HostAnnouncement,
+    identity: &HostIdentity,
+    host_cert_pem: &str,
+    device_id: &str,
+    weak: &slint::Weak<AppWindow>,
+    host_name: &str,
+) {
+    const RATE: u32 = 48_000;
+    // The mic first: the permission dialog belongs to the toggle, not the stream.
+    let mut recorder = match android_audio::MicRecorder::start(RATE) {
+        Ok(recorder) => recorder,
+        Err(error) => {
+            update_host_status(weak, "open", &format!("{host_name} · mic: {error}"));
+            return;
+        }
+    };
+    let mut stream = match open_mic_stream(announcement, identity, host_cert_pem, device_id, RATE, 1)
+    {
+        Ok(stream) => stream,
+        Err(error) => {
+            update_host_status(weak, "open", &format!("{host_name} · mic: {error}"));
+            return;
+        }
+    };
+    // 20 ms of 48 kHz mono s16 per read: small enough to keep the source fed,
+    // big enough that the base64 framing costs nothing.
+    let mut pcm = vec![0u8; 1_920];
+    while !MIC_STOP.load(Ordering::Relaxed) {
+        match recorder.read(&mut pcm) {
+            Ok(n) if n > 0 => {
+                if stream.send_chunk(&pcm[..n]).is_err() {
+                    if !MIC_STOP.load(Ordering::Relaxed) {
+                        update_host_status(weak, "open", &format!("{host_name} · mic stream lost"));
+                    }
+                    break;
+                }
+            }
+            Ok(_) => break,
+            Err(error) => {
+                if !MIC_STOP.load(Ordering::Relaxed) {
+                    update_host_status(weak, "open", &format!("{host_name} · mic: {error}"));
+                }
+                break;
+            }
+        }
+    }
+    drop(stream);
+    recorder.stop();
 }
 
 /// One still frame of the desktop, drawn on the page when it arrives.
@@ -3239,7 +3326,7 @@ mod host_filter_tests {
             port: 8765,
             session_port: 8766,
             id: "host".into(),
-            version: "0.9.15-beta".into(),
+            version: "0.9.16-beta".into(),
             capabilities: Default::default(),
         }
     }

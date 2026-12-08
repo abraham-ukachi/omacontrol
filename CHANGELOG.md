@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file. Versions fo
 
 ## [Unreleased]
 
+## [0.9.16-beta] - 2026-12-08
+
+### Added
+- :iphone: **The phone's microphone on the host**: a "Phone mic" toggle on the desktop page records the phone's mic (asking for the permission once) and feeds a virtual input the host gets named `omacontrol_mic`, which any host app can pick as a microphone. The source exists only while the toggle is on or the desktop session lives.
+
 ## [0.9.15-beta] - 2026-12-08
 
 ### Added

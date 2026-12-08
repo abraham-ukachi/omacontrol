@@ -300,6 +300,82 @@ impl Drop for AudioStream {
     }
 }
 
+/// The phone's microphone on the host, on its own connection: `send_chunk` feeds
+/// the host's virtual mic source; `stop` ends the stream and removes the source.
+pub struct MicStream {
+    stream: StreamOwned<ClientConnection, TcpStream>,
+}
+
+/// Opens a dedicated microphone connection: the host creates its virtual mic
+/// source (named `omacontrol_mic`) and answers `AudioInputStarted`.
+pub fn open_mic_stream(
+    host: &HostAnnouncement,
+    identity: &HostIdentity,
+    host_cert_pem: &str,
+    device_id: &str,
+    sample_rate: u32,
+    channels: u16,
+) -> Result<MicStream> {
+    let stream = connect(&host.host, host.session_port)?;
+    let config = session_client_config(identity, host_cert_pem)?;
+    let server_name = ServerName::try_from("omacontrol-host")
+        .map_err(|e| Error::Protocol(format!("host TLS name: {e}")))?;
+    let connection =
+        ClientConnection::new(config, server_name).map_err(|e| Error::Protocol(e.to_string()))?;
+    let mut stream = StreamOwned::new(connection, stream);
+    write_json(
+        &mut stream,
+        &SessionHello {
+            device_id: device_id.to_string(),
+            protocol: 1,
+        },
+    )?;
+    let _welcome: SessionWelcome = read_json(&mut stream)?;
+    write_json(
+        &mut stream,
+        &HostCommand::AudioInputStart {
+            sample_rate,
+            channels,
+        },
+    )?;
+    match read_json(&mut stream)? {
+        HostEvent::AudioInputStarted => Ok(MicStream { stream }),
+        HostEvent::Error { message } => Err(Error::Protocol(message)),
+        HostEvent::Closed { reason } => {
+            Err(Error::Protocol(format!("session closed: {reason}")))
+        }
+        _ => Err(Error::Protocol("unexpected host reply to mic start".into())),
+    }
+}
+
+impl MicStream {
+    /// Sends one PCM chunk (little-endian s16, interleaved) to the host's source.
+    /// No reply comes per chunk; the host writes them straight into the source.
+    pub fn send_chunk(&mut self, pcm: &[u8]) -> Result<()> {
+        use base64::Engine;
+        let data = base64::engine::general_purpose::STANDARD.encode(pcm);
+        write_json(&mut self.stream, &HostCommand::AudioInputChunk { data })
+    }
+
+    /// Ends the stream properly: the host removes the virtual source and answers
+    /// `AudioInputStopped`.
+    pub fn stop(mut self) {
+        if write_json(&mut self.stream, &HostCommand::AudioInputStop).is_ok() {
+            let _: std::result::Result<HostEvent, _> = read_json(&mut self.stream);
+        }
+    }
+}
+
+impl Drop for MicStream {
+    fn drop(&mut self) {
+        use std::net::Shutdown;
+        let _ = self
+            .stream
+            .get_ref()
+            .shutdown(Shutdown::Both);
+    }
+}
+
 fn connect(host: &str, port: u16) -> Result<TcpStream> {
     let addresses = (host, port)
         .to_socket_addrs()

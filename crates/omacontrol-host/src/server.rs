@@ -419,6 +419,43 @@ fn handle_session_client(
                     }
                     break;
                 }
+                // The phone's microphone: this connection carries the phone's PCM
+                // chunks into a virtual mic source on the host, one way, until the
+                // phone asks to stop or hangs up.
+                if let HostCommand::AudioInputStart { sample_rate, channels } = other {
+                    match crate::audio::MicSource::start(sample_rate, channels) {
+                        Ok(mut mic) => {
+                            let _ = write_json(&mut stream, &HostEvent::AudioInputStarted);
+                            loop {
+                                match read_json(&mut stream) {
+                                    Ok(HostCommand::AudioInputChunk { data }) => {
+                                        use base64::Engine;
+                                        if let Ok(pcm) = base64::engine::general_purpose::STANDARD
+                                            .decode(data)
+                                        {
+                                            let _ = mic.write(&pcm);
+                                        }
+                                    }
+                                    Ok(HostCommand::AudioInputStop) => {
+                                        let _ = write_json(&mut stream, &HostEvent::AudioInputStopped);
+                                        break;
+                                    }
+                                    Ok(_) => {}
+                                    Err(_) => break,
+                                }
+                            }
+                        }
+                        Err(error) => {
+                            let _ = write_json(
+                                &mut stream,
+                                &HostEvent::Error {
+                                    message: error.to_string(),
+                                },
+                            );
+                        }
+                    }
+                    break;
+                }
                 let event = run_command(other, &input);
                 write_json(&mut stream, &event).map_err(std::io::Error::other)?;
             }
@@ -545,7 +582,10 @@ fn run_command(command: HostCommand, input: &Arc<Mutex<InputInjector>>) -> HostE
         HostCommand::Ping
         | HostCommand::Close
         | HostCommand::AudioStart { .. }
-        | HostCommand::AudioStop => HostEvent::Error {
+        | HostCommand::AudioStop
+        | HostCommand::AudioInputStart { .. }
+        | HostCommand::AudioInputChunk { .. }
+        | HostCommand::AudioInputStop => HostEvent::Error {
             message: "unexpected command".into(),
         },
     }
@@ -572,7 +612,7 @@ pub fn service_type() -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use omacontrol_core::host::{open_host_session, pair_host, HostIdentity};
+    use omacontrol_core::host::{open_host_session, open_mic_stream, pair_host, HostIdentity};
     use std::fs;
     use std::net::TcpListener;
     use std::time::{SystemTime, UNIX_EPOCH};
@@ -588,6 +628,69 @@ mod tests {
             .unwrap()
             .as_nanos();
         std::env::temp_dir().join(format!("omacontrol-host-test-{nanos}-{}", std::process::id()))
+    }
+
+    #[test]
+    fn the_phone_mic_feeds_a_virtual_source() {
+        let pairing_port = free_pair_port();
+        let session_port = pairing_port.checked_add(1).unwrap();
+        let data_dir = temp_dir();
+        fs::create_dir_all(&data_dir).unwrap();
+        let server = start(HostConfig {
+            name: "Test Host".into(),
+            port: pairing_port,
+            session_port,
+            data_dir: data_dir.clone(),
+            capabilities: HostCapabilities::default(),
+            approve: Arc::new(|_, _| true),
+        })
+        .unwrap();
+        thread::sleep(Duration::from_millis(150));
+
+        let host = HostAnnouncement {
+            name: "Test Host".into(),
+            host: "127.0.0.1".into(),
+            port: pairing_port,
+            session_port,
+            id: "test-host".into(),
+            version: "test".into(),
+            capabilities: HostCapabilities::default(),
+        };
+        let identity = HostIdentity::generate("OmaControl Test Phone").unwrap();
+        let accepted = pair_host(&host, "Test Phone", &identity).unwrap();
+
+        // A reader for the pipe: it waits for the pipe, then blocks until the
+        // host's virtual source opens the write end, which proves the source was
+        // created.
+        let reader = thread::spawn(|| {
+            use std::io::Read;
+            let path = std::env::temp_dir().join("omacontrol-mic.pcm");
+            let mut pipe = None;
+            for _ in 0..100 {
+                if let Ok(opened) = std::fs::File::open(&path) {
+                    pipe = Some(opened);
+                    break;
+                }
+                thread::sleep(Duration::from_millis(50));
+            }
+            let mut pipe = pipe.expect("the virtual mic pipe to appear");
+            let mut pcm = vec![0u8; 16];
+            pipe.read_exact(&mut pcm).expect("the sent chunk to arrive");
+            pcm
+        });
+        thread::sleep(Duration::from_millis(50));
+
+        let mut mic = open_mic_stream(&host, &identity, &accepted.host_cert_pem, &identity.id, 48_000, 1)
+            .expect("the mic stream to open");
+        mic.send_chunk(&[7u8; 16]).unwrap();
+        assert_eq!(reader.join().unwrap(), [7u8; 16], "the host pipe got the phone's bytes");
+        mic.stop();
+
+        // The source and its pipe are gone once the stream ends.
+        thread::sleep(Duration::from_millis(100));
+        assert!(!std::env::temp_dir().join("omacontrol-mic.pcm").exists());
+        server.stop();
+        let _ = fs::remove_dir_all(data_dir);
     }
 
     #[test]

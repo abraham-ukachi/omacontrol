@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.9.15-beta\n"
+"Project-Id-Version: OmaControl 0.9.16-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Japanese\n"
@@ -626,6 +626,13 @@ msgstr "ホストのオーディオ"
 
 msgid "Host audio on"
 msgstr "ホストのオーディオ オン"
+
+msgid "Phone mic"
+msgstr "電話のマイク"
+
+msgid "Phone mic on"
+msgstr "電話のマイク オン"
+
 
 msgid "Open desktop"
 msgstr "デスクトップを開く"

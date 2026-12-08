@@ -117,6 +117,7 @@ export component DesktopPage inherits Rectangle {
     in property <bool> air-mouse-supported: false;
     in-out property <bool> air-mouse;
     in-out property <bool> audio;
+    in-out property <bool> mic;
     in-out property <bool> fullscreen;
     // The soft keyboard's top edge and height in window coordinates; the controls
     // climb above it so typing keeps them on screen.
@@ -131,6 +132,7 @@ export component DesktopPage inherits Rectangle {
     callback scroll(int, int);
     callback air-mouse-toggled(bool);
     callback audio-toggled(bool);
+    callback mic-toggled(bool);
     callback send-text(string);
     callback set-brightness(float);
     callback focus-monitor(int);
@@ -345,6 +347,23 @@ export component DesktopPage inherits Rectangle {
                     clicked => {
                         root.audio = !root.audio;
                         root.audio-toggled(root.audio);
+                    }
+                }
+            }
+
+            // The phone's mic on the host: the host gets a `omacontrol_mic` input
+            // fed with what this phone hears.
+            if root.open: HorizontalLayout {
+                spacing: Theme.gap;
+                Key {
+                    height: 48px;
+                    horizontal-stretch: 1;
+                    label: root.mic ? @tr("Phone mic on") : @tr("Phone mic");
+                    kind: root.mic ? KeyKind.primary : KeyKind.number;
+                    font-size: 16px;
+                    clicked => {
+                        root.mic = !root.mic;
+                        root.mic-toggled(root.mic);
                     }
                 }
             }

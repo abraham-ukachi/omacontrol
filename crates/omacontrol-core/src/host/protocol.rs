@@ -112,6 +112,15 @@ pub enum HostCommand {
     AudioStart { sample_rate: u32, channels: u16 },
     /// Stop the audio stream on this connection.
     AudioStop,
+    /// Turn this connection into the phone's microphone: the host opens a virtual
+    /// mic source and the phone's PCM chunks feed it. `sample_rate`/`channels`
+    /// describe what the phone will send (the host's source is told the same).
+    AudioInputStart { sample_rate: u32, channels: u16 },
+    /// One raw PCM chunk (little-endian s16, interleaved) from the phone's mic,
+    /// as base64. Sent unprompted, no reply until the stream ends.
+    AudioInputChunk { data: String },
+    /// End the phone's microphone stream; the host answers `AudioInputStopped`.
+    AudioInputStop,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -143,6 +152,10 @@ pub enum HostEvent {
     AudioChunk { data: String },
     /// The audio stream stopped.
     AudioStopped,
+    /// The phone's microphone stream started; its virtual source is on the host.
+    AudioInputStarted,
+    /// The phone's microphone stream stopped and the virtual source removed.
+    AudioInputStopped,
 }
 
 /// What an audio stream started with, echoed to the phone so its player matches.
