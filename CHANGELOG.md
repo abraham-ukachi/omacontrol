@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file. Versions fo
 
 ## [Unreleased]
 
+## [0.10.0-beta] - 2026-12-14
+
+### Added
+- :closed_lock_with_key: **Paired phones, Disconnect and Revoke** ([#10](https://github.com/abraham-ukachi/omacontrol/issues/10)): Settings › Omarchy host on the Linux app lists every paired phone with when it paired and whether it is connected now (accent dot) or when it was last seen. **Disconnect** ends a phone's live session and keeps the pairing; **Revoke** (with a confirmation) removes the pairing, ends every live connection of that phone at once (desktop feed, input, host audio, phone mic source) and refuses its certificate on the next connect, also after a restart.
+- :iphone: A phone the laptop removed says *"This laptop removed this phone. Pair again to continue."*, forgets the pairing and can pair again, instead of retrying forever. A dropped connection on the desktop page now redials the host (still over mutual TLS) and never makes the phone forget its pairing.
+- :memo: [docs/host-security.md](./docs/host-security.md), linked from the README's new "Security and trust" section: LAN-only, mutual TLS, explicit approval, what a paired phone can do, how to revoke, and the firewall helper.
+
+### Changed
+- :lock: The host binds each session to the certificate it was opened with (a paired phone can no longer present another phone's device id), refuses phones with a readable TLS alert even when none is paired, tells live connections why it closed them, and rewrites its backup on revocation so a fallback load cannot bring a revoked phone back.
+- :zap: Wire frames go out in one write, so a refused phone reads the host's refusal instead of a broken pipe.
+
 ### Fixed
 - :white_check_mark: The phone-mic host test skips itself when no PulseAudio/PipeWire server runs (CI runners have none), so CI on main is green again.
 
