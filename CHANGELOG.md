@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file. Versions fo
 
 ## [Unreleased]
 
+### Fixed
+- :white_check_mark: The phone-mic host test skips itself when no PulseAudio/PipeWire server runs (CI runners have none), so CI on main is green again.
+
 ## [0.9.16-beta] - 2026-12-08
 
 ### Added

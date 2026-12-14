@@ -632,6 +632,16 @@ mod tests {
 
     #[test]
     fn the_phone_mic_feeds_a_virtual_source() {
+        // The virtual source needs PulseAudio's `pactl` (PipeWire's pulse layer);
+        // CI runners have no sound server, so there is nothing to prove there.
+        let sound_server = std::process::Command::new("pactl")
+            .arg("info")
+            .output()
+            .is_ok_and(|o| o.status.success());
+        if !sound_server {
+            eprintln!("skipped: no running PulseAudio/PipeWire server (pactl info failed)");
+            return;
+        }
         let pairing_port = free_pair_port();
         let session_port = pairing_port.checked_add(1).unwrap();
         let data_dir = temp_dir();
