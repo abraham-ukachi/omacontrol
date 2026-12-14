@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file. Versions fo
 
 ## [Unreleased]
 
+## [0.11.0-beta] - 2026-12-14
+
+### Added
+- :arrows_counterclockwise: **Automatic updates on Omarchy/Linux** (opt-in): `install_release.sh --auto-update` (also works piped: `curl -fsSL …/scripts/install_release.sh | bash -s -- --auto-update`) installs `~/.local/bin/omacontrol-update` and a systemd user timer (2 min after boot, then every 6 h). It picks the newest release for your channel by SemVer (prereleases included; a stable `X.Y.Z` beats `X.Y.Z-beta`), downloads the tarball and `SHA256SUMS`, refuses a missing or wrong digest, installs without `sudo` (previous binaries kept as `.old` and restored on failure), takes a lock, logs to the journal and sends a desktop notification. It never kills a running OmaControl, restarts an `omacontrol-host` user service if you run one, and when a release changes the root-owned firewall helper it skips it and asks you to run `install_release.sh` once. `omacontrol-update --check` is a dry run; `--no-auto-update` turns it off.
+- :bell: **Update notices in the apps**: Settings › Updates picks the channel (**Stable** or **Beta**; a beta build defaults to Beta), shows the current version and **Check now**. The apps check on launch and every 6 h while open, and offer **Update** / **Later** (Later skips that version). Android also posts a notification (asking for the permission once on Android 13+), downloads the APK, verifies it against `SHA256SUMS` and hands it to the system installer (opening *Install unknown apps* when needed); the Linux app runs `omacontrol-update --now` and asks for a restart, and writes the channel to `~/.config/omacontrol/update-channel` for the timer; iOS opens the release page. Network failures stay silent unless you tapped Check now.
+- :closed_lock_with_key: Every release publishes a `SHA256SUMS` asset covering the APK, the Linux tarball and the `.ipa`; `install_release.sh` verifies the tarball against it.
+
+### Changed
+- :package: The Linux tarball also carries `install_release.sh`, `omacontrol-update` and its systemd units; `install_release.sh` can install a local tarball (`--from`) and skip root-only steps (`--user-only`), and swaps binaries through a rename so a running app is never overwritten in place.
+- :construction_worker: CI shellchecks the install scripts and runs `scripts/test_update.sh` (version order, channels, checksum mismatch, missing entries, rollback, lock).
+
 ## [0.10.0-beta] - 2026-12-14
 
 ### Added
