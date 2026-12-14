@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file. Versions fo
 
 ## [Unreleased]
 
+## [0.11.1-beta] - 2026-12-14
+
+### Changed
+- :zap: **Update checks every minute, cheaply.** The Linux timer now runs 30 s after boot and then every minute (`AccuracySec=5s`, no random delay). `omacontrol-update` asks for `releases?per_page=10` with the last `ETag` (`If-None-Match`, kept with the list in `~/.cache/omacontrol/`), so an unchanged list is a `304` that doesn't count against GitHub's 60 unauthenticated requests an hour, and a `304` with the same channel and installed binary ends the run at once. A rate limit (`403`/`429`) is waited out until `X-RateLimit-Reset` (or `Retry-After`) without asking again. The timer runs the new `--timer` mode: the journal only shows updates and errors, an error repeated run after run is logged once (and being offline doesn't fail the unit every minute), and a release that failed to install is retried hourly. The channel file is re-read every run, so a Stable/Beta switch applies within a minute.
+- :arrows_counterclockwise: **The timer updates itself.** Installing a release (by the updater or `install_release.sh`) now replaces changed systemd units, reloads systemd and restarts `omacontrol-update.timer`, so a laptop on the 6-hour schedule moves to the 1-minute one with its next update; no need to re-run the curl command.
+- :bell: The apps check every minute while open, with the same `ETag` logic (the last list is kept in memory, so a `304` or a channel switch still gets an answer), check right away when the channel changes (also mid-check), and wait out rate limits. Later still silences that version; a newer one is offered at once.
+- :white_check_mark: `scripts/test_update.sh` runs the conditional requests against a local HTTP server (ETag kept and sent, silent `304`, channel switch on a `304`, new `ETag`, `403`/`429` back-off without new requests, errors logged once, unit refresh and timer restart); core unit tests cover the `ETag` / rate-limit / prompt rules.
+
 ## [0.11.0-beta] - 2026-12-14
 
 ### Added
