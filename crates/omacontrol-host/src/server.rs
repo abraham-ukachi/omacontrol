@@ -52,7 +52,65 @@ pub fn default_dir() -> PathBuf {
         .join("omacontrol-host")
 }
 
+/// A paired phone as the host's settings list it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PairedPhone {
+    pub device_id: String,
+    pub device_name: String,
+    pub paired_at_unix: u64,
+    /// A live connection right now (control, desktop feed, audio or mic).
+    pub connected: bool,
+    /// When it last had a session; `None` when it never connected after pairing.
+    pub last_seen_unix: Option<u64>,
+}
+
+/// A handle on the running host's pairings, for the desktop app's settings: list the
+/// paired phones, end a phone's session, or revoke it. Cheap to clone; usable from any
+/// thread.
+#[derive(Clone)]
+pub struct HostController {
+    store: Arc<Mutex<HostStore>>,
+    state: Arc<Mutex<HostState>>,
+}
+
+impl HostController {
+    /// The paired phones, oldest pairing first.
+    pub fn phones(&self) -> Vec<PairedPhone> {
+        let st = self.state.lock().unwrap();
+        let mut phones: Vec<PairedPhone> = st
+            .paired
+            .values()
+            .map(|d| PairedPhone {
+                device_id: d.device_id.clone(),
+                device_name: d.device_name.clone(),
+                paired_at_unix: d.paired_at_unix,
+                connected: st.connected(&d.device_id),
+                last_seen_unix: st.last_seen.get(&d.device_id).copied(),
+            })
+            .collect();
+        phones.sort_by(|a, b| {
+            a.paired_at_unix
+                .cmp(&b.paired_at_unix)
+                .then_with(|| a.device_id.cmp(&b.device_id))
+        });
+        phones
+    }
+
+    /// Removes the pairing and ends the phone's live connections at once. The phone must
+    /// pair again. An error means the change could not be saved to disk; the phone is
+    /// still refused for as long as this host runs.
+    pub fn revoke(&self, device_id: &str) -> std::io::Result<bool> {
+        revoke_device(&self.store, &self.state, device_id)
+    }
+
+    /// Ends the phone's live connections and keeps the pairing.
+    pub fn disconnect(&self, device_id: &str) -> usize {
+        self.state.lock().unwrap().disconnect(device_id)
+    }
+}
+
 pub struct HostServer {
+    controller: HostController,
     stop: Arc<AtomicBool>,
     mdns_stop: Arc<AtomicBool>,
     handle: Option<thread::JoinHandle<()>>,
@@ -60,6 +118,11 @@ pub struct HostServer {
 }
 
 impl HostServer {
+    /// A handle on the pairings of this running host.
+    pub fn controller(&self) -> HostController {
+        self.controller.clone()
+    }
+
     pub fn stop(mut self) {
         self.stop.store(true, Ordering::Relaxed);
         self.mdns_stop.store(true, Ordering::Relaxed);
@@ -99,8 +162,12 @@ pub fn start(config: HostConfig) -> std::io::Result<HostServer> {
     }));
     {
         let mut st = state.lock().unwrap();
-        for d in &store.lock().unwrap().paired {
+        let s = store.lock().unwrap();
+        for d in &s.paired {
             st.paired.insert(d.device_id.clone(), d.clone());
+            if let Some(seen) = s.last_seen.get(&d.device_id) {
+                st.last_seen.insert(d.device_id.clone(), *seen);
+            }
         }
     }
 
@@ -122,6 +189,10 @@ pub fn start(config: HostConfig) -> std::io::Result<HostServer> {
     let stop = Arc::new(AtomicBool::new(false));
     let stop_flag = stop.clone();
     let session_stop = stop.clone();
+    let controller = HostController {
+        store: store.clone(),
+        state: state.clone(),
+    };
     let session_data_dir = config.data_dir.clone();
     let approve = config.approve.clone();
     let host_name = config.name.clone();
@@ -205,6 +276,7 @@ pub fn start(config: HostConfig) -> std::io::Result<HostServer> {
     });
 
     Ok(HostServer {
+        controller,
         stop,
         mdns_stop,
         handle: Some(handle),
@@ -291,6 +363,14 @@ fn handle_session_client(
     let mut stream = StreamOwned::new(connection, stream);
     let _ = stream.get_mut().set_read_timeout(Some(Duration::from_millis(500)));
     let hello: SessionHello = read_json(&mut stream).map_err(std::io::Error::other)?;
+    // The certificate this connection proved it holds the key of. The hello's device id
+    // must be the phone that certificate was paired as, so one paired phone can never
+    // borrow another's pairing.
+    let peer = stream
+        .conn
+        .peer_certificates()
+        .and_then(|certs| certs.first())
+        .map(|cert| omacontrol_core::host::fingerprint(cert.as_ref()));
     if hello.protocol != 1 {
         write_json(
             &mut stream,
@@ -303,11 +383,15 @@ fn handle_session_client(
     }
     let (device_name, welcome) = {
         let st = state.lock().unwrap();
-        let Some(device) = st.paired.get(&hello.device_id) else {
+        let device = st.paired.get(&hello.device_id).filter(|device| {
+            peer.is_some()
+                && omacontrol_core::host::cert_pem_fingerprint(&device.client_cert_pem) == peer
+        });
+        let Some(device) = device else {
             write_json(
                 &mut stream,
                 &HostEvent::Error {
-                    message: "device is not paired".into(),
+                    message: omacontrol_core::host::NOT_PAIRED.into(),
                 },
             )
             .map_err(std::io::Error::other)?;
@@ -324,6 +408,7 @@ fn handle_session_client(
         .unwrap_or(0);
     let session_id = format!("{}-{nanos}", hello.device_id);
     let mut state_guard = state.lock().unwrap();
+    let hello_device_id = hello.device_id.clone();
     let opened = state_guard.open_session(
         session_id.clone(),
         hello.device_id,
@@ -340,6 +425,7 @@ fn handle_session_client(
         return Ok(());
     };
     drop(state_guard);
+    remember_seen(&store, &state, &hello_device_id);
     let (capabilities, host_name) = welcome;
     write_json(
         &mut stream,
@@ -352,7 +438,10 @@ fn handle_session_client(
     .map_err(std::io::Error::other)?;
 
     loop {
-        if !state.lock().unwrap().sessions.contains_key(&session_id) {
+        if let Err(reason) = still_live(&state, &session_id) {
+            if let Some(reason) = reason {
+                say_closed(&mut stream, &reason);
+            }
             break;
         }
         let command: HostCommand = match read_json(&mut stream) {
@@ -406,7 +495,7 @@ fn handle_session_client(
                                     channels: crate::audio::CHANNELS,
                                 },
                             );
-                            stream_audio(stream, capture);
+                            stream_audio(stream, capture, &state, &session_id);
                         }
                         Err(error) => {
                             let _ = write_json(
@@ -427,6 +516,12 @@ fn handle_session_client(
                         Ok(mut mic) => {
                             let _ = write_json(&mut stream, &HostEvent::AudioInputStarted);
                             loop {
+                                if let Err(reason) = still_live(&state, &session_id) {
+                                    if let Some(reason) = reason {
+                                        say_closed(&mut stream, &reason);
+                                    }
+                                    break;
+                                }
                                 match read_json(&mut stream) {
                                     Ok(HostCommand::AudioInputChunk { data }) => {
                                         use base64::Engine;
@@ -462,16 +557,78 @@ fn handle_session_client(
         }
     }
     state.lock().unwrap().close_session(&session_id);
-    let _ = store;
+    remember_seen(&store, &state, &hello_device_id);
     Ok(())
+}
+
+/// `Ok` while the session is live; `Err` once it ended, with the reason to tell the phone
+/// when the host ended it (revoked or disconnected).
+fn still_live(state: &Mutex<HostState>, session_id: &str) -> Result<(), Option<String>> {
+    let mut st = state.lock().unwrap();
+    if st.sessions.contains_key(session_id) {
+        Ok(())
+    } else {
+        Err(st.take_end_reason(session_id))
+    }
+}
+
+/// Tells the phone why the host ended its connection, then closes it cleanly: TLS
+/// close_notify, and a short drain so the phone reads the reason instead of a reset.
+fn say_closed(stream: &mut StreamOwned<ServerConnection, TcpStream>, reason: &str) {
+    use std::io::{Read, Write};
+    let _ = write_json(
+        &mut *stream,
+        &HostEvent::Closed {
+            reason: reason.to_string(),
+        },
+    );
+    stream.conn.send_close_notify();
+    let _ = stream.flush();
+    let _ = stream.get_ref().shutdown(std::net::Shutdown::Write);
+    let _ = stream.get_ref().set_read_timeout(Some(Duration::from_millis(100)));
+    let deadline = std::time::Instant::now() + Duration::from_secs(1);
+    let mut sink = [0u8; 4096];
+    while std::time::Instant::now() < deadline {
+        match stream.sock.read(&mut sink) {
+            Ok(0) => break,
+            Ok(_) => {}
+            Err(e) if matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut) => {}
+            Err(_) => break,
+        }
+    }
+}
+
+/// Persists when a still-paired phone was last seen, so the settings list keeps it across
+/// restarts. A revoked phone is never written back.
+fn remember_seen(store: &Mutex<HostStore>, state: &Mutex<HostState>, device_id: &str) {
+    let seen = state.lock().unwrap().last_seen.get(device_id).copied();
+    let Some(seen) = seen else { return };
+    let mut s = store.lock().unwrap();
+    if s.paired.iter().any(|d| d.device_id == device_id) {
+        s.last_seen.insert(device_id.to_string(), seen);
+        if let Err(error) = s.save() {
+            log::warn!("could not save when the phone was last seen: {error}");
+        }
+    }
 }
 
 /// Streams the capture's chunks until the phone hangs up or asks to stop. The
 /// read timeout makes the loop poll instead of block, so a hung-up phone ends
 /// the stream on its own.
-fn stream_audio(mut stream: StreamOwned<ServerConnection, TcpStream>, mut capture: crate::audio::Capture) {
+fn stream_audio(
+    mut stream: StreamOwned<ServerConnection, TcpStream>,
+    mut capture: crate::audio::Capture,
+    state: &Mutex<HostState>,
+    session_id: &str,
+) {
     use base64::Engine;
     loop {
+        if let Err(reason) = still_live(state, session_id) {
+            if let Some(reason) = reason {
+                say_closed(&mut stream, &reason);
+            }
+            break;
+        }
         match read_json(&mut stream) {
             Ok(HostCommand::AudioStop | HostCommand::Close) => {
                 let _ = write_json(&mut stream, &HostEvent::AudioStopped);
@@ -591,18 +748,21 @@ fn run_command(command: HostCommand, input: &Arc<Mutex<InputInjector>>) -> HostE
     }
 }
 
-pub fn revoke_device(store: &Arc<Mutex<HostStore>>, state: &Arc<Mutex<HostState>>, device_id: &str) -> std::io::Result<bool> {
-    let removed = {
-        let mut st = state.lock().unwrap();
-        st.revoke(device_id);
-        let mut s = store.lock().unwrap();
-        let removed = s.revoke(device_id);
-        if removed {
-            s.save()?;
-        }
-        removed
-    };
-    Ok(removed)
+/// Revokes a paired phone: it leaves the in-memory pairings first (so its live
+/// connections end and the next handshake refuses its certificate at once), then the
+/// saved store and its backup, so a restart cannot bring it back.
+pub fn revoke_device(
+    store: &Arc<Mutex<HostStore>>,
+    state: &Arc<Mutex<HostState>>,
+    device_id: &str,
+) -> std::io::Result<bool> {
+    let in_memory = state.lock().unwrap().revoke(device_id);
+    let mut s = store.lock().unwrap();
+    let saved = s.revoke(device_id);
+    if saved {
+        s.save_revocation()?;
+    }
+    Ok(in_memory || saved)
 }
 
 pub fn service_type() -> &'static str {
@@ -811,6 +971,146 @@ mod tests {
         }
         session.ping().unwrap();
         session.close().unwrap();
+        server.stop();
+        let _ = fs::remove_dir_all(data_dir);
+    }
+
+    /// A loopback host that approves every pairing, and the announcement phones dial.
+    fn loopback_host() -> (HostServer, HostAnnouncement, PathBuf) {
+        let pairing_port = free_pair_port();
+        let session_port = pairing_port.checked_add(1).unwrap();
+        let data_dir = temp_dir();
+        fs::create_dir_all(&data_dir).unwrap();
+        let server = start(HostConfig {
+            name: "Test Host".into(),
+            port: pairing_port,
+            session_port,
+            data_dir: data_dir.clone(),
+            capabilities: HostCapabilities::default(),
+            approve: Arc::new(|_, _| true),
+        })
+        .unwrap();
+        thread::sleep(Duration::from_millis(150));
+        let host = HostAnnouncement {
+            name: "Test Host".into(),
+            host: "127.0.0.1".into(),
+            port: pairing_port,
+            session_port,
+            id: "test-host".into(),
+            version: "test".into(),
+            capabilities: HostCapabilities::default(),
+        };
+        (server, host, data_dir)
+    }
+
+    #[test]
+    fn revoke_closes_the_live_session_and_refuses_the_cert() {
+        use omacontrol_core::host::host_refused;
+        let (server, host, data_dir) = loopback_host();
+        let controller = server.controller();
+        let phone = HostIdentity::generate("OmaControl Test Phone").unwrap();
+        let other = HostIdentity::generate("OmaControl Other Phone").unwrap();
+        let accepted = pair_host(&host, "Test Phone", &phone).unwrap();
+        pair_host(&host, "Other Phone", &other).unwrap();
+
+        let mut session = open_host_session(&host, &phone, &accepted.host_cert_pem, &phone.id).unwrap();
+        session.ping().unwrap();
+        let phones = controller.phones();
+        assert_eq!(phones.len(), 2);
+        assert!(phones.iter().any(|p| p.device_id == phone.id && p.connected));
+
+        assert!(controller.revoke(&phone.id).unwrap());
+        assert_eq!(controller.phones().len(), 1);
+        // The live session ends with the reason, so the phone knows it was removed.
+        thread::sleep(Duration::from_millis(700));
+        let error = session.ping().unwrap_err();
+        assert!(host_refused(&error), "{error}");
+
+        // The revoked certificate is refused on the next connect, and keeps being refused.
+        for _ in 0..2 {
+            let error = open_host_session(&host, &phone, &accepted.host_cert_pem, &phone.id)
+                .err()
+                .expect("a revoked phone must not get a session");
+            assert!(host_refused(&error), "{error}");
+        }
+        // A restart does not bring the pairing back.
+        server.stop();
+        let restarted = start(HostConfig {
+            name: "Test Host".into(),
+            port: host.port,
+            session_port: host.session_port,
+            data_dir: data_dir.clone(),
+            capabilities: HostCapabilities::default(),
+            approve: Arc::new(|_, _| false),
+        })
+        .unwrap();
+        thread::sleep(Duration::from_millis(150));
+        let error = open_host_session(&host, &phone, &accepted.host_cert_pem, &phone.id)
+            .err()
+            .expect("a revoked phone must stay revoked after a restart");
+        assert!(host_refused(&error), "{error}");
+        // The other phone still connects.
+        let mut kept = open_host_session(&host, &other, &accepted.host_cert_pem, &other.id).unwrap();
+        kept.ping().unwrap();
+        kept.close().unwrap();
+        restarted.stop();
+        let _ = fs::remove_dir_all(data_dir);
+    }
+
+    #[test]
+    fn revoking_the_last_phone_still_refuses_it_with_an_alert() {
+        use omacontrol_core::host::host_refused;
+        let (server, host, data_dir) = loopback_host();
+        let phone = HostIdentity::generate("OmaControl Test Phone").unwrap();
+        let accepted = pair_host(&host, "Test Phone", &phone).unwrap();
+        assert!(server.controller().revoke(&phone.id).unwrap());
+        let error = open_host_session(&host, &phone, &accepted.host_cert_pem, &phone.id)
+            .err()
+            .expect("no phone is paired");
+        assert!(host_refused(&error), "{error}");
+        server.stop();
+        let _ = fs::remove_dir_all(data_dir);
+    }
+
+    #[test]
+    fn a_paired_phone_cannot_borrow_another_phones_pairing() {
+        use omacontrol_core::host::host_refused;
+        let (server, host, data_dir) = loopback_host();
+        let phone = HostIdentity::generate("OmaControl Test Phone").unwrap();
+        let other = HostIdentity::generate("OmaControl Other Phone").unwrap();
+        let accepted = pair_host(&host, "Test Phone", &phone).unwrap();
+        pair_host(&host, "Other Phone", &other).unwrap();
+        // `other` holds a trusted certificate but claims `phone`'s device id.
+        let error = open_host_session(&host, &other, &accepted.host_cert_pem, &phone.id)
+            .err()
+            .expect("the hello must match the certificate");
+        assert!(host_refused(&error), "{error}");
+        server.stop();
+        let _ = fs::remove_dir_all(data_dir);
+    }
+
+    #[test]
+    fn disconnect_ends_the_session_and_keeps_the_pairing() {
+        use omacontrol_core::host::{host_ended_session, host_refused};
+        let (server, host, data_dir) = loopback_host();
+        let controller = server.controller();
+        let phone = HostIdentity::generate("OmaControl Test Phone").unwrap();
+        let accepted = pair_host(&host, "Test Phone", &phone).unwrap();
+        let mut session = open_host_session(&host, &phone, &accepted.host_cert_pem, &phone.id).unwrap();
+        session.ping().unwrap();
+        assert_eq!(controller.disconnect(&phone.id), 1);
+        thread::sleep(Duration::from_millis(700));
+        let error = session.ping().unwrap_err();
+        assert!(host_ended_session(&error), "{error}");
+        assert!(!host_refused(&error));
+        let listed = controller.phones();
+        assert_eq!(listed.len(), 1);
+        assert!(!listed[0].connected);
+        assert!(listed[0].last_seen_unix.is_some());
+        // Still paired: it can connect again.
+        let mut again = open_host_session(&host, &phone, &accepted.host_cert_pem, &phone.id).unwrap();
+        again.ping().unwrap();
+        again.close().unwrap();
         server.stop();
         let _ = fs::remove_dir_all(data_dir);
     }

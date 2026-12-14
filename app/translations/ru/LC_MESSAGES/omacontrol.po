@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.9.16-beta\n"
+"Project-Id-Version: OmaControl 0.10.0-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Russian\n"
@@ -637,3 +637,45 @@ msgstr "Микрофон телефона включён"
 msgid "Open desktop"
 msgstr "Открыть рабочий стол"
 
+
+msgid "Paired {}"
+msgstr "Сопряжён {}"
+
+msgid "Connected now"
+msgstr "Подключён сейчас"
+
+msgid "Never connected"
+msgstr "Ни разу не подключался"
+
+msgid "Last seen {}"
+msgstr "Последний раз {}"
+
+msgid "Disconnect"
+msgstr "Отключить"
+
+msgid "Revoke"
+msgstr "Отозвать"
+
+msgid "This laptop removed this phone. Pair again to continue."
+msgstr "Этот ноутбук удалил этот телефон. Выполните сопряжение снова, чтобы продолжить."
+
+msgid "This laptop ended the session."
+msgstr "Этот ноутбук завершил сеанс."
+
+msgid "Paired phones"
+msgstr "Сопряжённые телефоны"
+
+msgid "Another OmaControl host service runs on this laptop, so its phones are not listed here."
+msgstr "На этом ноутбуке уже работает другая служба хоста OmaControl, поэтому её телефоны здесь не показаны."
+
+msgid "No phone is paired yet."
+msgstr "Пока нет сопряжённых телефонов."
+
+msgid "Not saved: {}"
+msgstr "Не сохранено: {}"
+
+msgid "Revoke {}?"
+msgstr "Отозвать {}?"
+
+msgid "{} loses access to this laptop at once: its desktop view, input, audio and microphone stop. It must pair again to continue."
+msgstr "{} сразу теряет доступ к этому ноутбуку: просмотр рабочего стола, ввод, звук и микрофон останавливаются. Чтобы продолжить, нужно снова выполнить сопряжение."

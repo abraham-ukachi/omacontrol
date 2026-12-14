@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.9.16-beta\n"
+"Project-Id-Version: OmaControl 0.10.0-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Italian\n"
@@ -637,3 +637,45 @@ msgstr "Microfono del telefono attivo"
 msgid "Open desktop"
 msgstr "Apri desktop"
 
+
+msgid "Paired {}"
+msgstr "Associato {}"
+
+msgid "Connected now"
+msgstr "Connesso ora"
+
+msgid "Never connected"
+msgstr "Mai connesso"
+
+msgid "Last seen {}"
+msgstr "Visto l'ultima volta {}"
+
+msgid "Disconnect"
+msgstr "Disconnetti"
+
+msgid "Revoke"
+msgstr "Revoca"
+
+msgid "This laptop removed this phone. Pair again to continue."
+msgstr "Questo portatile ha rimosso questo telefono. Associalo di nuovo per continuare."
+
+msgid "This laptop ended the session."
+msgstr "Questo portatile ha terminato la sessione."
+
+msgid "Paired phones"
+msgstr "Telefoni associati"
+
+msgid "Another OmaControl host service runs on this laptop, so its phones are not listed here."
+msgstr "Su questo portatile è attivo un altro servizio host OmaControl, quindi i suoi telefoni non sono elencati qui."
+
+msgid "No phone is paired yet."
+msgstr "Nessun telefono ancora associato."
+
+msgid "Not saved: {}"
+msgstr "Non salvato: {}"
+
+msgid "Revoke {}?"
+msgstr "Revocare {}?"
+
+msgid "{} loses access to this laptop at once: its desktop view, input, audio and microphone stop. It must pair again to continue."
+msgstr "{} perde subito l'accesso a questo portatile: vista del desktop, input, audio e microfono si fermano. Dovrà essere associato di nuovo per continuare."

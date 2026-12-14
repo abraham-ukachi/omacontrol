@@ -8,7 +8,7 @@ use serde::Deserialize;
 use crate::host::{
     pairing_client_config, read_json, session_client_config, write_json, AudioStarted,
     HostAnnouncement, HostCommand, HostEvent, HostIdentity, MonitorInfo, PairAccept, PairRequest,
-    SessionHello, SessionWelcome,
+    SessionHello, SessionWelcome, CLOSED_DISCONNECTED, CLOSED_REVOKED, NOT_PAIRED,
 };
 use crate::{Error, Result};
 
@@ -201,6 +201,47 @@ impl HostSession {
     }
 }
 
+/// Sends the session hello. In TLS 1.3 the host judges the phone's certificate only
+/// after the phone's side of the handshake is done, so a refused phone can fail here with
+/// a broken pipe while the host's alert waits unread: read it, so the refusal is not
+/// mistaken for a network problem.
+fn send_hello(stream: &mut StreamOwned<ClientConnection, TcpStream>, device_id: &str) -> Result<()> {
+    let sent = write_json(
+        &mut *stream,
+        &SessionHello {
+            device_id: device_id.to_string(),
+            protocol: 1,
+        },
+    );
+    if let Err(Error::Io(_)) = &sent {
+        if let Err(alert) = read_json::<_, HostEvent>(&mut *stream) {
+            if host_refused(&alert) {
+                return Err(alert);
+            }
+        }
+    }
+    sent
+}
+
+/// The host's answer to the hello: its welcome, or the error it refused the session with
+/// (a refused phone reads [`NOT_PAIRED`] here rather than a puzzling JSON error).
+fn read_welcome(stream: &mut StreamOwned<ClientConnection, TcpStream>) -> Result<SessionWelcome> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Answer {
+        Welcome(SessionWelcome),
+        Event(HostEvent),
+    }
+    match read_json(stream)? {
+        Answer::Welcome(welcome) => Ok(welcome),
+        Answer::Event(HostEvent::Error { message }) => Err(Error::Protocol(message)),
+        Answer::Event(HostEvent::Closed { reason }) => {
+            Err(Error::Protocol(format!("session closed: {reason}")))
+        }
+        Answer::Event(_) => Err(Error::Protocol("unexpected host reply to hello".into())),
+    }
+}
+
 pub fn open_host_session(
     host: &HostAnnouncement,
     identity: &HostIdentity,
@@ -214,14 +255,8 @@ pub fn open_host_session(
     let connection =
         ClientConnection::new(config, server_name).map_err(|e| Error::Protocol(e.to_string()))?;
     let mut stream = StreamOwned::new(connection, stream);
-    write_json(
-        &mut stream,
-        &SessionHello {
-            device_id: device_id.to_string(),
-            protocol: 1,
-        },
-    )?;
-    let welcome: SessionWelcome = read_json(&mut stream)?;
+    send_hello(&mut stream, device_id)?;
+    let welcome = read_welcome(&mut stream)?;
     Ok(HostSession { stream, welcome })
 }
 
@@ -241,14 +276,8 @@ pub fn open_audio_stream(
     let connection =
         ClientConnection::new(config, server_name).map_err(|e| Error::Protocol(e.to_string()))?;
     let mut stream = StreamOwned::new(connection, stream);
-    write_json(
-        &mut stream,
-        &SessionHello {
-            device_id: device_id.to_string(),
-            protocol: 1,
-        },
-    )?;
-    let _welcome: SessionWelcome = read_json(&mut stream)?;
+    send_hello(&mut stream, device_id)?;
+    let _welcome = read_welcome(&mut stream)?;
     write_json(
         &mut stream,
         &HostCommand::AudioStart {
@@ -323,14 +352,8 @@ pub fn open_mic_stream(
     let connection =
         ClientConnection::new(config, server_name).map_err(|e| Error::Protocol(e.to_string()))?;
     let mut stream = StreamOwned::new(connection, stream);
-    write_json(
-        &mut stream,
-        &SessionHello {
-            device_id: device_id.to_string(),
-            protocol: 1,
-        },
-    )?;
-    let _welcome: SessionWelcome = read_json(&mut stream)?;
+    send_hello(&mut stream, device_id)?;
+    let _welcome = read_welcome(&mut stream)?;
     write_json(
         &mut stream,
         &HostCommand::AudioInputStart {
@@ -376,6 +399,41 @@ impl Drop for MicStream {
     }
 }
 
+/// Whether the host refused this phone: it revoked the pairing (a `Closed` "revoked" on a
+/// live connection), answered "not paired", or turned the phone's certificate down in the
+/// TLS handshake. Only then may the phone forget the pairing; a timeout, a reset or an
+/// unreachable host is a network problem and keeps it.
+pub fn host_refused(error: &Error) -> bool {
+    match error {
+        Error::Protocol(message) => {
+            message == NOT_PAIRED || message == &format!("session closed: {CLOSED_REVOKED}")
+        }
+        Error::Io(io) => io
+            .get_ref()
+            .and_then(|inner| inner.downcast_ref::<rustls::Error>())
+            .is_some_and(|tls| {
+                use rustls::AlertDescription as A;
+                matches!(
+                    tls,
+                    rustls::Error::AlertReceived(
+                        A::BadCertificate
+                            | A::UnknownCA
+                            | A::CertificateUnknown
+                            | A::CertificateRevoked
+                            | A::CertificateRequired
+                            | A::AccessDenied
+                    )
+                )
+            }),
+        _ => false,
+    }
+}
+
+/// Whether the host ended this session on purpose while keeping the pairing.
+pub fn host_ended_session(error: &Error) -> bool {
+    matches!(error, Error::Protocol(message) if message == &format!("session closed: {CLOSED_DISCONNECTED}"))
+}
+
 fn connect(host: &str, port: u16) -> Result<TcpStream> {
     let addresses = (host, port)
         .to_socket_addrs()
@@ -396,4 +454,31 @@ fn connect(host: &str, port: u16) -> Result<TcpStream> {
         last.map(|error| error.to_string())
             .unwrap_or_else(|| "no address resolved".into())
     )))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_refusal_counts_as_refused() {
+        assert!(host_refused(&Error::Protocol(NOT_PAIRED.into())));
+        assert!(host_refused(&Error::Protocol(format!("session closed: {CLOSED_REVOKED}"))));
+        let alert = std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            rustls::Error::AlertReceived(rustls::AlertDescription::UnknownCA),
+        );
+        assert!(host_refused(&Error::Io(alert)));
+        // Network trouble never makes the phone forget its pairing.
+        for kind in [
+            std::io::ErrorKind::TimedOut,
+            std::io::ErrorKind::ConnectionReset,
+            std::io::ErrorKind::UnexpectedEof,
+        ] {
+            assert!(!host_refused(&Error::Io(std::io::Error::from(kind))));
+        }
+        assert!(!host_refused(&Error::Protocol("host connection failed: refused".into())));
+        assert!(!host_refused(&Error::Protocol(format!("session closed: {CLOSED_DISCONNECTED}"))));
+        assert!(host_ended_session(&Error::Protocol(format!("session closed: {CLOSED_DISCONNECTED}"))));
+    }
 }

@@ -7,8 +7,13 @@ use crate::{Error, Result};
 pub fn write_json<W: Write, T: Serialize>(mut out: W, value: &T) -> Result<()> {
     let body = serde_json::to_vec(value)?;
     let len = u32::try_from(body.len()).map_err(|_| Error::Protocol("message too large".into()))?;
-    out.write_all(&len.to_be_bytes())?;
-    out.write_all(&body)?;
+    // One write per frame: over TLS that is one record, so a peer that just refused the
+    // connection leaves the frame either fully sent or not at all, and the reader sees the
+    // peer's alert instead of a broken pipe halfway through.
+    let mut frame = Vec::with_capacity(4 + body.len());
+    frame.extend_from_slice(&len.to_be_bytes());
+    frame.extend_from_slice(&body);
+    out.write_all(&frame)?;
     out.flush()?;
     Ok(())
 }

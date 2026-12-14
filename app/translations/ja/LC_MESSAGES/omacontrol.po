@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.9.16-beta\n"
+"Project-Id-Version: OmaControl 0.10.0-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Japanese\n"
@@ -637,3 +637,45 @@ msgstr "電話のマイク オン"
 msgid "Open desktop"
 msgstr "デスクトップを開く"
 
+
+msgid "Paired {}"
+msgstr "ペアリング日時 {}"
+
+msgid "Connected now"
+msgstr "接続中"
+
+msgid "Never connected"
+msgstr "未接続"
+
+msgid "Last seen {}"
+msgstr "最終接続 {}"
+
+msgid "Disconnect"
+msgstr "切断"
+
+msgid "Revoke"
+msgstr "取り消す"
+
+msgid "This laptop removed this phone. Pair again to continue."
+msgstr "このノートPCがこのスマホを削除しました。続けるにはもう一度ペアリングしてください。"
+
+msgid "This laptop ended the session."
+msgstr "このノートPCがセッションを終了しました。"
+
+msgid "Paired phones"
+msgstr "ペアリング済みのスマホ"
+
+msgid "Another OmaControl host service runs on this laptop, so its phones are not listed here."
+msgstr "このノートPCでは別のOmaControlホストサービスが動作しているため、そのスマホはここに表示されません。"
+
+msgid "No phone is paired yet."
+msgstr "ペアリング済みのスマホはまだありません。"
+
+msgid "Not saved: {}"
+msgstr "保存できませんでした: {}"
+
+msgid "Revoke {}?"
+msgstr "{} を取り消しますか？"
+
+msgid "{} loses access to this laptop at once: its desktop view, input, audio and microphone stop. It must pair again to continue."
+msgstr "{} はこのノートPCへのアクセスをすぐに失います。デスクトップ表示、入力、音声、マイクが停止します。続けるにはもう一度ペアリングが必要です。"

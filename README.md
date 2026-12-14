@@ -167,6 +167,11 @@ gh secret set ANDROID_KEYSTORE_PASSWORD --repo abraham-ukachi/omacontrol < /path
 ```
 
 
+## Security and trust 🔐
+
+The phone-to-laptop link is **LAN-only** (mDNS discovery, direct TCP `8765`/`8766`, no relay), every phone needs your **explicit approval** on the laptop, and every session is **mutual TLS** with the certificates exchanged at pairing. A paired phone can use the laptop's keyboard and pointer, see its screen, set brightness and monitors, listen to its audio and feed it a microphone. **Settings › Omarchy host › Paired phones** lists each phone (paired date, connected now or last seen) with **Disconnect** and **Revoke**: revoking ends its live session at once and refuses its certificate from then on, even after a restart, and the phone must pair again. The firewall helper (`omacontrol-netgrant`) only opens the host ports to private ranges. Details: [docs/host-security.md](./docs/host-security.md).
+
+
 ## Roadmap 🗺️
 
 The [GitHub 1.0 milestone](https://github.com/abraham-ukachi/omacontrol/milestone/1) tracks delivery. The 1.0 host target is **Omarchy/Linux**; Windows and macOS hosts are out of scope for this release.

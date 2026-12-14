@@ -1,5 +1,12 @@
 use serde::{Deserialize, Serialize};
 
+/// The `Closed` reason a host sends to every live connection of a phone it just revoked.
+pub const CLOSED_REVOKED: &str = "revoked";
+/// The `Closed` reason a host sends when it ends a phone's session but keeps the pairing.
+pub const CLOSED_DISCONNECTED: &str = "disconnected by the host";
+/// The `Error` message a host answers with when the phone's pairing is gone.
+pub const NOT_PAIRED: &str = "device is not paired";
+
 /// What the host says it can do. Capabilities are advertised, not assumed.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct HostCapabilities {

@@ -1,5 +1,15 @@
 import { Theme, Feedback } from "theme.slint";
-import { Key, KeyKind, Header, Divider } from "widgets.slint";
+import { Key, KeyKind, Header, Divider, Confirm } from "widgets.slint";
+
+// One phone paired with this laptop, as the host page lists it.
+export struct PairedPhoneRow {
+    id: string,
+    name: string,
+    // When it paired and when it was last seen, as local date and time ("" for never).
+    paired: string,
+    seen: string,
+    connected: bool,
+}
 
 // A text field the Omacalc way: a number key's surface, muted placeholder, ink text.
 component Field inherits Rectangle {
@@ -105,6 +115,41 @@ component Choice inherits Rectangle {
     touch := TouchArea { clicked => { root.clicked(); } }
 }
 
+// One paired phone on the host page: its name, when it paired and whether it is here now
+// (the accent dot), with Disconnect while it is connected and Revoke always.
+component PhoneRow inherits Rectangle {
+    in property <PairedPhoneRow> phone;
+    callback disconnect;
+    callback revoke;
+    height: body.preferred-height;
+    border-radius: Theme.radius;
+    background: Theme.key;
+    border-width: 1px;
+    border-color: Theme.key-border;
+    body := VerticalLayout {
+        padding: 18px;
+        padding-bottom: 14px;
+        spacing: 10px;
+        HorizontalLayout {
+            spacing: 10px;
+            Text { text: root.phone.name; color: Theme.fg; font-size: 18px; vertical-alignment: center; overflow: elide; }
+            if root.phone.connected: VerticalLayout { alignment: center; Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.accent; } }
+        }
+        Text {
+            text: @tr("Paired {}", root.phone.paired) + " · " + (root.phone.connected ? @tr("Connected now") : root.phone.seen == "" ? @tr("Never connected") : @tr("Last seen {}", root.phone.seen));
+            color: Theme.muted;
+            font-size: 14px;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            height: 48px;
+            spacing: Theme.gap;
+            if root.phone.connected: Key { label: @tr("Disconnect"); kind: KeyKind.operator; font-size: 15px; clicked => { root.disconnect(); } }
+            Key { label: @tr("Revoke"); kind: KeyKind.operator; font-size: 15px; clicked => { root.revoke(); } }
+        }
+    }
+}
+
 // 07 · Settings: a list like Home (Theme, Language, Feedback, About); Theme and Language open
 // a picker drawer from the bottom.
 export component SettingsPage inherits Rectangle {
@@ -121,6 +166,17 @@ export component SettingsPage inherits Rectangle {
     in property <string> net-access-code: "unknown";
     in property <string> net-access-detail;
     callback grant-network-access();
+    // The phones paired with this laptop (host mode), and whether this app runs the host
+    // (false when another OmaControl host service already holds the ports).
+    in property <[PairedPhoneRow]> host-phones;
+    in property <bool> host-phones-live;
+    // Why the last revoke could not be saved, or "".
+    in property <string> host-phones-error;
+    callback revoke-phone(string);
+    callback disconnect-phone(string);
+    // The phone waiting on the Revoke confirmation.
+    property <string> revoking-id;
+    property <string> revoking-name;
     // 0 = the list, 1 = About, 2 = Feedback, 3 = Omarchy host.
     in-out property <int> tab: 0;
     // The bottom drawer: "", "theme" or "language".
@@ -176,9 +232,16 @@ export component SettingsPage inherits Rectangle {
         if root.host-status-code == "discovering" { return @tr("Looking…"); }
         if root.host-status-code == "pairing" { return @tr("Pairing…"); }
         if root.host-status-code == "connected" { return @tr("Connected"); }
-        if root.host-status-code == "paired" { return @tr("Paired"); }
+        if root.host-status-code == "paired" || root.host-status-code == "disconnected" { return @tr("Paired"); }
         if root.host-status-code == "error" { return @tr("Not connected"); }
         return @tr("Not paired");
+    }
+
+    function host-detail() -> string {
+        if root.host-status-code == "revoked" { return @tr("This laptop removed this phone. Pair again to continue."); }
+        if root.host-status-code == "disconnected" { return @tr("This laptop ended the session."); }
+        if root.host-status-detail == "" { return @tr("Find and pair this phone with an OmaControl host on your LAN."); }
+        return root.host-status-detail;
     }
 
     function net-access() -> string {
@@ -311,10 +374,23 @@ export component SettingsPage inherits Rectangle {
                             clicked => { root.grant-network-access(); }
                         }
                     }
+                    Rectangle { height: 6px; }
+                    Text { x: 8px; text: @tr("Paired phones"); color: Theme.muted; font-size: 19px; }
+                    if !root.host-phones-live: Text { x: 8px; text: @tr("Another OmaControl host service runs on this laptop, so its phones are not listed here."); color: Theme.muted; font-size: 14px; wrap: word-wrap; }
+                    if root.host-phones-live && root.host-phones.length == 0: Text { x: 8px; text: @tr("No phone is paired yet."); color: Theme.muted; font-size: 14px; wrap: word-wrap; }
+                    for phone in root.host-phones: PhoneRow {
+                        phone: phone;
+                        disconnect => { root.disconnect-phone(phone.id); }
+                        revoke => {
+                            root.revoking-id = phone.id;
+                            root.revoking-name = phone.name;
+                        }
+                    }
+                    if root.host-phones-error != "": Text { x: 8px; text: @tr("Not saved: {}", root.host-phones-error); color: Theme.muted; font-size: 14px; wrap: word-wrap; }
                 }
                 if !root.host-mode: VerticalLayout {
                     spacing: Theme.gap;
-                    Text { x: 8px; text: root.host-status-detail == "" ? @tr("Find and pair this phone with an OmaControl host on your LAN.") : root.host-status-detail; color: Theme.muted; font-size: 14px; wrap: word-wrap; }
+                    Text { x: 8px; text: root.host-detail(); color: Theme.muted; font-size: 14px; wrap: word-wrap; }
                     SettingRow { label: @tr("Omarchy host"); value: root.host-status(); }
                     if root.host-status-code == "connected": SettingRow {
                         label: @tr("Open desktop");
@@ -346,6 +422,17 @@ export component SettingsPage inherits Rectangle {
                 }
             }
         }
+    }
+
+    if root.revoking-id != "": Confirm {
+        title: @tr("Revoke {}?", root.revoking-name);
+        message: @tr("{} loses access to this laptop at once: its desktop view, input, audio and microphone stop. It must pair again to continue.", root.revoking-name);
+        action: @tr("Revoke");
+        confirmed => {
+            root.revoke-phone(root.revoking-id);
+            root.revoking-id = "";
+        }
+        cancelled => { root.revoking-id = ""; }
     }
 
     // The picker drawer slides up from the bottom; the current choice stays pinned on top.

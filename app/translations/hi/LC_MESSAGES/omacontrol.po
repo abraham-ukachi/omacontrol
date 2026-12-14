@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.9.16-beta\n"
+"Project-Id-Version: OmaControl 0.10.0-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Hindi\n"
@@ -637,3 +637,45 @@ msgstr "फ़ोन माइक चालू"
 msgid "Open desktop"
 msgstr "डेस्कटॉप खोलें"
 
+
+msgid "Paired {}"
+msgstr "युग्मित {}"
+
+msgid "Connected now"
+msgstr "अभी जुड़ा है"
+
+msgid "Never connected"
+msgstr "कभी नहीं जुड़ा"
+
+msgid "Last seen {}"
+msgstr "अंतिम बार देखा {}"
+
+msgid "Disconnect"
+msgstr "डिस्कनेक्ट करें"
+
+msgid "Revoke"
+msgstr "रद्द करें"
+
+msgid "This laptop removed this phone. Pair again to continue."
+msgstr "इस लैपटॉप ने यह फ़ोन हटा दिया। जारी रखने के लिए फिर से युग्मित करें।"
+
+msgid "This laptop ended the session."
+msgstr "इस लैपटॉप ने सत्र समाप्त कर दिया।"
+
+msgid "Paired phones"
+msgstr "युग्मित फ़ोन"
+
+msgid "Another OmaControl host service runs on this laptop, so its phones are not listed here."
+msgstr "इस लैपटॉप पर एक और OmaControl होस्ट सेवा चल रही है, इसलिए उसके फ़ोन यहाँ सूचीबद्ध नहीं हैं।"
+
+msgid "No phone is paired yet."
+msgstr "अभी तक कोई फ़ोन युग्मित नहीं है।"
+
+msgid "Not saved: {}"
+msgstr "सहेजा नहीं गया: {}"
+
+msgid "Revoke {}?"
+msgstr "{} की पहुँच रद्द करें?"
+
+msgid "{} loses access to this laptop at once: its desktop view, input, audio and microphone stop. It must pair again to continue."
+msgstr "{} इस लैपटॉप तक पहुँच तुरंत खो देता है: डेस्कटॉप दृश्य, इनपुट, ऑडियो और माइक्रोफ़ोन बंद हो जाते हैं। जारी रखने के लिए इसे फिर से युग्मित करना होगा।"

@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.9.16-beta\n"
+"Project-Id-Version: OmaControl 0.10.0-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Turkish\n"
@@ -637,3 +637,45 @@ msgstr "Telefon mikrofonu açık"
 msgid "Open desktop"
 msgstr "Masaüstünü aç"
 
+
+msgid "Paired {}"
+msgstr "Eşlendi {}"
+
+msgid "Connected now"
+msgstr "Şu an bağlı"
+
+msgid "Never connected"
+msgstr "Hiç bağlanmadı"
+
+msgid "Last seen {}"
+msgstr "Son görülme {}"
+
+msgid "Disconnect"
+msgstr "Bağlantıyı kes"
+
+msgid "Revoke"
+msgstr "İptal et"
+
+msgid "This laptop removed this phone. Pair again to continue."
+msgstr "Bu dizüstü bilgisayar bu telefonu kaldırdı. Devam etmek için yeniden eşleyin."
+
+msgid "This laptop ended the session."
+msgstr "Bu dizüstü bilgisayar oturumu sonlandırdı."
+
+msgid "Paired phones"
+msgstr "Eşlenmiş telefonlar"
+
+msgid "Another OmaControl host service runs on this laptop, so its phones are not listed here."
+msgstr "Bu dizüstü bilgisayarda başka bir OmaControl ana bilgisayar hizmeti çalışıyor, bu yüzden telefonları burada listelenmiyor."
+
+msgid "No phone is paired yet."
+msgstr "Henüz eşlenmiş telefon yok."
+
+msgid "Not saved: {}"
+msgstr "Kaydedilmedi: {}"
+
+msgid "Revoke {}?"
+msgstr "{} erişimi iptal edilsin mi?"
+
+msgid "{} loses access to this laptop at once: its desktop view, input, audio and microphone stop. It must pair again to continue."
+msgstr "{} bu dizüstü bilgisayara erişimini hemen kaybeder: masaüstü görünümü, giriş, ses ve mikrofon durur. Devam etmek için yeniden eşlenmesi gerekir."

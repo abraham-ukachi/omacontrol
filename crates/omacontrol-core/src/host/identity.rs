@@ -65,7 +65,15 @@ pub fn session_server_config(
     client_certs_pem: &[String],
 ) -> crate::Result<Arc<ServerConfig>> {
     let mut roots = RootCertStore::empty();
-    for pem in client_certs_pem {
+    // With no phone paired, the host's own certificate is the only anchor: no phone holds
+    // its key, so every phone's certificate is refused during the handshake with a TLS
+    // alert the phone can read as "not paired", instead of a silent hang-up.
+    let anchors: Vec<String> = if client_certs_pem.is_empty() {
+        vec![identity.cert_pem.clone()]
+    } else {
+        client_certs_pem.to_vec()
+    };
+    for pem in &anchors {
         let parsed = certs(&mut Cursor::new(pem.as_bytes()))
             .collect::<std::result::Result<Vec<_>, _>>()
             .map_err(|e| crate::Error::Protocol(format!("client cert: {e}")))?;
@@ -242,6 +250,15 @@ pub fn session_client_config(
     Ok(Arc::new(config))
 }
 
+/// The fingerprint of the first certificate in a PEM block, as [`fingerprint`] gives it for
+/// the DER bytes. `None` when the PEM holds no certificate.
+pub fn cert_pem_fingerprint(pem: &str) -> Option<String> {
+    certs(&mut Cursor::new(pem.as_bytes()))
+        .next()
+        .and_then(|cert| cert.ok())
+        .map(|cert| fingerprint(cert.as_ref()))
+}
+
 pub fn fingerprint(der: &[u8]) -> String {
     let digest = ring::digest::digest(&ring::digest::SHA256, der);
     B64.encode(digest.as_ref())
@@ -267,5 +284,14 @@ mod tests {
         assert!(pairing_client_config().is_ok());
         assert!(session_server_config(&host, std::slice::from_ref(&client.cert_pem)).is_ok());
         assert!(session_client_config(&client, &host.cert_pem).is_ok());
+        // No phone paired yet still gives a config (one that refuses every phone).
+        assert!(session_server_config(&host, &[]).is_ok());
+    }
+
+    #[test]
+    fn pem_fingerprint_matches_the_identity_id() {
+        let phone = HostIdentity::generate("OmaControl Phone").unwrap();
+        assert_eq!(cert_pem_fingerprint(&phone.cert_pem).as_deref(), Some(phone.id.as_str()));
+        assert_eq!(cert_pem_fingerprint("not a cert"), None);
     }
 }

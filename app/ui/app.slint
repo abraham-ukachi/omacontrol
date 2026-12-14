@@ -5,11 +5,11 @@ import { RemotePage } from "remote.slint";
 import { KeypadPage, ChannelRow } from "keypad.slint";
 import { MenuPage } from "menu.slint";
 import { AcPage, AcSetupPage, AcLearned, NecScanOverlay } from "ac.slint";
-import { SettingsPage } from "settings.slint";
+import { SettingsPage, PairedPhoneRow } from "settings.slint";
 import { DesktopPage } from "desktop.slint";
 import { PairRequestWindow } from "pair.slint";
 
-export { Theme, Feedback, DeviceRow, ChannelRow, AcLearned, PairRequestWindow }
+export { Theme, Feedback, DeviceRow, ChannelRow, AcLearned, PairRequestWindow, PairedPhoneRow }
 
 // Pages: 0 Devices · 1 Remote · 2 Channels & apps · 3 Menu · 4 AC · 5 AC setup · 6 Settings · 7 Host desktop
 export component AppWindow inherits Window {
@@ -52,6 +52,11 @@ export component AppWindow inherits Window {
     in property <bool> host-mode;
     in property <string> net-access-code: "unknown";
     in property <string> net-access-detail;
+    in property <[PairedPhoneRow]> host-phones;
+    in property <bool> host-phones-live;
+    in property <string> host-phones-error;
+    callback revoke-phone(string);
+    callback disconnect-phone(string);
     in property <bool> has-ir;
     in property <string> host-status-code: "unpaired";
     in property <string> host-status-detail;
@@ -398,6 +403,11 @@ export component AppWindow inherits Window {
             host-mode: root.host-mode;
             net-access-code: root.net-access-code;
             net-access-detail: root.net-access-detail;
+            host-phones: root.host-phones;
+            host-phones-live: root.host-phones-live;
+            host-phones-error: root.host-phones-error;
+            revoke-phone(id) => { root.revoke-phone(id); }
+            disconnect-phone(id) => { root.disconnect-phone(id); }
             host-discover => { root.host-discover(); }
             host-discover-cancel => { root.host-discover-cancel(); }
             host-select(i) => { root.host-select(i); }

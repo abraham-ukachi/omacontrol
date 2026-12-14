@@ -17,7 +17,7 @@ use std::cell::{Cell, RefCell};
 
 use omacontrol_core::feedback::{Feedback as FeedbackForm, Kind as FeedbackKind};
 use omacontrol_core::host::{
-    open_host_session, pair_host, HostAnnouncement, HostEvent, HostIdentity, MonitorInfo,
+    host_ended_session, host_refused, open_host_session, pair_host, HostAnnouncement, HostEvent, HostIdentity, MonitorInfo,
 };
 #[cfg(target_os = "android")]
 use omacontrol_core::host::{open_audio_stream, open_mic_stream};
@@ -195,6 +195,68 @@ fn start_linux_host_server(approval_tx: Sender<HostApprovalRequest>) -> Option<H
     }
 }
 
+/// The paired phones on Settings › Omarchy host: listed once a second (name, when it
+/// paired, here now or last seen), with Revoke and Disconnect wired to the running host.
+#[cfg(target_os = "linux")]
+fn wire_host_phones(
+    ui: &AppWindow,
+    controller: Option<omacontrol_host::HostController>,
+) -> Option<slint::Timer> {
+    ui.set_host_phones_live(controller.is_some());
+    let controller = controller?;
+    let last = Rc::new(RefCell::new(None::<Vec<omacontrol_host::PairedPhone>>));
+    let refresh = {
+        let (controller, last, weak) = (controller.clone(), last.clone(), ui.as_weak());
+        Rc::new(move || {
+            let phones = controller.phones();
+            if last.borrow().as_ref() == Some(&phones) {
+                return;
+            }
+            let rows: Vec<PairedPhoneRow> = phones
+                .iter()
+                .map(|phone| PairedPhoneRow {
+                    id: phone.device_id.clone().into(),
+                    name: phone.device_name.clone().into(),
+                    paired: omacontrol_host::local_date_time(phone.paired_at_unix).into(),
+                    seen: phone
+                        .last_seen_unix
+                        .map(omacontrol_host::local_date_time)
+                        .unwrap_or_default()
+                        .into(),
+                    connected: phone.connected,
+                })
+                .collect();
+            if let Some(ui) = weak.upgrade() {
+                ui.set_host_phones(ModelRc::from(Rc::new(VecModel::from(rows))));
+            }
+            *last.borrow_mut() = Some(phones);
+        })
+    };
+    refresh();
+    let (revoker, again, weak) = (controller.clone(), refresh.clone(), ui.as_weak());
+    ui.on_revoke_phone(move |id| {
+        let error = match revoker.revoke(&id) {
+            Ok(_) => String::new(),
+            Err(error) => {
+                log::error!("could not save the revoked phone: {error}");
+                error.to_string()
+            }
+        };
+        if let Some(ui) = weak.upgrade() {
+            ui.set_host_phones_error(error.into());
+        }
+        again();
+    });
+    let again = refresh.clone();
+    ui.on_disconnect_phone(move |id| {
+        controller.disconnect(&id);
+        again();
+    });
+    let timer = slint::Timer::default();
+    timer.start(slint::TimerMode::Repeated, Duration::from_secs(1), move || refresh());
+    Some(timer)
+}
+
 /// Root-owned helper that opens the host ports; installed by `scripts/install_release.sh`.
 #[cfg(target_os = "linux")]
 const NETGRANT_HELPER: &str = "/usr/local/lib/omacontrol/omacontrol-netgrant";
@@ -302,6 +364,20 @@ fn update_host_status(weak: &slint::Weak<AppWindow>, code: &str, detail: &str) {
         ui.set_host_status_code(code.into());
         ui.set_host_status_detail(detail.into());
     });
+}
+
+/// The host refused this phone (it revoked the pairing, or no longer knows the phone's
+/// certificate): forget the pairing so the next tap on the host pairs again, and say so.
+fn forget_paired_host(weak: &slint::Weak<AppWindow>, store: &Arc<Mutex<Store>>) {
+    {
+        let mut s = store.lock().unwrap();
+        s.paired_host = None;
+        if let Err(error) = s.save() {
+            log::warn!("could not forget the revoked host pairing: {error}");
+        }
+    }
+    let _ = weak.upgrade_in_event_loop(|ui| ui.set_hosts(ModelRc::default()));
+    update_host_status(weak, "revoked", "");
 }
 
 /// The first line of a message, cut to a length a status row can show.
@@ -2058,6 +2134,9 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
     ui.on_grant_network_access(|| {});
 
     #[cfg(target_os = "linux")]
+    let _host_phones_timer = wire_host_phones(&ui, host_server.as_ref().map(HostServer::controller));
+
+    #[cfg(target_os = "linux")]
     let _host_approval_timer = if host_server.is_some() {
         let pending = Rc::new(RefCell::new(None::<PendingHostApproval>));
         // The prompt is a window of its own on top of everything else: a request that arrives
@@ -2380,6 +2459,7 @@ fn spawn_worker(
                             "connected",
                             &pairing.accepted.host_name,
                         ),
+                        Err(error) if host_refused(&error) => forget_paired_host(&weak, &store),
                         Err(error) => update_host_status(
                             &weak,
                             "paired",
@@ -2924,7 +3004,13 @@ fn run_desktop_session(
     ) {
         Ok(session) => session,
         Err(error) => {
-            update_host_status(&weak, "error", &error.to_string());
+            if host_refused(&error) {
+                forget_paired_host(&weak, &store);
+            } else {
+                update_host_status(&weak, "error", &error.to_string());
+            }
+            *DESKTOP_JOBS.lock().unwrap() = None;
+            omacontrol_gestures::set_enabled(false);
             return;
         }
     };
@@ -2945,7 +3031,11 @@ fn run_desktop_session(
     // its own and no control waits on a refresh. Five frames in a row failing means the
     // session is gone; say so and close instead of spinning.
     let mut failures = 0u32;
+    // How the session ended, when the host ended it: `revoked`, `disconnected` or an error.
+    let mut ended: Option<(&str, String)> = None;
+    let mut last_probe: Option<std::time::Instant> = None;
     loop {
+        let mut error_seen = None;
         match jobs.recv_timeout(FEED_INTERVAL) {
             Ok(DesktopJob::Close | DesktopJob::Open) => break,
             Ok(job) => {
@@ -3042,31 +3132,59 @@ fn run_desktop_session(
                         .map(|_| ()),
                     DesktopJob::FocusMonitor(index) => focus_monitor(&mut session, &weak, index),
                 };
-                if let Err(error) = result {
-                    failures += 1;
-                    update_host_status(&weak, "open", &format!("{host_name} · {error}"));
-                } else {
-                    failures = 0;
+                match result {
+                    Err(error) => error_seen = Some(error),
+                    Ok(()) => failures = 0,
                 }
             }
-            Err(mpsc::RecvTimeoutError::Timeout) => {
-                if let Err(error) = grab_frame(&mut session, &weak) {
-                    failures += 1;
-                    update_host_status(&weak, "open", &format!("{host_name} · {error}"));
-                } else {
-                    failures = 0;
-                }
-            }
+            Err(mpsc::RecvTimeoutError::Timeout) => match grab_frame(&mut session, &weak) {
+                Err(error) => error_seen = Some(error),
+                Ok(()) => failures = 0,
+            },
             Err(mpsc::RecvTimeoutError::Disconnected) => break,
+        }
+        if let Some(error) = error_seen {
+            // The host said why it ended the session: revoked or disconnected.
+            if host_refused(&error) {
+                ended = Some(("revoked", String::new()));
+                break;
+            }
+            if host_ended_session(&error) {
+                ended = Some(("disconnected", String::new()));
+                break;
+            }
+            failures += 1;
+            update_host_status(&weak, "open", &format!("{host_name} · {error}"));
+            // A broken connection: at most every two seconds, dial again. The host's
+            // answer tells a revoked phone apart from a flaky network, and a healthy
+            // host simply takes the session back (still over mutual TLS).
+            if matches!(error, omacontrol_core::Error::Io(_))
+                && last_probe.is_none_or(|t| t.elapsed() >= Duration::from_secs(2))
+            {
+                last_probe = Some(std::time::Instant::now());
+                match open_host_session(
+                    &pairing.announcement,
+                    &identity,
+                    &pairing.accepted.host_cert_pem,
+                    &identity.id,
+                ) {
+                    Ok(fresh) => {
+                        session = fresh;
+                        failures = 0;
+                        update_host_status(&weak, "open", &host_name);
+                    }
+                    Err(error) if host_refused(&error) => {
+                        ended = Some(("revoked", String::new()));
+                        break;
+                    }
+                    Err(_) => {}
+                }
+            }
         }
         // At 10 fps, fifty failed frames in a row mean the session is truly gone;
         // five would cut a healthy session off on a single Wi-Fi hiccup.
         if failures >= 50 {
-            update_host_status(
-                &weak,
-                "error",
-                &format!("{host_name} · the session stopped responding"),
-            );
+            ended = Some(("error", format!("{host_name} · the session stopped responding")));
             break;
         }
     }
@@ -3086,7 +3204,12 @@ fn run_desktop_session(
         *AIR_MOUSE.lock().unwrap() = (0.0, 0.0, None);
         android_ui::set_fullscreen(false);
     }
-    update_host_status(&weak, "paired", &host_name);
+    match ended {
+        Some(("revoked", _)) => forget_paired_host(&weak, &store),
+        Some((code, detail)) if !detail.is_empty() => update_host_status(&weak, code, &detail),
+        Some((code, _)) => update_host_status(&weak, code, &host_name),
+        None => update_host_status(&weak, "paired", &host_name),
+    }
     let _ = weak.upgrade_in_event_loop(|ui| {
         ui.set_host_air_mouse(false);
         ui.set_host_fullscreen(false);

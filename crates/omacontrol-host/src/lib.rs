@@ -16,7 +16,7 @@ pub mod server;
 pub mod state;
 pub mod store;
 
-pub use server::{start, HostConfig, HostServer};
+pub use server::{start, HostConfig, HostController, HostServer, PairedPhone};
 pub use state::{HostState, SessionInfo};
 pub use store::HostStore;
 
@@ -33,6 +33,26 @@ pub fn capabilities() -> omacontrol_core::host::HostCapabilities {
         mic_in: false,
     }
 }
+/// A Unix time as the local date and time, `2026-12-14 15:04`, for the paired-phones list.
+pub fn local_date_time(unix: u64) -> String {
+    let Ok(time) = libc::time_t::try_from(unix) else {
+        return String::new();
+    };
+    // SAFETY: `localtime_r` only writes the `tm` we own; a zeroed `tm` is a valid start.
+    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
+    if unsafe { libc::localtime_r(&time, &mut tm) }.is_null() {
+        return String::new();
+    }
+    format!(
+        "{:04}-{:02}-{:02} {:02}:{:02}",
+        tm.tm_year + 1900,
+        tm.tm_mon + 1,
+        tm.tm_mday,
+        tm.tm_hour,
+        tm.tm_min
+    )
+}
+
 /// Strips the dynamic-library environment from a system tool's command. An app launched from
 /// a development shell or an AppImage can otherwise pass its own libraries down, and the tool
 /// fails with loader errors before it runs.

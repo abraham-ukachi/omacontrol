@@ -17,7 +17,7 @@ pub mod wire;
 pub use discovery::{discover, discover_cancellable, discover_first, HostAnnouncement, SERVICE_TYPE};
 pub use keys::{key_name, keycode};
 pub use protocol::{
-    AudioStarted, HostCapabilities, HostCommand, HostError, HostEvent, MonitorInfo, PairAccept,
+    AudioStarted, CLOSED_DISCONNECTED, CLOSED_REVOKED, NOT_PAIRED, HostCapabilities, HostCommand, HostError, HostEvent, MonitorInfo, PairAccept,
     PairRequest, SessionHello, SessionWelcome,
 };
 
@@ -27,11 +27,11 @@ pub const DEFAULT_PORT: u16 = 8765;
 pub const SESSION_PORT: u16 = 8766;
 
 pub use client::{
-    open_audio_stream, open_host_session, open_mic_stream, pair_host, AudioStream, HostSession,
-    MicStream,
+    host_ended_session, host_refused, open_audio_stream, open_host_session, open_mic_stream,
+    pair_host, AudioStream, HostSession, MicStream,
 };
 pub use identity::{
-    fingerprint, pairing_client_config, pairing_server_config, session_client_config,
+    cert_pem_fingerprint, fingerprint, pairing_client_config, pairing_server_config, session_client_config,
     session_server_config, HostIdentity,
 };
 pub use pairing::{generate_code, verify_code, PairedDevice, PendingPairing};
