@@ -1,0 +1,289 @@
+#!/usr/bin/env bash
+# omacontrol-update: installs the newest OmaControl Linux release for your update channel.
+#
+#   omacontrol-update           # same as --now
+#   omacontrol-update --now     # check, and install when a newer release exists
+#   omacontrol-update --check   # dry run: only say what it would install
+#
+# User-level, no sudo: it downloads the release tarball and SHA256SUMS to a temporary
+# directory, refuses anything whose digest is missing or wrong, then installs with the
+# tarball's own install_release.sh (--from … --user-only), which keeps the previous binaries
+# as .old and puts them back when the install fails. The root-owned network helper is never
+# touched: when a release changes it, you get told to run install_release.sh yourself.
+#
+# The channel is ~/.config/omacontrol/update-channel ("stable" or "beta"; the app writes it
+# from Settings › Updates). Without that file, a beta build follows beta and a stable build
+# follows stable. Stable only takes releases with no pre-release suffix that GitHub doesn't
+# mark as a prerelease; beta takes the newest of all.
+#
+# It logs to stdout (the journal, under omacontrol-update.timer) and sends a desktop
+# notification after an update when notify-send is there. A running OmaControl is never
+# killed: restarting it applies the update (an omacontrol-host user service, if you run one,
+# is restarted for you).
+#
+# For tests: OMACONTROL_UPDATE_API (the release list URL), OMACONTROL_UPDATE_DOWNLOADS (the
+# download base URL), OMACONTROL_UPDATE_INSTALLED (pretend this version is installed) and
+# OMACONTROL_UPDATE_CHANNEL (override the channel). file:// URLs work.
+set -euo pipefail
+
+repo="abraham-ukachi/omacontrol"
+asset="omacontrol-linux-x86_64.tar.gz"
+api="${OMACONTROL_UPDATE_API:-https://api.github.com/repos/$repo/releases}"
+downloads="${OMACONTROL_UPDATE_DOWNLOADS:-https://github.com/$repo/releases/download}"
+bin_dir="$HOME/.local/bin"
+share_dir="$HOME/.local/share/omacontrol"
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/omacontrol"
+run_dir="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}"
+
+log() { echo "omacontrol-update: $*"; }
+warn() { echo "omacontrol-update: $*" >&2; }
+
+# --- Versions -----------------------------------------------------------------------------
+
+# Whether $1 is X.Y.Z or X.Y.Z-suffix (a leading v and +build metadata are allowed).
+semver_valid() {
+    [[ "$1" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]
+}
+
+# Prints -1, 0 or 1 as $1 is older than, the same as or newer than $2, the SemVer way:
+# 0.9.16-beta < 0.10.0-beta < 0.11.0-beta, and 1.0.0-beta < 1.0.0.
+semver_cmp() {
+    local a="${1#v}" b="${2#v}"
+    a="${a%%+*}"
+    b="${b%%+*}"
+    local a_pre="" b_pre=""
+    [[ "$a" == *-* ]] && a_pre="${a#*-}"
+    [[ "$b" == *-* ]] && b_pre="${b#*-}"
+    local a_core="${a%%-*}" b_core="${b%%-*}"
+    local -a x y
+    IFS=. read -r -a x <<<"$a_core"
+    IFS=. read -r -a y <<<"$b_core"
+    local i
+    for i in 0 1 2; do
+        if ((10#${x[i]} > 10#${y[i]})); then echo 1; return; fi
+        if ((10#${x[i]} < 10#${y[i]})); then echo -1; return; fi
+    done
+    # A release beats any pre-release of the same version.
+    if [ -z "$a_pre" ] && [ -z "$b_pre" ]; then echo 0; return; fi
+    if [ -z "$a_pre" ]; then echo 1; return; fi
+    if [ -z "$b_pre" ]; then echo -1; return; fi
+    local -a p q
+    IFS=. read -r -a p <<<"$a_pre"
+    IFS=. read -r -a q <<<"$b_pre"
+    local n=${#p[@]}
+    ((${#q[@]} > n)) && n=${#q[@]}
+    for ((i = 0; i < n; i++)); do
+        if [ $i -ge ${#p[@]} ]; then echo -1; return; fi
+        if [ $i -ge ${#q[@]} ]; then echo 1; return; fi
+        local l="${p[i]}" r="${q[i]}"
+        if [[ "$l" =~ ^[0-9]+$ ]] && [[ "$r" =~ ^[0-9]+$ ]]; then
+            if ((10#$l > 10#$r)); then echo 1; return; fi
+            if ((10#$l < 10#$r)); then echo -1; return; fi
+        elif [[ "$l" =~ ^[0-9]+$ ]]; then
+            echo -1; return
+        elif [[ "$r" =~ ^[0-9]+$ ]]; then
+            echo 1; return
+        elif [[ "$l" > "$r" ]]; then
+            echo 1; return
+        elif [[ "$l" < "$r" ]]; then
+            echo -1; return
+        fi
+    done
+    echo 0
+}
+
+semver_gt() { [ "$(semver_cmp "$1" "$2")" = 1 ]; }
+
+# --- Releases -----------------------------------------------------------------------------
+
+# Reads the API's release list on stdin; prints "tag draft prerelease" per release.
+# (No jq needed: GitHub lists tag_name before draft and prerelease in every release.)
+list_releases() {
+    tr ',' '\n' | awk '
+        /"tag_name"[[:space:]]*:/ {
+            t = $0
+            sub(/.*"tag_name"[[:space:]]*:[[:space:]]*"/, "", t)
+            sub(/".*/, "", t)
+            d = "false"
+        }
+        /"draft"[[:space:]]*:/ { d = ($0 ~ /true/) ? "true" : "false" }
+        /"prerelease"[[:space:]]*:/ {
+            if (t != "") { print t, d, (($0 ~ /true/) ? "true" : "false"); t = "" }
+        }'
+}
+
+# Reads "tag draft prerelease" lines on stdin; prints the newest tag the channel ($1) takes.
+pick_release() {
+    local channel="$1" best="" tag draft pre
+    while read -r tag draft pre; do
+        [ "$draft" = true ] && continue
+        semver_valid "$tag" || continue
+        if [ "$channel" = stable ]; then
+            [ "$pre" = true ] && continue
+            [[ "${tag%%+*}" == *-* ]] && continue
+        fi
+        if [ -z "$best" ] || semver_gt "$tag" "$best"; then
+            best="$tag"
+        fi
+    done
+    [ -n "$best" ] && echo "$best"
+    return 0
+}
+
+# The installed version ("0.10.0-beta"), or nothing when OmaControl isn't installed.
+installed_version() {
+    if [ -n "${OMACONTROL_UPDATE_INSTALLED:-}" ]; then
+        echo "$OMACONTROL_UPDATE_INSTALLED"
+    elif [ -x "$bin_dir/omacontrol" ]; then
+        "$bin_dir/omacontrol" --version 2>/dev/null | awk '{ print $2; exit }'
+    fi
+}
+
+# stable or beta: the override, the app's choice, else what the installed build is.
+update_channel() {
+    local channel="${OMACONTROL_UPDATE_CHANNEL:-}"
+    if [ -z "$channel" ] && [ -f "$config_dir/update-channel" ]; then
+        channel="$(tr -d '[:space:]' <"$config_dir/update-channel" | tr '[:upper:]' '[:lower:]')"
+    fi
+    case "$channel" in
+        stable | beta) echo "$channel" ;;
+        *) if [[ "${1:-}" == *-* ]]; then echo beta; else echo stable; fi ;;
+    esac
+}
+
+# The digest SHA256SUMS ($1) lists for $2, or nothing.
+expected_digest() {
+    awk -v f="$2" '{ n = $2; sub(/^\*/, "", n) } n == f && $1 ~ /^[0-9a-fA-F]+$/ && length($1) == 64 { print tolower($1); exit }' "$1"
+}
+
+notify() {
+    if command -v notify-send >/dev/null; then
+        notify-send --app-name=OmaControl --icon=omacontrol "$@" >/dev/null 2>&1 || true
+    fi
+}
+
+# --- Main ---------------------------------------------------------------------------------
+
+main() {
+    local mode=now
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --now) mode=now ;;
+            --check | --dry-run) mode=check ;;
+            -h | --help)
+                sed -n '2,6s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
+                return 0
+                ;;
+            *) warn "unknown option: $1"; return 2 ;;
+        esac
+        shift
+    done
+
+    # One run at a time (the timer and the app's Update button may meet).
+    mkdir -p "$run_dir"
+    exec 9>"$run_dir/omacontrol-update.lock"
+    if command -v flock >/dev/null && ! flock -n 9; then
+        log "another update is already running"
+        return 0
+    fi
+
+    local current channel releases latest
+    current="$(installed_version)"
+    if [ -z "$current" ]; then
+        warn "OmaControl is not installed in $bin_dir: run install_release.sh first"
+        return 1
+    fi
+    channel="$(update_channel "$current")"
+
+    if ! releases="$(curl -fsSL --retry 2 --connect-timeout 15 -H 'Accept: application/vnd.github+json' "$api")"; then
+        warn "could not reach the release list ($api)"
+        return 1
+    fi
+    latest="$(printf '%s\n' "$releases" | list_releases | pick_release "$channel")"
+    if [ -z "$latest" ]; then
+        log "no $channel release found; installed $current"
+        return 0
+    fi
+    if ! semver_gt "$latest" "$current"; then
+        log "up to date: $current is the newest $channel release ($latest)"
+        return 0
+    fi
+    local version="${latest#v}"
+    if [ "$mode" = check ]; then
+        log "update available: $current -> $version ($channel channel)"
+        return 0
+    fi
+
+    log "updating $current -> $version ($channel channel)"
+    local work
+    work="$(mktemp -d)"
+    # shellcheck disable=SC2064 # expand now: $work is local
+    trap "rm -rf '$work'" EXIT
+
+    if ! curl -fsSL --retry 2 -o "$work/$asset" "$downloads/$latest/$asset"; then
+        warn "could not download $asset of $latest"
+        return 1
+    fi
+    if ! curl -fsSL --retry 2 -o "$work/SHA256SUMS" "$downloads/$latest/SHA256SUMS"; then
+        warn "$latest has no SHA256SUMS: refusing to install an unverified build"
+        return 1
+    fi
+    local expected actual
+    expected="$(expected_digest "$work/SHA256SUMS" "$asset")"
+    if [ -z "$expected" ]; then
+        warn "SHA256SUMS of $latest has no entry for $asset: not installing"
+        return 1
+    fi
+    actual="$(sha256sum "$work/$asset" | cut -d' ' -f1)"
+    if [ "$actual" != "$expected" ]; then
+        warn "checksum mismatch for $asset: got $actual, SHA256SUMS says $expected; not installing"
+        return 1
+    fi
+    log "verified $asset ($actual)"
+
+    # The new release's own installer, else the installed copy.
+    local installer=""
+    mkdir -p "$work/x"
+    if tar xzf "$work/$asset" -C "$work/x" 2>/dev/null && [ -f "$work/x/install_release.sh" ]; then
+        installer="$work/x/install_release.sh"
+    elif [ -f "$share_dir/install_release.sh" ]; then
+        installer="$share_dir/install_release.sh"
+    else
+        warn "no install_release.sh in the tarball or $share_dir"
+        return 1
+    fi
+
+    local status=0
+    bash "$installer" --from "$work/$asset" --user-only "$latest" || status=$?
+    if [ "$status" != 0 ] && [ "$status" != 3 ]; then
+        warn "installing $version failed (the previous version is still installed)"
+        notify "OmaControl update failed" "Version $version could not be installed; $current is still installed."
+        return 1
+    fi
+
+    local now
+    now="$(installed_version)"
+    if [ -z "${OMACONTROL_UPDATE_INSTALLED:-}" ] && [ "$now" != "$version" ]; then
+        warn "installed, but omacontrol --version says $now, not $version"
+    fi
+
+    local body=""
+    if command -v systemctl >/dev/null && systemctl --user --quiet is-active omacontrol-host.service 2>/dev/null; then
+        systemctl --user try-restart omacontrol-host.service && log "restarted omacontrol-host.service"
+    fi
+    if command -v pgrep >/dev/null && pgrep -u "$(id -u)" -x omacontrol >/dev/null 2>&1; then
+        body="Restart OmaControl to use it."
+        log "OmaControl is running: restarting it applies the update"
+    fi
+    if [ "$status" = 3 ]; then
+        body="${body:+$body }The network helper changed: run install_release.sh once to update it (it needs sudo)."
+        warn "the network helper (root-owned) changed: run scripts/install_release.sh to update it"
+    fi
+    log "updated to $version"
+    notify "OmaControl updated to $version" "$body"
+    return 0
+}
+
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+    main "$@"
+fi

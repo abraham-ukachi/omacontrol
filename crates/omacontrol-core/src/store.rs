@@ -47,6 +47,15 @@ pub struct Store {
     /// The remote's D-pad: round (a ring around OK) instead of boxy keys.
     #[serde(default)]
     pub dpad_round: bool,
+    /// The update channel (`"stable"` or `"beta"`), or `None` to follow the running build.
+    #[serde(default)]
+    pub update_channel: Option<String>,
+    /// The version whose update prompt was dismissed with "Later".
+    #[serde(default)]
+    pub update_snoozed: Option<String>,
+    /// Whether Android already asked for the notification permission (it asks once).
+    #[serde(default)]
+    pub notifications_asked: bool,
     #[serde(skip)]
     path: PathBuf,
 }

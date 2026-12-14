@@ -50,7 +50,7 @@ And it wears every **Omarchy theme** 🎨: Tokyo Night, Gruvbox, Rose Pine, Flex
 | 4 | *`Menu`* | Devices, Remote, Channels & apps, Settings |
 | 5 | *`AC`* | Air conditioners over IR: power, mode, fan, − 22° +, timer, sleep & swing |
 | 6 | *`AC setup`* | Tries each protocol, a pasted code (**Pronto**, raw, Flipper `.ir` or LIRC), or searches Flipper-IRDB online; long-press **Test** for a warned, cancellable 675-candidate NEC sweep; review a match with **Previous**/**Next** to replay candidates before saving |
-| 7 | *`Settings`* | **Language** (system default or a supported language), **Theme** (all 23 Omarchy themes), **About** (including this app's LAN IP) and **Feedback**; Omarchy host discovery can be cancelled |
+| 7 | *`Settings`* | **Language** (system default or a supported language), **Theme** (all 23 Omarchy themes), **Updates** (Stable or Beta channel, **Check now**, the current version), **About** (including this app's LAN IP) and **Feedback**; Omarchy host discovery can be cancelled |
 | 8 | *`Host desktop`* | The paired Omarchy laptop's screen: drag to move the pointer, tap to click, type to the host's keyboard, and set its brightness or focus a monitor; still frames are captured on demand |
 
 > TIP: Tap the device's name at the top of the Remote, Channels or AC screen to jump back to your devices.
@@ -131,9 +131,29 @@ install -Dm644 omacontrol.png ~/.local/share/icons/hicolor/512x512/apps/omacontr
 sudo install -Dm755 omacontrol-netgrant /usr/local/lib/omacontrol/omacontrol-netgrant
 ```
 
-`scripts/install_release.sh` does the same from the latest release and also installs the network helper as root-owned in `/usr/local/lib/omacontrol`. The desktop entry makes OmaControl available in the app launcher. The Linux app starts the LAN host service when launched if it is not already active, and asks you to approve each pairing request in an always-on-top prompt (the host on this laptop is hidden from discovery: a device cannot pair with itself). On Android, tap **Add → Omarchy Laptop** to open host discovery; it stops at the first host it finds, searches for up to one minute, and can be stopped at any time. Discovery uses mDNS, so laptops can use changing DHCP addresses without per-laptop IP configuration. Both devices must be on the same LAN, and mDNS needs UDP `5353`.
+`scripts/install_release.sh` does the same from the latest release (verified against its `SHA256SUMS`), also installs the updater (see [Automatic updates](#automatic-updates)) and installs the network helper as root-owned in `/usr/local/lib/omacontrol`. The desktop entry makes OmaControl available in the app launcher. The Linux app starts the LAN host service when launched if it is not already active, and asks you to approve each pairing request in an always-on-top prompt (the host on this laptop is hidden from discovery: a device cannot pair with itself). On Android, tap **Add → Omarchy Laptop** to open host discovery; it stops at the first host it finds, searches for up to one minute, and can be stopped at any time. Discovery uses mDNS, so laptops can use changing DHCP addresses without per-laptop IP configuration. Both devices must be on the same LAN, and mDNS needs UDP `5353`.
 
 The host ports (TCP `8765` and `8766`) only need to be open to private networks. The installer does that for you; when a firewall blocks them, **Settings › Omarchy host** shows *Blocked* and an **Allow network access** button, which opens your system's authentication dialog and then allows those ports to `10.0.0.0/8`, `172.16.0.0/12` and `192.168.0.0/16` through ufw or firewalld. No device or subnet address is hardcoded, so a new phone or a new DHCP lease keeps working. The standalone `omacontrol-host` binary remains available when you want to run the service separately; started from a terminal it asks for approval there, and without a terminal it refuses to pair rather than approving silently. After pairing, **Open desktop** shows the laptop's screen on the phone: drag moves the pointer, a tap clicks, the text row types on the host's keyboard, and the slider and monitor buttons set the backlight and focus a screen. Input injection uses `ydotool` (with the Omarchy user in the `input` group), the view uses `grim` and ImageMagick, brightness uses `brightnessctl`, and monitors come from `hyprctl`; a control only shows on the phone when the host can actually do it. The bundle targets x86_64 Omarchy/Arch Linux and uses the system Wayland, Fontconfig and xkbcommon libraries.
+
+### Automatic updates
+
+Run this once on the laptop (nothing to clone; it needs `curl` and asks for `sudo` only to install the firewall helper):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/abraham-ukachi/omacontrol/main/scripts/install_release.sh | bash -s -- --auto-update
+```
+
+It installs the newest release into `~/.local`, plus `~/.local/bin/omacontrol-update` and a systemd **user** timer (`~/.config/systemd/user/omacontrol-update.{service,timer}`) that checks GitHub 2 minutes after boot and every 6 hours. A newer release for your channel (**Settings › Updates**: Stable, or Beta for every preview; a beta build follows Beta until you change it) is downloaded, checked against the release's `SHA256SUMS`, and installed without `sudo`; the previous binaries are kept and put back if the install fails. A running OmaControl is never killed: you get a notification, and restarting it applies the update. If a release changes the root-owned firewall helper, the notification asks you to run the install command once more.
+
+```sh
+omacontrol-update --check                                   # what would be installed, if anything
+omacontrol-update --now                                     # check and install right away
+systemctl --user list-timers omacontrol-update.timer        # when it runs next
+journalctl --user -u omacontrol-update                      # what it did
+curl -fsSL https://raw.githubusercontent.com/abraham-ukachi/omacontrol/main/scripts/install_release.sh | bash -s -- --no-auto-update   # turn it off
+```
+
+The apps also check for updates while they're open (on launch and every 6 hours) and offer **Update** / **Later** (Later skips that version): Android downloads the APK, verifies it against `SHA256SUMS` and hands it to the system installer (allow *Install unknown apps* for OmaControl once; it upgrades in place), the Linux app runs `omacontrol-update --now`, and iOS opens the release page.
 
 ### iPhone and iPad (iOS 15+)
 

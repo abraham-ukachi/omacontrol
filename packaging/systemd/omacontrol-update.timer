@@ -1,0 +1,12 @@
+[Unit]
+Description=Check for OmaControl updates every 6 hours
+Documentation=https://github.com/abraham-ukachi/omacontrol#automatic-updates
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=6h
+RandomizedDelaySec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

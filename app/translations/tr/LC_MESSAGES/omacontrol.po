@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.10.0-beta\n"
+"Project-Id-Version: OmaControl 0.11.0-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Turkish\n"
@@ -679,3 +679,69 @@ msgstr "{} erişimi iptal edilsin mi?"
 
 msgid "{} loses access to this laptop at once: its desktop view, input, audio and microphone stop. It must pair again to continue."
 msgstr "{} bu dizüstü bilgisayara erişimini hemen kaybeder: masaüstü görünümü, giriş, ses ve mikrofon durur. Devam etmek için yeniden eşlenmesi gerekir."
+
+msgid "OmaControl {} is available"
+msgstr "OmaControl {} kullanılabilir"
+
+msgid "Open OmaControl to update."
+msgstr "Güncellemek için OmaControl'ü açın."
+
+msgid "Updates"
+msgstr "Güncellemeler"
+
+msgid "Download it, check it and hand it to Android's installer? Your devices and settings stay."
+msgstr "İndirilsin, doğrulansın ve Android yükleyicisine verilsin mi? Cihazlarınız ve ayarlarınız korunur."
+
+msgid "Open the release page to download it?"
+msgstr "İndirmek için sürüm sayfası açılsın mı?"
+
+msgid "Install it now? Restart OmaControl afterwards to use it."
+msgstr "Şimdi yüklensin mi? Kullanmak için ardından OmaControl'ü yeniden başlatın."
+
+msgid "Update"
+msgstr "Güncelle"
+
+msgid "Later"
+msgstr "Daha sonra"
+
+msgid "Stable"
+msgstr "Kararlı"
+
+msgid "Beta"
+msgstr "Beta"
+
+msgid "You're up to date"
+msgstr "Güncelsiniz"
+
+msgid "Version {} is available"
+msgstr "{} sürümü kullanılabilir"
+
+msgid "Could not check for updates"
+msgstr "Güncellemeler denetlenemedi"
+
+msgid "Downloading…"
+msgstr "İndiriliyor…"
+
+msgid "Installing…"
+msgstr "Yükleniyor…"
+
+msgid "Updated to {}. Restart OmaControl to use it."
+msgstr "{} sürümüne güncellendi. Kullanmak için OmaControl'ü yeniden başlatın."
+
+msgid "Allow installs from OmaControl, then tap Update again."
+msgstr "OmaControl'den yüklemelere izin verin, ardından Güncelle'ye yeniden dokunun."
+
+msgid "Update failed: {}"
+msgstr "Güncelleme başarısız: {}"
+
+msgid "Stable gets finished releases only. Beta also gets every preview, a few days earlier."
+msgstr "Kararlı kanal yalnızca tamamlanmış sürümleri alır. Beta her ön sürümü de birkaç gün önce alır."
+
+msgid "Update channel"
+msgstr "Güncelleme kanalı"
+
+msgid "Current version"
+msgstr "Geçerli sürüm"
+
+msgid "Check now"
+msgstr "Şimdi denetle"

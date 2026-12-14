@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.10.0-beta\n"
+"Project-Id-Version: OmaControl 0.11.0-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Japanese\n"
@@ -679,3 +679,69 @@ msgstr "{} を取り消しますか？"
 
 msgid "{} loses access to this laptop at once: its desktop view, input, audio and microphone stop. It must pair again to continue."
 msgstr "{} はこのノートPCへのアクセスをすぐに失います。デスクトップ表示、入力、音声、マイクが停止します。続けるにはもう一度ペアリングが必要です。"
+
+msgid "OmaControl {} is available"
+msgstr "OmaControl {} が利用可能です"
+
+msgid "Open OmaControl to update."
+msgstr "OmaControl を開いてアップデートしてください。"
+
+msgid "Updates"
+msgstr "アップデート"
+
+msgid "Download it, check it and hand it to Android's installer? Your devices and settings stay."
+msgstr "ダウンロードして検証し、Android のインストーラーに渡しますか？デバイスと設定はそのまま残ります。"
+
+msgid "Open the release page to download it?"
+msgstr "リリースページを開いてダウンロードしますか？"
+
+msgid "Install it now? Restart OmaControl afterwards to use it."
+msgstr "今すぐインストールしますか？使うにはその後 OmaControl を再起動してください。"
+
+msgid "Update"
+msgstr "アップデート"
+
+msgid "Later"
+msgstr "後で"
+
+msgid "Stable"
+msgstr "安定版"
+
+msgid "Beta"
+msgstr "ベータ版"
+
+msgid "You're up to date"
+msgstr "最新の状態です"
+
+msgid "Version {} is available"
+msgstr "バージョン {} が利用可能です"
+
+msgid "Could not check for updates"
+msgstr "アップデートを確認できませんでした"
+
+msgid "Downloading…"
+msgstr "ダウンロード中…"
+
+msgid "Installing…"
+msgstr "インストール中…"
+
+msgid "Updated to {}. Restart OmaControl to use it."
+msgstr "{} にアップデートしました。使うには OmaControl を再起動してください。"
+
+msgid "Allow installs from OmaControl, then tap Update again."
+msgstr "OmaControl からのインストールを許可してから、もう一度「アップデート」をタップしてください。"
+
+msgid "Update failed: {}"
+msgstr "アップデートに失敗しました: {}"
+
+msgid "Stable gets finished releases only. Beta also gets every preview, a few days earlier."
+msgstr "安定版は完成したリリースのみを受け取ります。ベータ版はすべてのプレビューも数日早く受け取ります。"
+
+msgid "Update channel"
+msgstr "アップデートチャンネル"
+
+msgid "Current version"
+msgstr "現在のバージョン"
+
+msgid "Check now"
+msgstr "今すぐ確認"

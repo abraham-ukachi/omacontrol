@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.10.0-beta\n"
+"Project-Id-Version: OmaControl 0.11.0-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: German\n"
@@ -679,3 +679,69 @@ msgstr "{} widerrufen?"
 
 msgid "{} loses access to this laptop at once: its desktop view, input, audio and microphone stop. It must pair again to continue."
 msgstr "{} verliert sofort den Zugriff auf diesen Laptop: Desktop-Ansicht, Eingabe, Audio und Mikrofon stoppen. Es muss erneut gekoppelt werden, um fortzufahren."
+
+msgid "OmaControl {} is available"
+msgstr "OmaControl {} ist verfügbar"
+
+msgid "Open OmaControl to update."
+msgstr "Öffne OmaControl, um zu aktualisieren."
+
+msgid "Updates"
+msgstr "Updates"
+
+msgid "Download it, check it and hand it to Android's installer? Your devices and settings stay."
+msgstr "Herunterladen, prüfen und an das Android-Installationsprogramm übergeben? Deine Geräte und Einstellungen bleiben erhalten."
+
+msgid "Open the release page to download it?"
+msgstr "Die Release-Seite öffnen, um es herunterzuladen?"
+
+msgid "Install it now? Restart OmaControl afterwards to use it."
+msgstr "Jetzt installieren? Starte OmaControl danach neu, um es zu verwenden."
+
+msgid "Update"
+msgstr "Aktualisieren"
+
+msgid "Later"
+msgstr "Später"
+
+msgid "Stable"
+msgstr "Stabil"
+
+msgid "Beta"
+msgstr "Beta"
+
+msgid "You're up to date"
+msgstr "Du bist auf dem neuesten Stand"
+
+msgid "Version {} is available"
+msgstr "Version {} ist verfügbar"
+
+msgid "Could not check for updates"
+msgstr "Nach Updates suchen fehlgeschlagen"
+
+msgid "Downloading…"
+msgstr "Wird heruntergeladen…"
+
+msgid "Installing…"
+msgstr "Wird installiert…"
+
+msgid "Updated to {}. Restart OmaControl to use it."
+msgstr "Auf {} aktualisiert. Starte OmaControl neu, um es zu verwenden."
+
+msgid "Allow installs from OmaControl, then tap Update again."
+msgstr "Erlaube Installationen von OmaControl und tippe dann erneut auf Aktualisieren."
+
+msgid "Update failed: {}"
+msgstr "Update fehlgeschlagen: {}"
+
+msgid "Stable gets finished releases only. Beta also gets every preview, a few days earlier."
+msgstr "Stabil erhält nur fertige Versionen. Beta erhält zusätzlich jede Vorschau, ein paar Tage früher."
+
+msgid "Update channel"
+msgstr "Update-Kanal"
+
+msgid "Current version"
+msgstr "Aktuelle Version"
+
+msgid "Check now"
+msgstr "Jetzt prüfen"

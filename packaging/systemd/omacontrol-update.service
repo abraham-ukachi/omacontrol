@@ -1,0 +1,12 @@
+[Unit]
+Description=Check for and install OmaControl updates
+Documentation=https://github.com/abraham-ukachi/omacontrol#automatic-updates
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/omacontrol-update --now
+# A download that hangs must not hold the timer forever.
+TimeoutStartSec=15min
+Nice=10

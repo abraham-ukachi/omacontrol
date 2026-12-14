@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.10.0-beta\n"
+"Project-Id-Version: OmaControl 0.11.0-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Russian\n"
@@ -679,3 +679,69 @@ msgstr "Отозвать {}?"
 
 msgid "{} loses access to this laptop at once: its desktop view, input, audio and microphone stop. It must pair again to continue."
 msgstr "{} сразу теряет доступ к этому ноутбуку: просмотр рабочего стола, ввод, звук и микрофон останавливаются. Чтобы продолжить, нужно снова выполнить сопряжение."
+
+msgid "OmaControl {} is available"
+msgstr "Доступна OmaControl {}"
+
+msgid "Open OmaControl to update."
+msgstr "Откройте OmaControl, чтобы обновить."
+
+msgid "Updates"
+msgstr "Обновления"
+
+msgid "Download it, check it and hand it to Android's installer? Your devices and settings stay."
+msgstr "Скачать, проверить и передать установщику Android? Ваши устройства и настройки сохранятся."
+
+msgid "Open the release page to download it?"
+msgstr "Открыть страницу выпуска, чтобы скачать?"
+
+msgid "Install it now? Restart OmaControl afterwards to use it."
+msgstr "Установить сейчас? Затем перезапустите OmaControl, чтобы начать пользоваться."
+
+msgid "Update"
+msgstr "Обновить"
+
+msgid "Later"
+msgstr "Позже"
+
+msgid "Stable"
+msgstr "Стабильный"
+
+msgid "Beta"
+msgstr "Бета"
+
+msgid "You're up to date"
+msgstr "У вас последняя версия"
+
+msgid "Version {} is available"
+msgstr "Доступна версия {}"
+
+msgid "Could not check for updates"
+msgstr "Не удалось проверить обновления"
+
+msgid "Downloading…"
+msgstr "Загрузка…"
+
+msgid "Installing…"
+msgstr "Установка…"
+
+msgid "Updated to {}. Restart OmaControl to use it."
+msgstr "Обновлено до {}. Перезапустите OmaControl, чтобы начать пользоваться."
+
+msgid "Allow installs from OmaControl, then tap Update again."
+msgstr "Разрешите установку из OmaControl, затем снова нажмите «Обновить»."
+
+msgid "Update failed: {}"
+msgstr "Ошибка обновления: {}"
+
+msgid "Stable gets finished releases only. Beta also gets every preview, a few days earlier."
+msgstr "Стабильный канал получает только готовые выпуски. Бета также получает каждую предварительную версию на несколько дней раньше."
+
+msgid "Update channel"
+msgstr "Канал обновлений"
+
+msgid "Current version"
+msgstr "Текущая версия"
+
+msgid "Check now"
+msgstr "Проверить"

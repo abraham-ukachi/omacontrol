@@ -177,9 +177,18 @@ export component SettingsPage inherits Rectangle {
     // The phone waiting on the Revoke confirmation.
     property <string> revoking-id;
     property <string> revoking-name;
-    // 0 = the list, 1 = About, 2 = Feedback, 3 = Omarchy host.
+    // Settings › Updates: the channel ("stable" or "beta"), where the last check or update
+    // stands (a status code, see update-status()), and the version on offer.
+    in-out property <string> update-channel: "beta";
+    in property <string> update-status-code;
+    in property <string> update-status-detail;
+    in property <string> update-version;
+    callback pick-update-channel(string);
+    callback update-check();
+    callback update-now();
+    // 0 = the list, 1 = About, 2 = Feedback, 3 = Omarchy host, 4 = Updates.
     in-out property <int> tab: 0;
-    // The bottom drawer: "", "theme" or "language".
+    // The bottom drawer: "", "theme", "language" or "channel".
     property <string> picker;
     callback menu;
     callback pick-theme(string);
@@ -228,6 +237,28 @@ export component SettingsPage inherits Rectangle {
         return "简体中文";
     }
 
+    function channel-name(channel: string) -> string {
+        if channel == "stable" { return @tr("Stable"); }
+        return @tr("Beta");
+    }
+
+    function update-status() -> string {
+        if root.update-status-code == "checking" { return @tr("Checking…"); }
+        if root.update-status-code == "up-to-date" { return @tr("You're up to date"); }
+        if root.update-status-code == "available" { return @tr("Version {} is available", root.update-version); }
+        if root.update-status-code == "failed" { return @tr("Could not check for updates"); }
+        if root.update-status-code == "downloading" { return @tr("Downloading…"); }
+        if root.update-status-code == "installing" { return @tr("Installing…"); }
+        if root.update-status-code == "installed" { return @tr("Updated to {}. Restart OmaControl to use it.", root.update-version); }
+        if root.update-status-code == "allow-installs" { return @tr("Allow installs from OmaControl, then tap Update again."); }
+        if root.update-status-code == "update-failed" { return @tr("Update failed: {}", root.update-status-detail); }
+        return "";
+    }
+
+    function update-busy() -> bool {
+        return root.update-status-code == "checking" || root.update-status-code == "downloading" || root.update-status-code == "installing";
+    }
+
     function host-status() -> string {
         if root.host-status-code == "discovering" { return @tr("Looking…"); }
         if root.host-status-code == "pairing" { return @tr("Pairing…"); }
@@ -265,7 +296,7 @@ export component SettingsPage inherits Rectangle {
     VerticalLayout {
         spacing: Theme.gap;
         Header {
-            title: root.tab == 0 ? @tr("Settings") : root.tab == 1 ? @tr("About") : root.tab == 2 ? @tr("Feedback") : @tr("Omarchy host");
+            title: root.tab == 0 ? @tr("Settings") : root.tab == 1 ? @tr("About") : root.tab == 2 ? @tr("Feedback") : root.tab == 4 ? @tr("Updates") : @tr("Omarchy host");
             subtitle: root.tab == 0 ? "v" + root.version : @tr("Settings");
             tappable: root.tab != 0;
             title-clicked => { root.tab = 0; }
@@ -281,6 +312,7 @@ export component SettingsPage inherits Rectangle {
                 SettingRow { label: @tr("Theme"); value: Theme.name; clicked => { root.picker = "theme"; } }
                 SettingRow { label: @tr("Language"); value: root.language-name(root.language); clicked => { root.picker = "language"; } }
                 SettingRow { label: @tr("Omarchy host"); value: root.host-status(); clicked => { root.tab = 3; } }
+                SettingRow { label: @tr("Updates"); value: root.update-status-code == "available" ? root.update-version : root.channel-name(root.update-channel); clicked => { root.tab = 4; } }
                 SettingRow { label: @tr("Feedback"); value: "›"; clicked => { root.tab = 2; } }
                 SettingRow { label: @tr("About"); value: "v" + root.version; clicked => { root.tab = 1; } }
             }
@@ -422,6 +454,36 @@ export component SettingsPage inherits Rectangle {
                 }
             }
         }
+        if root.tab == 4: Flickable {
+            vertical-stretch: 1;
+            VerticalLayout {
+                alignment: start;
+                spacing: Theme.gap;
+                padding-top: 6px;
+                Text { x: 8px; text: @tr("Stable gets finished releases only. Beta also gets every preview, a few days earlier."); color: Theme.muted; font-size: 14px; wrap: word-wrap; }
+                SettingRow { label: @tr("Update channel"); value: root.channel-name(root.update-channel); clicked => { root.picker = "channel"; } }
+                SettingRow { label: @tr("Current version"); value: root.version; }
+                Text { x: 8px; text: root.update-status(); color: Theme.muted; font-size: 14px; wrap: word-wrap; visible: root.update-status() != ""; }
+                HorizontalLayout {
+                    height: 60px;
+                    spacing: Theme.gap;
+                    Key {
+                        horizontal-stretch: 1;
+                        label: root.update-status-code == "checking" ? "…" : @tr("Check now");
+                        kind: root.update-status-code == "available" ? KeyKind.operator : KeyKind.primary;
+                        font-size: 18px;
+                        clicked => { if !root.update-busy() { root.update-check(); } }
+                    }
+                    if root.update-status-code == "available" || root.update-status-code == "allow-installs" || root.update-status-code == "update-failed": Key {
+                        horizontal-stretch: 1;
+                        label: @tr("Update");
+                        kind: KeyKind.primary;
+                        font-size: 18px;
+                        clicked => { root.update-now(); }
+                    }
+                }
+            }
+        }
     }
 
     if root.revoking-id != "": Confirm {
@@ -455,9 +517,9 @@ export component SettingsPage inherits Rectangle {
             sheet-body := VerticalLayout {
                 padding: 20px;
                 spacing: 10px;
-                Text { text: root.picker == "theme" ? @tr("Theme") : @tr("Language"); color: Theme.muted; font-size: 19px; }
+                Text { text: root.picker == "theme" ? @tr("Theme") : root.picker == "channel" ? @tr("Update channel") : @tr("Language"); color: Theme.muted; font-size: 19px; }
                 Choice {
-                    label: root.picker == "theme" ? Theme.name : root.language-name(root.language);
+                    label: root.picker == "theme" ? Theme.name : root.picker == "channel" ? root.channel-name(root.update-channel) : root.language-name(root.language);
                     current: true;
                     clicked => { root.picker = ""; }
                 }
@@ -473,6 +535,14 @@ export component SettingsPage inherits Rectangle {
                                 height: t != Theme.name ? 52px : 0px;
                                 label: t;
                                 clicked => { root.pick-theme(t); root.picker = ""; }
+                            }
+                        }
+                        if root.picker == "channel": VerticalLayout {
+                            for c in ["stable", "beta"]: Choice {
+                                visible: c != root.update-channel;
+                                height: c != root.update-channel ? 52px : 0px;
+                                label: root.channel-name(c);
+                                clicked => { root.update-channel = c; root.pick-update-channel(c); root.picker = ""; }
                             }
                         }
                         if root.picker == "language": VerticalLayout {

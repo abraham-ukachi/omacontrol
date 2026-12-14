@@ -6,6 +6,7 @@ fn main() {
     if std::env::var("TARGET").is_ok_and(|t| t.contains("android")) {
         java_dex("Speech");
         java_dex("Sensors");
+        java_dex("Updates");
     }
 }
 

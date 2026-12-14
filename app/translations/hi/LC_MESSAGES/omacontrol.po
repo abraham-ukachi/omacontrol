@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.10.0-beta\n"
+"Project-Id-Version: OmaControl 0.11.0-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Hindi\n"
@@ -679,3 +679,69 @@ msgstr "{} की पहुँच रद्द करें?"
 
 msgid "{} loses access to this laptop at once: its desktop view, input, audio and microphone stop. It must pair again to continue."
 msgstr "{} इस लैपटॉप तक पहुँच तुरंत खो देता है: डेस्कटॉप दृश्य, इनपुट, ऑडियो और माइक्रोफ़ोन बंद हो जाते हैं। जारी रखने के लिए इसे फिर से युग्मित करना होगा।"
+
+msgid "OmaControl {} is available"
+msgstr "OmaControl {} उपलब्ध है"
+
+msgid "Open OmaControl to update."
+msgstr "अपडेट करने के लिए OmaControl खोलें।"
+
+msgid "Updates"
+msgstr "अपडेट"
+
+msgid "Download it, check it and hand it to Android's installer? Your devices and settings stay."
+msgstr "इसे डाउनलोड करें, जाँचें और Android इंस्टॉलर को सौंपें? आपके डिवाइस और सेटिंग्स बने रहेंगे।"
+
+msgid "Open the release page to download it?"
+msgstr "इसे डाउनलोड करने के लिए रिलीज़ पेज खोलें?"
+
+msgid "Install it now? Restart OmaControl afterwards to use it."
+msgstr "अभी इंस्टॉल करें? इसका उपयोग करने के लिए बाद में OmaControl फिर से शुरू करें।"
+
+msgid "Update"
+msgstr "अपडेट करें"
+
+msgid "Later"
+msgstr "बाद में"
+
+msgid "Stable"
+msgstr "स्थिर"
+
+msgid "Beta"
+msgstr "बीटा"
+
+msgid "You're up to date"
+msgstr "आप अप टू डेट हैं"
+
+msgid "Version {} is available"
+msgstr "संस्करण {} उपलब्ध है"
+
+msgid "Could not check for updates"
+msgstr "अपडेट की जाँच नहीं हो सकी"
+
+msgid "Downloading…"
+msgstr "डाउनलोड हो रहा है…"
+
+msgid "Installing…"
+msgstr "इंस्टॉल हो रहा है…"
+
+msgid "Updated to {}. Restart OmaControl to use it."
+msgstr "{} पर अपडेट किया गया। इसका उपयोग करने के लिए OmaControl फिर से शुरू करें।"
+
+msgid "Allow installs from OmaControl, then tap Update again."
+msgstr "OmaControl से इंस्टॉल की अनुमति दें, फिर अपडेट करें पर दोबारा टैप करें।"
+
+msgid "Update failed: {}"
+msgstr "अपडेट विफल: {}"
+
+msgid "Stable gets finished releases only. Beta also gets every preview, a few days earlier."
+msgstr "स्थिर को केवल तैयार रिलीज़ मिलती हैं। बीटा को हर प्रीव्यू भी कुछ दिन पहले मिलता है।"
+
+msgid "Update channel"
+msgstr "अपडेट चैनल"
+
+msgid "Current version"
+msgstr "वर्तमान संस्करण"
+
+msgid "Check now"
+msgstr "अभी जाँचें"

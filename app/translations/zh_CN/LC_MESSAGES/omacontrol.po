@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.10.0-beta\n"
+"Project-Id-Version: OmaControl 0.11.0-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Simplified Chinese\n"
@@ -679,3 +679,69 @@ msgstr "撤销 {}？"
 
 msgid "{} loses access to this laptop at once: its desktop view, input, audio and microphone stop. It must pair again to continue."
 msgstr "{} 会立即失去对这台笔记本的访问：桌面画面、输入、音频和麦克风都会停止。必须重新配对才能继续。"
+
+msgid "OmaControl {} is available"
+msgstr "OmaControl {} 已可用"
+
+msgid "Open OmaControl to update."
+msgstr "打开 OmaControl 进行更新。"
+
+msgid "Updates"
+msgstr "更新"
+
+msgid "Download it, check it and hand it to Android's installer? Your devices and settings stay."
+msgstr "下载、校验并交给 Android 安装程序吗？你的设备和设置都会保留。"
+
+msgid "Open the release page to download it?"
+msgstr "打开发布页面下载吗？"
+
+msgid "Install it now? Restart OmaControl afterwards to use it."
+msgstr "现在安装吗？安装后请重启 OmaControl 以使用新版本。"
+
+msgid "Update"
+msgstr "更新"
+
+msgid "Later"
+msgstr "稍后"
+
+msgid "Stable"
+msgstr "稳定版"
+
+msgid "Beta"
+msgstr "测试版"
+
+msgid "You're up to date"
+msgstr "已是最新版本"
+
+msgid "Version {} is available"
+msgstr "版本 {} 已可用"
+
+msgid "Could not check for updates"
+msgstr "无法检查更新"
+
+msgid "Downloading…"
+msgstr "正在下载…"
+
+msgid "Installing…"
+msgstr "正在安装…"
+
+msgid "Updated to {}. Restart OmaControl to use it."
+msgstr "已更新到 {}。请重启 OmaControl 以使用新版本。"
+
+msgid "Allow installs from OmaControl, then tap Update again."
+msgstr "请允许 OmaControl 安装应用，然后再次点按“更新”。"
+
+msgid "Update failed: {}"
+msgstr "更新失败：{}"
+
+msgid "Stable gets finished releases only. Beta also gets every preview, a few days earlier."
+msgstr "稳定版只接收正式发布的版本。测试版还会提前几天接收每个预览版。"
+
+msgid "Update channel"
+msgstr "更新渠道"
+
+msgid "Current version"
+msgstr "当前版本"
+
+msgid "Check now"
+msgstr "立即检查"

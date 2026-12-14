@@ -50,6 +50,8 @@ mod android_speech;
 #[cfg(target_os = "android")]
 mod android_ui;
 #[cfg(target_os = "android")]
+mod android_updates;
+#[cfg(target_os = "android")]
 mod android_url;
 #[cfg(target_os = "android")]
 mod android_voice;
@@ -57,6 +59,7 @@ mod android_voice;
 mod haptics;
 #[cfg(target_os = "ios")]
 mod ios;
+mod updates;
 mod voice;
 
 use voice::{voice_report, wire_voice, VoiceSource};
@@ -2260,6 +2263,9 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
             ui.set_language(name);
         }
     });
+
+    // Settings › Updates, the update prompt and the 6-hourly check.
+    let _update_timer = updates::wire(&ui, store.clone(), data_dir.clone());
 
     #[cfg(target_os = "linux")]
     let _omarchy_theme_timer = live_theme

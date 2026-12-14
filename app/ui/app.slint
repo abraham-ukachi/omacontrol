@@ -8,6 +8,7 @@ import { AcPage, AcSetupPage, AcLearned, NecScanOverlay } from "ac.slint";
 import { SettingsPage, PairedPhoneRow } from "settings.slint";
 import { DesktopPage } from "desktop.slint";
 import { PairRequestWindow } from "pair.slint";
+import { Confirm } from "widgets.slint";
 
 export { Theme, Feedback, DeviceRow, ChannelRow, AcLearned, PairRequestWindow, PairedPhoneRow }
 
@@ -70,6 +71,23 @@ export component AppWindow inherits Window {
     // Channels saved by name for the current TV, and Android TV pairing.
     in property <[ChannelRow]> channels;
     in property <bool> pairing;
+
+    // Updates: the channel, the last check's status, the version on offer and its prompt.
+    in-out property <string> update-channel: "beta";
+    in property <string> update-status-code;
+    in property <string> update-status-detail;
+    in property <string> update-version;
+    // "android", "linux", "ios" or "other": what Update does there.
+    in property <string> update-platform: "other";
+    in-out property <bool> update-prompt: false;
+    callback pick-update-channel(string);
+    callback update-check();
+    callback update-now();
+    callback update-later();
+    // The system notification's lines (Android), translated here like every screen string.
+    out property <string> update-notice-title: @tr("OmaControl {} is available", root.update-version);
+    out property <string> update-notice-text: @tr("Open OmaControl to update.");
+    out property <string> update-notice-channel: @tr("Updates");
 
     // Settings › Feedback.
     in-out property <int> settings-tab: 0;
@@ -414,6 +432,13 @@ export component AppWindow inherits Window {
             grant-network-access => { root.grant-network-access(); }
             open-desktop => { root.host-desktop-open(); }
             send-feedback => { root.send-feedback(); }
+            update-channel <=> root.update-channel;
+            update-status-code: root.update-status-code;
+            update-status-detail: root.update-status-detail;
+            update-version: root.update-version;
+            pick-update-channel(c) => { root.pick-update-channel(c); }
+            update-check => { root.update-check(); }
+            update-now => { root.update-now(); }
             kb-height: root.virtual-keyboard-size.height;
         }
     }
@@ -460,6 +485,24 @@ export component AppWindow inherits Window {
             focus-monitor(i) => { root.host-focus-monitor(i); }
             kb-top: root.virtual-keyboard-position.y;
             kb-height: root.virtual-keyboard-size.height;
+        }
+    }
+
+    // A newer release: Update or Later (Later snoozes this version).
+    if root.update-prompt && root.update-version != "": Confirm {
+        title: @tr("OmaControl {} is available", root.update-version);
+        message: root.update-platform == "android" ? @tr("Download it, check it and hand it to Android's installer? Your devices and settings stay.")
+            : root.update-platform == "ios" ? @tr("Open the release page to download it?")
+            : @tr("Install it now? Restart OmaControl afterwards to use it.");
+        action: @tr("Update");
+        cancel: @tr("Later");
+        confirmed => {
+            root.update-prompt = false;
+            root.update-now();
+        }
+        cancelled => {
+            root.update-prompt = false;
+            root.update-later();
         }
     }
 }

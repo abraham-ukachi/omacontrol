@@ -81,6 +81,14 @@ name = "android.permission.VIBRATE"
 [[package.metadata.android.uses_permission]]
 name = "android.permission.RECORD_AUDIO"
 
+# In-app updates: the "update available" notification (asked for once on Android 13+) and
+# handing the verified release APK to the system installer.
+[[package.metadata.android.uses_permission]]
+name = "android.permission.POST_NOTIFICATIONS"
+
+[[package.metadata.android.uses_permission]]
+name = "android.permission.REQUEST_INSTALL_PACKAGES"
+
 # Android 11+ only lets SpeechRecognizer find the phone's recognizer when the app says it looks
 # for one (the voice fallback for TVs that won't take the phone's microphone).
 [[package.metadata.android.queries.intent]]

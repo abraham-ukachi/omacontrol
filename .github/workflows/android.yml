@@ -99,12 +99,22 @@ jobs:
           install -m755 target/release/omacontrol-netgrant dist/linux/omacontrol-netgrant
           install -m644 packaging/io.github.abraham_ukachi.omacontrol.desktop dist/linux/io.github.abraham_ukachi.omacontrol.desktop
           install -m644 .github/omacontrol-icon.png dist/linux/omacontrol.png
+          # The installer and the automatic updater ride along, so `omacontrol-update` can
+          # install a release with that release's own install_release.sh.
+          install -m755 scripts/install_release.sh dist/linux/install_release.sh
+          install -m755 scripts/omacontrol-update dist/linux/omacontrol-update
+          install -m644 packaging/systemd/omacontrol-update.service dist/linux/omacontrol-update.service
+          install -m644 packaging/systemd/omacontrol-update.timer dist/linux/omacontrol-update.timer
           tar -C dist/linux -czf dist/omacontrol-linux-x86_64.tar.gz \
             omacontrol \
             omacontrol-host \
             omacontrol-netgrant \
             io.github.abraham_ukachi.omacontrol.desktop \
-            omacontrol.png
+            omacontrol.png \
+            install_release.sh \
+            omacontrol-update \
+            omacontrol-update.service \
+            omacontrol-update.timer
       - uses: actions/upload-artifact@v7
         with:
           name: omacontrol-linux-x86_64
@@ -189,3 +199,26 @@ jobs:
         with:
           files: dist/*.ipa
           prerelease: ${{ contains(github.ref_name, '-') }}
+
+  # Every release lists the SHA-256 of each of its builds; the Linux updater and the Android
+  # app refuse a download that doesn't match.
+  checksums:
+    needs: [apk, linux, ios]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Download the release's builds
+        run: |
+          mkdir -p assets
+          gh release download "$GITHUB_REF_NAME" --dir assets --skip-existing
+          rm -f assets/SHA256SUMS
+          ls -l assets
+          ls assets/*.apk assets/omacontrol-linux-x86_64.tar.gz assets/*-unsigned.ipa
+      - name: Publish SHA256SUMS
+        run: |
+          (cd assets && sha256sum -- * > ../SHA256SUMS)
+          cat SHA256SUMS
+          gh release upload "$GITHUB_REF_NAME" SHA256SUMS --clobber

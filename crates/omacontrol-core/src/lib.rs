@@ -11,6 +11,7 @@
 //! - [`ir_import`]: pasted codes (Pronto, raw timings, Flipper Zero `.ir` files, LIRC).
 //! - [`theme`]: the Omarchy themes and the Omacalc color mixing rules.
 //! - [`store`]: the paired TVs (and their pairing tokens), saved as JSON.
+//! - [`update`]: the newest release on GitHub for the chosen update channel.
 
 pub mod ac;
 pub mod discovery;
@@ -24,6 +25,7 @@ pub mod store;
 pub mod theme;
 mod themes_gen;
 pub mod tv;
+pub mod update;
 
 pub use discovery::discover;
 pub use key::{App, Key};
