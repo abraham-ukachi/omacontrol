@@ -16,7 +16,7 @@
 # installed app and host daemon against the tarball's digests.
 #
 # Options:
-#   --auto-update      also enable omacontrol-update.timer (checks every 6 h) and run one check now
+#   --auto-update      also enable omacontrol-update.timer (checks every minute) and run one check now
 #   --no-auto-update   disable and remove the timer and its units, and install nothing else
 #   --from FILE        install this local tarball instead of downloading one
 #   --user-only        skip every step that needs root (the network helper in /usr/local/lib);
@@ -238,21 +238,34 @@ main() {
     rm -f "$bin_dir/omacontrol.old" "$bin_dir/omacontrol-host.old"
     echo "installed $tag to $bin_dir/omacontrol and $bin_dir/omacontrol-host"
 
-    # The timer: installed on --auto-update, refreshed on every install once it is there.
+    # The timer: installed on --auto-update, and refreshed on every install once it is there
+    # (the updater installs through this script, so a release's new units reach the laptop
+    # with that update): new unit files, a daemon-reload, and a restart of the timer so the
+    # new schedule applies now rather than after the old one's next run.
     if [ "$auto_update" = on ] || [ -f "$unit_dir/omacontrol-update.timer" ]; then
         if [ -z "$service" ] || [ -z "$timer" ] || [ -z "$updater" ]; then
             echo "this release has no updater; install 0.11.0-beta or newer for automatic updates" >&2
             exit 1
         fi
         mkdir -p "$unit_dir"
+        units_changed=0
+        if ! cmp -s "$service" "$unit_dir/omacontrol-update.service" ||
+            ! cmp -s "$timer" "$unit_dir/omacontrol-update.timer"; then
+            units_changed=1
+        fi
         place 644 "$service" "$unit_dir/omacontrol-update.service"
         place 644 "$timer" "$unit_dir/omacontrol-update.timer"
         if command -v systemctl >/dev/null; then
             systemctl --user daemon-reload
             if [ "$auto_update" = on ]; then
-                systemctl --user enable --now omacontrol-update.timer
-                echo "automatic updates are on: omacontrol-update.timer checks every 6 hours"
+                systemctl --user enable omacontrol-update.timer
+                systemctl --user restart omacontrol-update.timer
+                echo "automatic updates are on: omacontrol-update.timer checks every minute"
                 "$bin_dir/omacontrol-update" --now || true
+            elif [ "$units_changed" = 1 ] && systemctl --user --quiet is-enabled omacontrol-update.timer 2>/dev/null; then
+                # --no-block: this may run inside omacontrol-update.service, started by the timer.
+                systemctl --user --no-block restart omacontrol-update.timer
+                echo "refreshed omacontrol-update.timer: it now checks every minute"
             fi
         else
             echo "warning: no systemctl, so the timer could not be enabled" >&2

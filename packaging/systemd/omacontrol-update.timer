@@ -1,11 +1,13 @@
 [Unit]
-Description=Check for OmaControl updates every 6 hours
+Description=Check for OmaControl updates every minute
 Documentation=https://github.com/abraham-ukachi/omacontrol#automatic-updates
 
 [Timer]
-OnBootSec=2min
-OnUnitActiveSec=6h
-RandomizedDelaySec=15min
+# Every minute is cheap: the check is a conditional request, so an unchanged release list
+# is a 304 that doesn't count against GitHub's rate limit (omacontrol-update explains it).
+OnBootSec=30s
+OnUnitActiveSec=1min
+AccuracySec=5s
 Persistent=true
 
 [Install]

@@ -4,39 +4,66 @@
 #   omacontrol-update           # same as --now
 #   omacontrol-update --now     # check, and install when a newer release exists
 #   omacontrol-update --check   # dry run: only say what it would install
+#   omacontrol-update --timer   # what the timer runs every minute: --now, quietly
 #
 # User-level, no sudo: it downloads the release tarball and SHA256SUMS to a temporary
 # directory, refuses anything whose digest is missing or wrong, then installs with the
 # tarball's own install_release.sh (--from … --user-only), which keeps the previous binaries
 # as .old and puts them back when the install fails. The root-owned network helper is never
 # touched: when a release changes it, you get told to run install_release.sh yourself.
+# install_release.sh also installs the release's systemd units and restarts the timer, so a
+# new schedule reaches the laptop with the next update.
 #
 # The channel is ~/.config/omacontrol/update-channel ("stable" or "beta"; the app writes it
-# from Settings › Updates). Without that file, a beta build follows beta and a stable build
-# follows stable. Stable only takes releases with no pre-release suffix that GitHub doesn't
-# mark as a prerelease; beta takes the newest of all.
+# from Settings › Updates), read again on every run. Without that file, a beta build follows
+# beta and a stable build follows stable. Stable only takes releases with no pre-release
+# suffix that GitHub doesn't mark as a prerelease; beta takes the newest of all.
 #
-# It logs to stdout (the journal, under omacontrol-update.timer) and sends a desktop
-# notification after an update when notify-send is there. A running OmaControl is never
-# killed: restarting it applies the update (an omacontrol-host user service, if you run one,
-# is restarted for you).
+# Checking every minute fits GitHub's 60 unauthenticated requests an hour because the release
+# list is a conditional request: its ETag and body are kept in ~/.cache/omacontrol/ and the
+# ETag goes back as If-None-Match, so an unchanged list is a 304, which GitHub doesn't count.
+# With --timer, a 304 while the channel and the installed binary are what the last run saw
+# ends the run at once. A rate limit (403/429) is waited out until X-RateLimit-Reset (or
+# Retry-After) without asking GitHub again in between.
+#
+# It logs to stdout (the journal, under omacontrol-update.timer). --timer logs only updates
+# and errors: an error repeated run after run is logged once, and a release that failed to
+# install is retried hourly, not every minute. It sends a desktop notification after an
+# update when notify-send is there. A running OmaControl is never killed: restarting it
+# applies the update (an omacontrol-host user service, if you run one, is restarted for you).
 #
 # For tests: OMACONTROL_UPDATE_API (the release list URL), OMACONTROL_UPDATE_DOWNLOADS (the
 # download base URL), OMACONTROL_UPDATE_INSTALLED (pretend this version is installed) and
-# OMACONTROL_UPDATE_CHANNEL (override the channel). file:// URLs work.
+# OMACONTROL_UPDATE_CHANNEL (override the channel). file:// URLs work (a file:// list has no
+# ETag, so it is always read in full).
 set -euo pipefail
 
 repo="abraham-ukachi/omacontrol"
 asset="omacontrol-linux-x86_64.tar.gz"
-api="${OMACONTROL_UPDATE_API:-https://api.github.com/repos/$repo/releases}"
+api="${OMACONTROL_UPDATE_API:-https://api.github.com/repos/$repo/releases?per_page=10}"
 downloads="${OMACONTROL_UPDATE_DOWNLOADS:-https://github.com/$repo/releases/download}"
 bin_dir="$HOME/.local/bin"
 share_dir="$HOME/.local/share/omacontrol"
 config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/omacontrol"
+cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/omacontrol"
 run_dir="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}"
+# How long --timer waits before downloading a release that failed to install again (seconds).
+retry_failed_after=3600
 
+quiet=0
 log() { echo "omacontrol-update: $*"; }
 warn() { echo "omacontrol-update: $*" >&2; }
+# Routine news (up to date, nothing found, another run busy): kept out of the journal by --timer.
+info() { [ "$quiet" = 1 ] || log "$@"; }
+# An error. With --timer, the same error as last run isn't logged again.
+fail_once() {
+    if [ "$quiet" = 1 ] && [ -f "$cache_dir/last-error" ] && [ "$(cat "$cache_dir/last-error")" = "$*" ]; then
+        return 0
+    fi
+    warn "$@"
+    mkdir -p "$cache_dir" && printf '%s\n' "$*" >"$cache_dir/last-error"
+}
+now_secs() { date +%s; }
 
 # --- Versions -----------------------------------------------------------------------------
 
@@ -162,6 +189,137 @@ notify() {
     fi
 }
 
+# --- The release list, asked conditionally ------------------------------------------------
+
+# The value of header $2 in the header dump $1 (case-insensitive; the last response's).
+header() {
+    awk -v name="$2" 'BEGIN { name = tolower(name) }
+        { line = $0; sub(/\r$/, "", line) }
+        line ~ /^HTTP\// { value = "" }
+        { i = index(line, ":") }
+        i > 0 && tolower(substr(line, 1, i - 1)) == name { value = substr(line, i + 1); sub(/^[ \t]+/, "", value) }
+        END { print value }' "$1"
+}
+
+# When a refused request may be retried (Unix seconds), if HTTP status $1 was a rate limit:
+# a 429, or a 403 with no requests left (X-RateLimit-Remaining $2 = 0) or a Retry-After ($4).
+# Retry-After wins, then X-RateLimit-Reset ($3), else a minute after now ($5). Prints nothing
+# for any other refusal.
+rate_limit_until() {
+    local status="$1" remaining="$2" reset="$3" retry_after="$4" now="$5"
+    [[ "$remaining" =~ ^[0-9]+$ ]] || remaining=""
+    [[ "$reset" =~ ^[0-9]+$ ]] || reset=""
+    [[ "$retry_after" =~ ^[0-9]+$ ]] || retry_after=""
+    case "$status" in
+        429) ;;
+        403) [ "$remaining" = 0 ] || [ -n "$retry_after" ] || return 0 ;;
+        *) return 0 ;;
+    esac
+    if [ -n "$retry_after" ]; then
+        echo $((now + 10#$retry_after))
+    elif [ -n "$reset" ] && ((10#$reset > now)); then
+        echo $((10#$reset))
+    else
+        echo $((now + 60))
+    fi
+}
+
+# Fetches the release list into $cache_dir/releases.json, sending the kept ETag, and sets
+# list_state: fresh (a new list), cached (304: the kept list stands), limited (rate-limited
+# until $limited_until; nothing was asked) or error ($list_error says why).
+fetch_list() {
+    list_state=error
+    list_error=""
+    limited_until=0
+    mkdir -p "$cache_dir"
+    local json="$cache_dir/releases.json" etag_file="$cache_dir/releases.etag"
+    local until_file="$cache_dir/rate-limit-until" now
+    now="$(now_secs)"
+    if [ -f "$until_file" ]; then
+        limited_until="$(cat "$until_file")"
+        if [[ "$limited_until" =~ ^[0-9]+$ ]] && ((now < limited_until)); then
+            list_state=limited
+            return 0
+        fi
+        rm -f "$until_file"
+        limited_until=0
+    fi
+
+    local body head
+    body="$(mktemp "$cache_dir/.body.XXXXXX")"
+    head="$(mktemp "$cache_dir/.head.XXXXXX")"
+    # A file:// list (the tests) has no status and no headers: it is always fresh.
+    if [[ "$api" == file://* ]]; then
+        if curl -fsS -o "$body" "$api" 2>/dev/null; then
+            mv -f "$body" "$json"
+            rm -f "$etag_file"
+            list_state=fresh
+        else
+            list_error="could not read the release list ($api)"
+        fi
+        rm -f "$body" "$head"
+        return 0
+    fi
+
+    local -a args=(-sS --connect-timeout 15 --max-time 60 -D "$head" -o "$body" -w '%{http_code}'
+        -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28')
+    # An ETag without its list is useless: a 304 would leave nothing to pick from.
+    if [ -s "$etag_file" ] && [ -s "$json" ]; then
+        args+=(-H "If-None-Match: $(cat "$etag_file")")
+    fi
+    local code
+    if ! code="$(curl "${args[@]}" "$api" 2>/dev/null)"; then
+        rm -f "$body" "$head"
+        list_error="could not reach the release list ($api)"
+        return 0
+    fi
+    case "$code" in
+        200)
+            local etag
+            etag="$(header "$head" etag)"
+            mv -f "$body" "$json"
+            if [ -n "$etag" ]; then printf '%s\n' "$etag" >"$etag_file"; else rm -f "$etag_file"; fi
+            list_state=fresh
+            ;;
+        304)
+            list_state=cached
+            ;;
+        *)
+            local until
+            until="$(rate_limit_until "$code" "$(header "$head" x-ratelimit-remaining)" \
+                "$(header "$head" x-ratelimit-reset)" "$(header "$head" retry-after)" "$now")"
+            if [ -n "$until" ]; then
+                echo "$until" >"$until_file"
+                limited_until="$until"
+                list_state=limited
+            else
+                list_error="the release list answered HTTP $code ($api)"
+            fi
+            ;;
+    esac
+    rm -f "$body" "$head"
+    return 0
+}
+
+# What identifies the installed build without running it: the binary's size and mtime.
+installed_stamp() {
+    if [ -n "${OMACONTROL_UPDATE_INSTALLED:-}" ]; then
+        echo "v=$OMACONTROL_UPDATE_INSTALLED"
+    elif [ -e "$bin_dir/omacontrol" ]; then
+        stat -c '%s-%Y' "$bin_dir/omacontrol" 2>/dev/null || echo unknown
+    else
+        echo none
+    fi
+}
+
+# Saves the run's outcome as "channel stamp result" (result: ok, or failed:TAG:UNIX) for
+# installed version $1.
+save_state() {
+    mkdir -p "$cache_dir"
+    printf '%s\n' "$1" >"$cache_dir/installed-version"
+    printf '%s %s %s\n' "$(update_channel "$1")" "$(installed_stamp)" "$2" >"$cache_dir/update-state"
+}
+
 # --- Main ---------------------------------------------------------------------------------
 
 main() {
@@ -169,9 +327,10 @@ main() {
     while [ $# -gt 0 ]; do
         case "$1" in
             --now) mode=now ;;
+            --timer) mode=now; quiet=1 ;;
             --check | --dry-run) mode=check ;;
             -h | --help)
-                sed -n '2,6s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
+                sed -n '2,7s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
                 return 0
                 ;;
             *) warn "unknown option: $1"; return 2 ;;
@@ -183,29 +342,68 @@ main() {
     mkdir -p "$run_dir"
     exec 9>"$run_dir/omacontrol-update.lock"
     if command -v flock >/dev/null && ! flock -n 9; then
-        log "another update is already running"
+        info "another update is already running"
         return 0
     fi
 
-    local current channel releases latest
+    if [ -z "${OMACONTROL_UPDATE_INSTALLED:-}" ] && [ ! -x "$bin_dir/omacontrol" ]; then
+        fail_once "OmaControl is not installed in $bin_dir: run install_release.sh first"
+        return 1
+    fi
+
+    fetch_list
+    case "$list_state" in
+        error)
+            fail_once "$list_error"
+            # Offline is normal for a laptop: the timer exits cleanly, so systemd doesn't log
+            # a failed unit every minute (the error itself is in the journal once).
+            [ "$quiet" = 1 ] && return 0
+            return 1
+            ;;
+        limited)
+            # Waiting is the plan, not an error: the timer stays quiet, a manual run says so
+            # and answers from the last list when there is one.
+            [ "$quiet" = 1 ] && return 0
+            if [ ! -s "$cache_dir/releases.json" ]; then
+                warn "GitHub's rate limit: try again after $(date -d "@$limited_until" '+%H:%M' 2>/dev/null || echo "$limited_until")"
+                return 1
+            fi
+            info "GitHub's rate limit: answering from the last release list"
+            ;;
+    esac
+
+    # The channel is read on every run, so a switch in the app applies at the next check. With
+    # --timer, a 304 for the same channel and the same installed binary changes nothing.
+    local last_channel="" last_stamp="" last_result="" last_version=""
+    if [ -f "$cache_dir/update-state" ]; then
+        read -r last_channel last_stamp last_result <"$cache_dir/update-state" || true
+    fi
+    [ -f "$cache_dir/installed-version" ] && last_version="$(cat "$cache_dir/installed-version")"
+    if [ "$quiet" = 1 ] && [ "$list_state" = cached ] && [ "$last_result" = ok ] &&
+        [ "$last_stamp" = "$(installed_stamp)" ] && [ "$last_channel" = "$(update_channel "$last_version")" ]; then
+        rm -f "$cache_dir/last-error"
+        return 0
+    fi
+
+    local current channel latest
     current="$(installed_version)"
     if [ -z "$current" ]; then
-        warn "OmaControl is not installed in $bin_dir: run install_release.sh first"
+        fail_once "OmaControl is not installed in $bin_dir: run install_release.sh first"
         return 1
     fi
     channel="$(update_channel "$current")"
 
-    if ! releases="$(curl -fsSL --retry 2 --connect-timeout 15 -H 'Accept: application/vnd.github+json' "$api")"; then
-        warn "could not reach the release list ($api)"
-        return 1
-    fi
-    latest="$(printf '%s\n' "$releases" | list_releases | pick_release "$channel")"
+    latest="$(list_releases <"$cache_dir/releases.json" | pick_release "$channel")"
     if [ -z "$latest" ]; then
-        log "no $channel release found; installed $current"
+        info "no $channel release found; installed $current"
+        save_state "$current" ok
+        rm -f "$cache_dir/last-error"
         return 0
     fi
     if ! semver_gt "$latest" "$current"; then
-        log "up to date: $current is the newest $channel release ($latest)"
+        info "up to date: $current is the newest $channel release ($latest)"
+        save_state "$current" ok
+        rm -f "$cache_dir/last-error"
         return 0
     fi
     local version="${latest#v}"
@@ -213,7 +411,25 @@ main() {
         log "update available: $current -> $version ($channel channel)"
         return 0
     fi
+    # A release that just failed to install isn't downloaded again every minute.
+    if [ "$quiet" = 1 ] && [[ "$last_result" == "failed:$latest:"* ]] &&
+        (($(now_secs) - ${last_result##*:} < retry_failed_after)); then
+        return 0
+    fi
+    if ! install_update "$current" "$latest" "$channel"; then
+        save_state "$current" "failed:$latest:$(now_secs)"
+        return 1
+    fi
+    save_state "$version" ok
+    rm -f "$cache_dir/last-error"
+    return 0
+}
 
+# Downloads release $2, checks it against its SHA256SUMS and installs it over version $1
+# ($3: the channel, for the log).
+install_update() {
+    local current="$1" latest="$2" channel="$3"
+    local version="${latest#v}"
     log "updating $current -> $version ($channel channel)"
     local work
     work="$(mktemp -d)"
@@ -221,27 +437,27 @@ main() {
     trap "rm -rf '$work'" EXIT
 
     if ! curl -fsSL --retry 2 -o "$work/$asset" "$downloads/$latest/$asset"; then
-        warn "could not download $asset of $latest"
+        fail_once "could not download $asset of $latest"
         return 1
     fi
     if ! curl -fsSL --retry 2 -o "$work/SHA256SUMS" "$downloads/$latest/SHA256SUMS"; then
-        warn "$latest has no SHA256SUMS: refusing to install an unverified build"
+        fail_once "$latest has no SHA256SUMS: refusing to install an unverified build"
         return 1
     fi
     local expected actual
     expected="$(expected_digest "$work/SHA256SUMS" "$asset")"
     if [ -z "$expected" ]; then
-        warn "SHA256SUMS of $latest has no entry for $asset: not installing"
+        fail_once "SHA256SUMS of $latest has no entry for $asset: not installing"
         return 1
     fi
     actual="$(sha256sum "$work/$asset" | cut -d' ' -f1)"
     if [ "$actual" != "$expected" ]; then
-        warn "checksum mismatch for $asset: got $actual, SHA256SUMS says $expected; not installing"
+        fail_once "checksum mismatch for $asset: got $actual, SHA256SUMS says $expected; not installing"
         return 1
     fi
     log "verified $asset ($actual)"
 
-    # The new release's own installer, else the installed copy.
+    # The new release's own installer, else the installed copy. It also refreshes the timer.
     local installer=""
     mkdir -p "$work/x"
     if tar xzf "$work/$asset" -C "$work/x" 2>/dev/null && [ -f "$work/x/install_release.sh" ]; then
@@ -249,14 +465,14 @@ main() {
     elif [ -f "$share_dir/install_release.sh" ]; then
         installer="$share_dir/install_release.sh"
     else
-        warn "no install_release.sh in the tarball or $share_dir"
+        fail_once "no install_release.sh in the tarball or $share_dir"
         return 1
     fi
 
     local status=0
     bash "$installer" --from "$work/$asset" --user-only "$latest" || status=$?
     if [ "$status" != 0 ] && [ "$status" != 3 ]; then
-        warn "installing $version failed (the previous version is still installed)"
+        fail_once "installing $version failed (the previous version is still installed)"
         notify "OmaControl update failed" "Version $version could not be installed; $current is still installed."
         return 1
     fi

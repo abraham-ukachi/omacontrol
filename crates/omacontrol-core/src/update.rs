@@ -7,8 +7,13 @@
 //! - [`fetch_releases`] reads the release list (newest first, prereleases included: GitHub's
 //!   `releases/latest` skips them), and [`download_verified`] fetches an asset and checks it
 //!   against the release's `SHA256SUMS`.
+//! - [`Checker`] is what the apps poll every [`CHECK_EVERY_SECS`]: it asks with the last
+//!   `ETag` (`If-None-Match`), so an unchanged list costs a `304` that GitHub doesn't count
+//!   against the 60 unauthenticated requests an hour, keeps the last list so a channel switch
+//!   is answered without the network, and waits out a rate limit until `X-RateLimit-Reset`.
 //!
-//! The parsing and selection are pure and unit-tested; the app keeps network failures silent.
+//! The parsing, selection and polling rules are pure and unit-tested; the app keeps network
+//! failures silent.
 
 use std::cmp::Ordering;
 use std::fmt;
@@ -19,7 +24,12 @@ use serde::Deserialize;
 /// The repository whose releases OmaControl updates from.
 pub const REPO: &str = "abraham-ukachi/omacontrol";
 /// The release list, newest first, prereleases included.
-pub const RELEASES_URL: &str = "https://api.github.com/repos/abraham-ukachi/omacontrol/releases";
+pub const RELEASES_URL: &str = "https://api.github.com/repos/abraham-ukachi/omacontrol/releases?per_page=10";
+/// How often the apps (and the Linux timer) look for a new release: every minute, which only
+/// fits GitHub's unauthenticated limit because unchanged lists come back as free `304`s.
+pub const CHECK_EVERY_SECS: u64 = 60;
+/// How long to wait after a rate limit that doesn't say when it ends.
+pub const RATE_LIMIT_FALLBACK_SECS: u64 = 60;
 /// The checksum list every release ships next to its builds.
 pub const SUMS_ASSET: &str = "SHA256SUMS";
 /// The Linux tarball's asset name.
@@ -246,22 +256,202 @@ fn agent() -> ureq::Agent {
         .build()
 }
 
-/// Reads the release list from GitHub (one request; unauthenticated, so it is rate-limited
-/// to 60 an hour per address, plenty for a check every few hours).
-pub fn fetch_releases() -> crate::Result<Vec<Release>> {
-    let body = agent()
-        .get(RELEASES_URL)
-        .set("Accept", "application/vnd.github+json")
-        .timeout(std::time::Duration::from_secs(20))
-        .call()?
-        .into_string()?;
-    parse_releases(&body)
+/// Seconds since the Unix epoch.
+pub fn unix_now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
 }
 
-/// Checks GitHub for a release newer than `current` on `channel`.
+/// What one conditional request for the release list answered.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Fetched {
+    /// `200`: a new list, and the `ETag` to send next time.
+    Fresh { etag: Option<String>, releases: Vec<Release> },
+    /// `304`: the list is the one we have (free: it doesn't count against the rate limit).
+    NotModified,
+    /// `403`/`429` for the rate limit: ask again at `until` (Unix seconds), not before.
+    RateLimited { until: u64 },
+}
+
+/// The headers of a refused request that say whether (and how long) it was rate-limited.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct LimitHeaders<'a> {
+    /// `X-RateLimit-Remaining`.
+    pub remaining: Option<&'a str>,
+    /// `X-RateLimit-Reset` (Unix seconds).
+    pub reset: Option<&'a str>,
+    /// `Retry-After` (seconds).
+    pub retry_after: Option<&'a str>,
+}
+
+/// When a refused request may be retried, if `status` was a rate limit: a `429`, or a `403`
+/// with no requests left or a `Retry-After`. `Retry-After` wins, then `X-RateLimit-Reset`,
+/// else a minute. `None` for any other refusal.
+pub fn rate_limit_until(status: u16, headers: LimitHeaders<'_>, now: u64) -> Option<u64> {
+    let number = |v: Option<&str>| v.and_then(|v| v.trim().parse::<u64>().ok());
+    let retry_after = number(headers.retry_after);
+    let exhausted = number(headers.remaining) == Some(0);
+    let limited = status == 429 || (status == 403 && (exhausted || retry_after.is_some()));
+    if !limited {
+        return None;
+    }
+    let until = match (retry_after, number(headers.reset)) {
+        (Some(secs), _) => now.saturating_add(secs),
+        (None, Some(reset)) if reset > now => reset,
+        _ => now.saturating_add(RATE_LIMIT_FALLBACK_SECS),
+    };
+    Some(until)
+}
+
+/// Asks GitHub for the release list, sending `etag` as `If-None-Match` when there is one.
+pub fn fetch_releases_if_changed(etag: Option<&str>) -> crate::Result<Fetched> {
+    let mut request = agent()
+        .get(RELEASES_URL)
+        .set("Accept", "application/vnd.github+json")
+        .set("X-GitHub-Api-Version", "2022-11-28")
+        .timeout(std::time::Duration::from_secs(20));
+    if let Some(etag) = etag {
+        request = request.set("If-None-Match", etag);
+    }
+    match request.call() {
+        Ok(response) if response.status() == 304 => Ok(Fetched::NotModified),
+        Ok(response) => {
+            let etag = response.header("ETag").map(str::to_string);
+            let body = response.into_string()?;
+            Ok(Fetched::Fresh { etag, releases: parse_releases(&body)? })
+        }
+        Err(ureq::Error::Status(status, response)) => {
+            let headers = LimitHeaders {
+                remaining: response.header("X-RateLimit-Remaining"),
+                reset: response.header("X-RateLimit-Reset"),
+                retry_after: response.header("Retry-After"),
+            };
+            match rate_limit_until(status, headers, unix_now()) {
+                Some(until) => Ok(Fetched::RateLimited { until }),
+                None => Err(crate::Error::Http(format!("GitHub answered {status}"))),
+            }
+        }
+        Err(error) => Err(error.into()),
+    }
+}
+
+/// Reads the release list from GitHub (one unconditional request).
+pub fn fetch_releases() -> crate::Result<Vec<Release>> {
+    match fetch_releases_if_changed(None)? {
+        Fetched::Fresh { releases, .. } => Ok(releases),
+        Fetched::NotModified => Err(crate::Error::Http("GitHub answered 304 without an ETag".into())),
+        Fetched::RateLimited { until } => Err(rate_limited(until)),
+    }
+}
+
+fn rate_limited(until: u64) -> crate::Error {
+    let wait = until.saturating_sub(unix_now()).max(1);
+    crate::Error::Http(format!("GitHub's rate limit: try again in {} min", wait.div_ceil(60)))
+}
+
+/// Checks GitHub for a release newer than `current` on `channel` (one unconditional request;
+/// a check that repeats should keep a [`Checker`] instead).
 pub fn check(current: &str, channel: Channel) -> crate::Result<Option<Release>> {
     let releases = fetch_releases()?;
     Ok(available(current, &releases, channel).cloned())
+}
+
+/// The polling side of update checks: the last list, its `ETag`, and the end of a rate limit.
+///
+/// [`Checker::request`] says whether to ask GitHub now (and with which `ETag`),
+/// [`Checker::apply`] takes the answer, and [`Checker::offer`] picks from the kept list, so a
+/// `304` or a channel switch still gets an answer.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Checker {
+    etag: Option<String>,
+    releases: Option<Vec<Release>>,
+    blocked_until: u64,
+}
+
+/// What [`Checker::request`] says to do now.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Request {
+    /// Ask GitHub, with this `If-None-Match` (none until a list came with an `ETag`).
+    Ask { etag: Option<String> },
+    /// Rate-limited: don't ask before `until` (Unix seconds).
+    Wait { until: u64 },
+}
+
+impl Checker {
+    pub fn new() -> Checker {
+        Checker::default()
+    }
+
+    /// Whether to ask GitHub at `now`, and how.
+    pub fn request(&self, now: u64) -> Request {
+        if now < self.blocked_until {
+            return Request::Wait { until: self.blocked_until };
+        }
+        // An ETag without its list is useless: a 304 would leave nothing to pick from.
+        let etag = self.releases.as_ref().and(self.etag.clone());
+        Request::Ask { etag }
+    }
+
+    /// Takes an answer; true when the list changed.
+    pub fn apply(&mut self, fetched: Fetched) -> bool {
+        match fetched {
+            Fetched::Fresh { etag, releases } => {
+                self.etag = etag;
+                self.releases = Some(releases);
+                self.blocked_until = 0;
+                true
+            }
+            Fetched::NotModified => {
+                self.blocked_until = 0;
+                false
+            }
+            Fetched::RateLimited { until } => {
+                self.blocked_until = self.blocked_until.max(until);
+                false
+            }
+        }
+    }
+
+    /// The `ETag` of the kept list.
+    pub fn etag(&self) -> Option<&str> {
+        self.etag.as_deref()
+    }
+
+    /// The kept list, once a request has brought one.
+    pub fn releases(&self) -> Option<&[Release]> {
+        self.releases.as_deref()
+    }
+
+    /// The release to offer `current` on `channel`, from the kept list.
+    pub fn offer(&self, current: &str, channel: Channel) -> Option<&Release> {
+        available(current, self.releases()?, channel)
+    }
+
+    /// One poll: asks GitHub unless rate-limited, then answers from the kept list. A rate
+    /// limit before any list came is an error (there is nothing to answer from).
+    pub fn poll(&mut self, current: &str, channel: Channel) -> crate::Result<Option<Release>> {
+        if let Request::Ask { etag } = self.request(unix_now()) {
+            let fetched = fetch_releases_if_changed(etag.as_deref())?;
+            self.apply(fetched);
+        }
+        if self.releases.is_none() {
+            return Err(rate_limited(self.blocked_until));
+        }
+        Ok(self.offer(current, channel).cloned())
+    }
+}
+
+/// Whether an automatic check that found `found` should show the Update / Later prompt:
+/// once per version per run (`prompted`), never for the version the user snoozed with Later,
+/// and right away for anything newer than those.
+pub fn should_prompt(found: &str, prompted: Option<&str>, snoozed: Option<&str>) -> bool {
+    let same = |other: Option<&str>| match (Version::parse(found), other.and_then(Version::parse)) {
+        (Some(a), Some(b)) => a == b,
+        _ => other == Some(found),
+    };
+    !same(prompted) && !same(snoozed)
 }
 
 /// The digest `SHA256SUMS` lists for `name` (`sha256sum`'s format: `<hex>  <name>`, with
@@ -424,6 +614,83 @@ mod tests {
         assert!(releases[0].asset(SUMS_ASSET).is_some());
         assert_eq!(releases[1].page(), "https://github.com/abraham-ukachi/omacontrol/releases/tag/v0.10.0-beta");
         assert!(parse_releases("{\"message\": \"rate limited\"}").is_err());
+    }
+
+    #[test]
+    fn spots_rate_limits() {
+        let now = 1_000;
+        let h = |remaining, reset, retry_after| LimitHeaders { remaining, reset, retry_after };
+        // The primary limit: 403 with nothing left waits until the reset.
+        assert_eq!(rate_limit_until(403, h(Some("0"), Some("4600"), None), now), Some(4_600));
+        // 429 and secondary limits: Retry-After wins.
+        assert_eq!(rate_limit_until(429, h(None, None, Some("30")), now), Some(1_030));
+        assert_eq!(rate_limit_until(403, h(Some("12"), Some("4600"), Some("90")), now), Some(1_090));
+        // No hint, or a reset already past: a minute.
+        assert_eq!(rate_limit_until(429, h(None, None, None), now), Some(1_060));
+        assert_eq!(rate_limit_until(403, h(Some("0"), Some("900"), None), now), Some(1_060));
+        // Other refusals aren't rate limits.
+        assert_eq!(rate_limit_until(403, h(Some("12"), Some("4600"), None), now), None);
+        assert_eq!(rate_limit_until(404, h(Some("0"), None, None), now), None);
+        assert_eq!(rate_limit_until(500, h(None, None, None), now), None);
+    }
+
+    #[test]
+    fn polls_with_the_etag_and_keeps_the_list() {
+        let mut checker = Checker::new();
+        // The first request has no ETag.
+        assert_eq!(checker.request(0), Request::Ask { etag: None });
+        assert_eq!(checker.offer("0.10.0-beta", Channel::Beta), None);
+
+        let list = vec![release("v0.11.0-beta", true, false), release("v0.10.0", false, false)];
+        assert!(checker.apply(Fetched::Fresh { etag: Some("W/\"abc\"".into()), releases: list }));
+        assert_eq!(checker.request(10), Request::Ask { etag: Some("W/\"abc\"".into()) });
+        assert_eq!(checker.offer("0.10.0-beta", Channel::Beta).unwrap().tag, "v0.11.0-beta");
+
+        // A 304 changes nothing, and the kept list still answers, on either channel.
+        assert!(!checker.apply(Fetched::NotModified));
+        assert_eq!(checker.etag(), Some("W/\"abc\""));
+        assert_eq!(checker.offer("0.10.0-beta", Channel::Beta).unwrap().tag, "v0.11.0-beta");
+        assert_eq!(checker.offer("0.10.0-beta", Channel::Stable).unwrap().tag, "v0.10.0");
+        assert_eq!(checker.offer("0.11.0-beta", Channel::Beta), None);
+
+        // A new list replaces the ETag; one without an ETag drops it.
+        assert!(checker.apply(Fetched::Fresh { etag: Some("\"def\"".into()), releases: vec![] }));
+        assert_eq!(checker.request(20), Request::Ask { etag: Some("\"def\"".into()) });
+        assert!(checker.apply(Fetched::Fresh { etag: None, releases: vec![] }));
+        assert_eq!(checker.request(30), Request::Ask { etag: None });
+    }
+
+    #[test]
+    fn waits_out_a_rate_limit() {
+        let mut checker = Checker::new();
+        checker.apply(Fetched::Fresh { etag: Some("\"e\"".into()), releases: vec![] });
+        checker.apply(Fetched::RateLimited { until: 500 });
+        assert_eq!(checker.request(100), Request::Wait { until: 500 });
+        assert_eq!(checker.request(499), Request::Wait { until: 500 });
+        // An earlier end never shortens the wait.
+        checker.apply(Fetched::RateLimited { until: 200 });
+        assert_eq!(checker.request(300), Request::Wait { until: 500 });
+        // From the reset on it asks again, still with the ETag.
+        assert_eq!(checker.request(500), Request::Ask { etag: Some("\"e\"".into()) });
+        checker.apply(Fetched::NotModified);
+        assert_eq!(checker.request(501), Request::Ask { etag: Some("\"e\"".into()) });
+    }
+
+    #[test]
+    fn checks_every_minute() {
+        assert_eq!(CHECK_EVERY_SECS, 60);
+        assert!(RELEASES_URL.ends_with("/releases?per_page=10"));
+    }
+
+    #[test]
+    fn prompts_once_and_never_for_a_snoozed_version() {
+        assert!(should_prompt("0.11.1-beta", None, None));
+        // Already prompted in this run, or snoozed with Later: quiet.
+        assert!(!should_prompt("0.11.1-beta", Some("0.11.1-beta"), None));
+        assert!(!should_prompt("0.11.1-beta", None, Some("0.11.1-beta")));
+        assert!(!should_prompt("0.11.1-beta", None, Some("v0.11.1-beta")));
+        // A newer version prompts right away, whatever was snoozed or prompted before.
+        assert!(should_prompt("0.11.2-beta", Some("0.11.1-beta"), Some("0.11.1-beta")));
     }
 
     #[test]

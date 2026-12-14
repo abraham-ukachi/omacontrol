@@ -1,9 +1,12 @@
 //! Settings › Updates and the update prompt, on every platform.
 //!
 //! The check itself lives in `omacontrol_core::update`; this wires it to the UI: a check a few
-//! seconds after launch and every 6 hours while the app is open, "Check now", the channel
-//! picker (saved in the store, and on Linux also in `~/.config/omacontrol/update-channel` for
-//! `omacontrol-update`), and the Update / Later prompt. Update does what the platform allows:
+//! seconds after launch and every minute while the app is open (a conditional request: an
+//! unchanged release list is a free `304`, and a rate limit is waited out), an immediate check
+//! when the channel changes, "Check now", the channel picker (saved in the store, and on Linux
+//! also in `~/.config/omacontrol/update-channel` for `omacontrol-update`), and the Update /
+//! Later prompt (once per version; never again for a version snoozed with Later, right away for
+//! a newer one). Update does what the platform allows:
 //!
 //! - Android downloads the release APK, verifies it against `SHA256SUMS` and hands it to the
 //!   system installer (`android_updates`); a notification says when a newer version is out.
@@ -16,7 +19,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use omacontrol_core::update::{self, Channel, Release};
+use omacontrol_core::update::{self, Channel, Checker, Release};
 use omacontrol_core::Store;
 use slint::ComponentHandle;
 
@@ -24,7 +27,7 @@ use super::AppWindow;
 
 const CURRENT: &str = env!("CARGO_PKG_VERSION");
 const FIRST_CHECK: Duration = Duration::from_secs(5);
-const CHECK_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
+const CHECK_EVERY: Duration = Duration::from_secs(update::CHECK_EVERY_SECS);
 
 const PLATFORM: &str = if cfg!(target_os = "android") {
     "android"
@@ -43,6 +46,8 @@ struct State {
     /// The version already prompted (and notified) about in this run.
     prompted: Option<String>,
     checking: bool,
+    /// A check was asked for while one ran (a channel switch): run it when that one ends.
+    again: Option<bool>,
 }
 
 #[derive(Clone)]
@@ -50,6 +55,8 @@ struct Updates {
     weak: slint::Weak<AppWindow>,
     store: Arc<Mutex<Store>>,
     state: Arc<Mutex<State>>,
+    /// The last release list, its ETag and any rate limit, shared by every check of this run.
+    checker: Arc<Mutex<Checker>>,
     #[cfg_attr(not(any(target_os = "android", target_os = "linux")), allow(dead_code))]
     data_dir: PathBuf,
 }
@@ -77,6 +84,7 @@ impl Updates {
         {
             let mut state = self.state.lock().unwrap();
             if state.checking {
+                state.again = Some(state.again.unwrap_or(false) || manual);
                 return;
             }
             state.checking = true;
@@ -89,10 +97,19 @@ impl Updates {
         }
         let this = self.clone();
         std::thread::spawn(move || {
-            let result = update::check(CURRENT, channel);
+            let result = this.checker.lock().unwrap().poll(CURRENT, channel);
             let weak = this.weak.clone();
             let _ = weak.upgrade_in_event_loop(move |ui| {
-                this.state.lock().unwrap().checking = false;
+                let again = {
+                    let mut state = this.state.lock().unwrap();
+                    state.checking = false;
+                    state.again.take()
+                };
+                if let Some(manual) = again {
+                    // The channel changed (or Check now was tapped) mid-check: answer that.
+                    this.check(manual);
+                    return;
+                }
                 match result {
                     Ok(Some(release)) => this.found(&ui, release, manual),
                     Ok(None) => {
@@ -118,18 +135,15 @@ impl Updates {
             ui.set_update_version(version.clone().into());
             set_status(ui, "available", "");
         }
-        let first_time = {
+        let prompt = {
+            let snoozed = self.store.lock().unwrap().update_snoozed.clone();
             let mut state = self.state.lock().unwrap();
             state.offered = Some(release);
-            let first = state.prompted.as_deref() != Some(version.as_str());
+            let prompt = update::should_prompt(&version, state.prompted.as_deref(), snoozed.as_deref());
             state.prompted = Some(version.clone());
-            first
+            prompt
         };
-        if manual || !first_time {
-            return;
-        }
-        let snoozed = self.store.lock().unwrap().update_snoozed.as_deref() == Some(version.as_str());
-        if !snoozed {
+        if !manual && prompt {
             ui.set_update_prompt(true);
             #[cfg(target_os = "android")]
             self.notify(ui);
@@ -317,7 +331,7 @@ fn last_line(bytes: &[u8]) -> Option<String> {
 }
 
 /// Wires Settings › Updates and the prompt, and starts the checks. Keep the returned timer
-/// alive for as long as the window: it runs the 6-hourly check.
+/// alive for as long as the window: it runs the check every minute.
 pub(crate) fn wire(ui: &AppWindow, store: Arc<Mutex<Store>>, data_dir: PathBuf) -> slint::Timer {
     let channel = store
         .lock()
@@ -330,6 +344,7 @@ pub(crate) fn wire(ui: &AppWindow, store: Arc<Mutex<Store>>, data_dir: PathBuf) 
         weak: ui.as_weak(),
         store,
         state: Arc::new(Mutex::new(State::default())),
+        checker: Arc::new(Mutex::new(Checker::new())),
         data_dir,
     };
     ui.set_update_channel(channel.as_str().into());

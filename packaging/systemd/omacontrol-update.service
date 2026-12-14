@@ -6,7 +6,8 @@ After=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=%h/.local/bin/omacontrol-update --now
+# --timer: quiet unless it updates or fails, and a 304 ends the run at once.
+ExecStart=%h/.local/bin/omacontrol-update --timer
 # A download that hangs must not hold the timer forever.
 TimeoutStartSec=15min
 Nice=10

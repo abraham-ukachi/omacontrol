@@ -2264,7 +2264,7 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
         }
     });
 
-    // Settings › Updates, the update prompt and the 6-hourly check.
+    // Settings › Updates, the update prompt and the check every minute.
     let _update_timer = updates::wire(&ui, store.clone(), data_dir.clone());
 
     #[cfg(target_os = "linux")]

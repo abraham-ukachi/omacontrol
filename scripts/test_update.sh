@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2015 # `test && pass || fail`: pass never fails
 # Tests scripts/omacontrol-update and scripts/install_release.sh without touching your system:
-# everything installs into a throwaway $HOME, from file:// "releases".
+# everything installs into a throwaway $HOME, from file:// "releases", and the conditional
+# release-list requests (ETag / 304, rate limits) go to a local python3 HTTP server.
 #
 #   scripts/test_update.sh            # offline tests
 #   scripts/test_update.sh --online   # + a dry run against the real GitHub release list
@@ -55,6 +56,26 @@ for json in "$fixture" "$compact"; do
 done
 got="$(printf '[{"tag_name": "v1.0.0-beta", "draft": false, "prerelease": true}]\n' | list_releases | pick_release stable)"
 [ -z "$got" ] && pass "stable finds nothing among betas" || fail "stable picked '$got' among betas"
+
+# --- Headers and rate limits ---------------------------------------------------------------
+heads="$(mktemp)"
+printf 'HTTP/1.1 302 Found\r\nETag: "old"\r\n\r\nHTTP/2 200\r\netag: W/"abc"\r\nX-RateLimit-Remaining: 0\r\n\r\n' >"$heads"
+[ "$(header "$heads" ETag)" = 'W/"abc"' ] && pass "header reads the last response, any case" || fail "header: $(header "$heads" ETag)"
+[ "$(header "$heads" x-ratelimit-remaining)" = 0 ] && pass "header strips CR" || fail "header CR"
+[ -z "$(header "$heads" retry-after)" ] && pass "a missing header is empty" || fail "missing header"
+rm -f "$heads"
+check_limit() { # status remaining reset retry_after -> want (now = 1000)
+    local got
+    got="$(rate_limit_until "$1" "$2" "$3" "$4" 1000)"
+    if [ "$got" = "$5" ]; then pass "rate_limit_until $1 '$2' '$3' '$4' = '$5'"; else fail "rate_limit_until $1 '$2' '$3' '$4': got '$got', want '$5'"; fi
+}
+check_limit 403 0 4600 "" 4600     # the primary limit waits for the reset
+check_limit 429 "" "" 30 1030       # Retry-After wins
+check_limit 403 12 4600 90 1090     # a secondary limit
+check_limit 429 "" "" "" 1060       # no hint: a minute
+check_limit 403 0 900 "" 1060       # a reset in the past: a minute
+check_limit 403 12 4600 "" ""       # any other 403 isn't a rate limit
+check_limit 500 "" "" "" ""
 
 # --- Channel default ------------------------------------------------------------------------
 tmp="$(mktemp -d)"
@@ -175,6 +196,175 @@ mkdir -p "$FAKE_HOME/.config/systemd/user"
 touch "$FAKE_HOME/.config/systemd/user/omacontrol-update.timer" "$FAKE_HOME/.config/systemd/user/omacontrol-update.service"
 HOME="$FAKE_HOME" XDG_CONFIG_HOME="$FAKE_HOME/.config" PATH="$tmp/nobin:$PATH" bash "$root/scripts/install_release.sh" --no-auto-update >/dev/null
 [ ! -e "$FAKE_HOME/.config/systemd/user/omacontrol-update.timer" ] && pass "--no-auto-update removes the timer" || fail "--no-auto-update"
+
+# --- Conditional requests: ETag / 304, channel switches, rate limits ----------------------------
+if command -v python3 >/dev/null; then
+    cat >"$tmp/server.py" <<'PY'
+import http.server, os, sys, time
+root = sys.argv[1]
+class Handler(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+    def do_GET(self):
+        with open(os.path.join(root, "requests"), "a") as log:
+            log.write("%s %s\n" % (self.path, self.headers.get("If-None-Match", "-")))
+        mode = open(os.path.join(root, "mode")).read().split()
+        if mode[0] == "limit403":
+            self.send_response(403)
+            self.send_header("X-RateLimit-Remaining", "0")
+            self.send_header("X-RateLimit-Reset", mode[1])
+            self.end_headers()
+            self.wfile.write(b'{"message": "API rate limit exceeded"}')
+            return
+        if mode[0] == "limit429":
+            self.send_response(429)
+            self.send_header("Retry-After", mode[1])
+            self.end_headers()
+            return
+        if mode[0] == "error":
+            self.send_response(500)
+            self.end_headers()
+            return
+        body = open(os.path.join(root, "list.json"), "rb").read()
+        etag = 'W/"%s"' % mode[1]
+        if self.headers.get("If-None-Match") == etag:
+            self.send_response(304)
+            self.send_header("ETag", etag)
+            self.end_headers()
+            return
+        self.send_response(200)
+        self.send_header("ETag", etag)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+open(os.path.join(root, "port.tmp"), "w").write(str(server.server_port))
+os.rename(os.path.join(root, "port.tmp"), os.path.join(root, "port"))
+server.serve_forever()
+PY
+    srv="$tmp/srv"
+    mkdir -p "$srv"
+    echo "ok v1" >"$srv/mode"
+    printf '[{"tag_name": "v0.11.0-beta", "draft": false, "prerelease": true}, {"tag_name": "v0.10.0-beta", "draft": false, "prerelease": true}]\n' >"$srv/list.json"
+    python3 "$tmp/server.py" "$srv" &
+    server_pid=$!
+    trap 'kill "$server_pid" 2>/dev/null; rm -rf "$tmp"' EXIT
+    for _ in $(seq 50); do [ -f "$srv/port" ] && break; sleep 0.1; done
+    API="http://127.0.0.1:$(cat "$srv/port")/repos/abraham-ukachi/omacontrol/releases?per_page=10"
+    requests() { wc -l <"$srv/requests" | tr -d ' '; }
+
+    FAKE_HOME="$tmp/home-etag"
+    mkdir -p "$FAKE_HOME/.local/bin" "$FAKE_HOME/.config/omacontrol"
+    # The installed 0.10.0-beta notes every time it runs: a 304 must not even run it.
+    printf '#!/bin/sh\necho run >>"%s"\necho "omacontrol 0.10.0-beta"\n' "$tmp/ran" >"$FAKE_HOME/.local/bin/omacontrol"
+    chmod 755 "$FAKE_HOME/.local/bin/omacontrol"
+    echo stable >"$FAKE_HOME/.config/omacontrol/update-channel"
+    cache="$FAKE_HOME/.cache/omacontrol"
+
+    out="$(run_update --timer 2>&1)"; rc=$?
+    if [ $rc = 0 ] && [ -z "$out" ] && [ "$(cat "$cache/releases.etag")" = 'W/"v1"' ] &&
+        [ "$(sed -n 1p "$srv/requests")" = "/repos/abraham-ukachi/omacontrol/releases?per_page=10 -" ]; then
+        pass "--timer: first list fetched with per_page=10, ETag kept, nothing logged"
+    else
+        fail "--timer first run: rc=$rc '$out' $(cat "$srv/requests")"
+    fi
+    ran_before="$(wc -l <"$tmp/ran")"
+    out="$(run_update --timer 2>&1)"; rc=$?
+    if [ $rc = 0 ] && [ -z "$out" ] && [ "$(sed -n 2p "$srv/requests")" = '/repos/abraham-ukachi/omacontrol/releases?per_page=10 W/"v1"' ] &&
+        [ "$(wc -l <"$tmp/ran")" = "$ran_before" ]; then
+        pass "--timer: If-None-Match sent, the 304 ends the run silently without running omacontrol"
+    else
+        fail "--timer 304: rc=$rc '$out' $(cat "$srv/requests")"
+    fi
+    out="$(run_update --check 2>&1)"
+    [[ "$out" == *"no stable release"* ]] && pass "--check answers a 304 from the kept list" || fail "--check on 304: $out"
+
+    # A channel switch applies at the next run, even when the list hasn't changed (304).
+    echo beta >"$FAKE_HOME/.config/omacontrol/update-channel"
+    out="$(run_update --timer 2>&1)"; rc=$?
+    if [ $rc = 0 ] && [[ "$out" == *"updated to 0.11.0-beta"* ]] && [[ "$(tail -1 "$srv/requests")" == *'W/"v1"' ]] &&
+        [ "$("$FAKE_HOME/.local/bin/omacontrol" --version)" = "omacontrol 0.11.0-beta" ]; then
+        pass "--timer: switching to beta installs 0.11.0-beta on a 304"
+    else
+        fail "channel switch: rc=$rc $out"
+    fi
+    out="$(run_update --timer 2>&1)"
+    [ -z "$out" ] && pass "--timer: quiet once up to date" || fail "quiet after update: $out"
+
+    # A new list (new ETag) is fetched in full and its ETag replaces the old one.
+    echo "ok v2" >"$srv/mode"
+    out="$(run_update --timer 2>&1)"
+    [ -z "$out" ] && [ "$(cat "$cache/releases.etag")" = 'W/"v2"' ] && pass "a changed list replaces the ETag" || fail "new etag: $out"
+
+    # A rate limit: wait until X-RateLimit-Reset, quietly, without asking again.
+    reset=$(($(date +%s) + 3600))
+    echo "limit403 $reset" >"$srv/mode"
+    out="$(run_update --timer 2>&1)"; rc=$?
+    [ $rc = 0 ] && [ -z "$out" ] && [ "$(cat "$cache/rate-limit-until")" = "$reset" ] &&
+        pass "a 403 rate limit is kept until X-RateLimit-Reset, silently" || fail "403 limit: rc=$rc '$out'"
+    before="$(requests)"
+    out="$(run_update --timer 2>&1)"; rc=$?
+    [ $rc = 0 ] && [ -z "$out" ] && [ "$(requests)" = "$before" ] &&
+        pass "--timer doesn't ask GitHub again before the reset" || fail "asked during the limit: rc=$rc '$out'"
+    out="$(run_update --check 2>&1)"
+    [[ "$out" == *"rate limit"* ]] && [[ "$out" == *"up to date"* ]] && [ "$(requests)" = "$before" ] &&
+        pass "--check answers from the last list while rate-limited" || fail "--check limited: $out"
+    out="$(FAKE_HOME="$tmp/home-empty" OMACONTROL_UPDATE_INSTALLED=0.10.0-beta run_update --check 2>&1)"; rc=$?
+    [ $rc != 0 ] && [[ "$out" == *"rate limit: try again after"* ]] &&
+        pass "a rate limit with no kept list says when to retry" || fail "limited without a list: rc=$rc $out"
+    rm -f "$cache/rate-limit-until"
+    echo "limit429 120" >"$srv/mode"
+    now=$(date +%s)
+    run_update --timer >/dev/null 2>&1
+    until="$(cat "$cache/rate-limit-until" 2>/dev/null || echo 0)"
+    [ "$until" -ge $((now + 120)) ] && [ "$until" -le $((now + 125)) ] &&
+        pass "a 429 waits for Retry-After" || fail "429: until=$until now=$now"
+    rm -f "$cache/rate-limit-until"
+
+    # Errors are logged once, not every minute.
+    echo "error" >"$srv/mode"
+    out1="$(run_update --timer 2>&1)"; rc=$?
+    out2="$(run_update --timer 2>&1)"
+    [ $rc = 0 ] && [[ "$out1" == *"HTTP 500"* ]] && [ -z "$out2" ] &&
+        pass "a repeated error is logged once, without failing the unit" || fail "repeated error: '$out1' '$out2'"
+    echo "ok v2" >"$srv/mode"
+    run_update --timer >/dev/null 2>&1
+    [ ! -e "$cache/last-error" ] && pass "a good run clears the error" || fail "last-error kept"
+    kill "$server_pid" 2>/dev/null
+    API="file://$tmp/list.json"
+else
+    fail "python3 is needed for the ETag tests"
+fi
+
+# --- Installing a release refreshes the timer ---------------------------------------------------
+FAKE_HOME="$tmp/home-units"
+units="$FAKE_HOME/.config/systemd/user"
+mkdir -p "$units" "$tmp/unitbin"
+printf '[Timer]\nOnBootSec=2min\nOnUnitActiveSec=6h\n' >"$units/omacontrol-update.timer"
+cp "$root/packaging/systemd/omacontrol-update.service" "$units/"
+printf '#!/bin/sh\necho "$*" >>"%s"\nexit 0\n' "$tmp/systemctl.log" >"$tmp/unitbin/systemctl"
+chmod 755 "$tmp/unitbin/systemctl"
+HOME="$FAKE_HOME" XDG_CONFIG_HOME="$FAKE_HOME/.config" PATH="$tmp/unitbin:$tmp/nobin:$PATH" \
+    bash "$root/scripts/install_release.sh" --from "$tmp/releases/v0.11.0-beta/omacontrol-linux-x86_64.tar.gz" --user-only v0.11.0-beta >/dev/null 2>&1
+if grep -q '^OnUnitActiveSec=1min$' "$units/omacontrol-update.timer" &&
+    grep -q -- '--timer' "$units/omacontrol-update.service" &&
+    grep -q 'daemon-reload' "$tmp/systemctl.log" &&
+    grep -q -- '--no-block restart omacontrol-update.timer' "$tmp/systemctl.log"; then
+    pass "an install replaces the 6-hour timer and restarts it"
+else
+    fail "unit refresh: $(cat "$tmp/systemctl.log" 2>/dev/null)"
+fi
+: >"$tmp/systemctl.log"
+HOME="$FAKE_HOME" XDG_CONFIG_HOME="$FAKE_HOME/.config" PATH="$tmp/unitbin:$tmp/nobin:$PATH" \
+    bash "$root/scripts/install_release.sh" --from "$tmp/releases/v0.11.0-beta/omacontrol-linux-x86_64.tar.gz" --user-only v0.11.0-beta >/dev/null 2>&1
+! grep -q 'restart' "$tmp/systemctl.log" && pass "unchanged units leave the timer running" || fail "restarted unchanged units"
+
+# The shipped timer: every minute, tight accuracy, no long random delay.
+t="$root/packaging/systemd/omacontrol-update.timer"
+grep -q '^OnBootSec=30s$' "$t" && grep -q '^OnUnitActiveSec=1min$' "$t" && grep -q '^AccuracySec=5s$' "$t" &&
+    grep -q '^Persistent=true$' "$t" && ! grep -q '^RandomizedDelaySec' "$t" &&
+    pass "the timer runs every minute" || fail "timer settings"
 
 # --- Online: a dry run against the real release list -------------------------------------------
 if [ "${1:-}" = --online ]; then
