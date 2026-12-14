@@ -195,7 +195,8 @@ pub(crate) fn install(apk: &Path) -> Result<(), String> {
             return Ok(None);
         }
         let value = JString::from(value);
-        Ok(Some(env.get_string(&value)?.into()))
+        let text: String = env.get_string(&value)?.into();
+        Ok(Some(text))
     })?;
     match error {
         None => Ok(()),
