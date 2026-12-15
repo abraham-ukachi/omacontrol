@@ -267,6 +267,10 @@ impl AndroidWindowAdapter {
                             .unwrap_or_default(),
                     );
                 }
+                // OmaControl: a rotation (the activity handles `orientation|screenSize`
+                // itself) must resize the Slint window right away, not only when the
+                // density changed; some devices deliver the native window's resize late.
+                self.resize()?;
             }
             PollEvent::Main(MainEvent::Destroy) => {
                 return Ok(ControlFlow::Break(()));

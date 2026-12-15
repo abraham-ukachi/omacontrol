@@ -7,6 +7,7 @@ fn main() {
         java_dex("Speech");
         java_dex("Sensors");
         java_dex("Updates");
+        java_dex("Screen");
     }
 }
 

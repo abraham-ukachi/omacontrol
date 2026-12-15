@@ -104,3 +104,6 @@ icon = "@mipmap/ic_launcher"
 
 [package.metadata.android.application.activity]
 orientation = "portrait"
+# The app turns itself on the desktop page (landscape fullscreen): handling these changes
+# in-process keeps the NativeActivity (and the Rust app inside it) alive through a rotation.
+config_changes = "orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation"
