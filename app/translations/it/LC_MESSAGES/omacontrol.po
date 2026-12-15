@@ -805,3 +805,21 @@ msgstr "TRACKPAD"
 
 msgid "Tap to click, hold to right-click, tap-tap and move to drag. Two fingers scroll (or the right edge). Three fingers: tap for a middle click, swipe sideways to change workspace."
 msgstr "Tocca per fare clic, tieni premuto per il clic destro, tocca due volte e muovi per trascinare. Due dita scorrono (o il bordo destro). Tre dita: tocca per il clic centrale, scorri di lato per cambiare desktop."
+
+msgid "Connection lost · reconnecting…"
+msgstr "Connessione persa · riconnessione…"
+
+msgid "Rotate to landscape"
+msgstr "Ruota in orizzontale"
+
+msgid "Back to portrait"
+msgstr "Torna in verticale"
+
+msgid "Exit fullscreen"
+msgstr "Esci da schermo intero"
+
+msgid "Landscape"
+msgstr "Orizzontale"
+
+msgid "sideways, even with rotation lock"
+msgstr "di lato, anche con la rotazione bloccata"

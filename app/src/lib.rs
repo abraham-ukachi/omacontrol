@@ -17,7 +17,7 @@ use std::cell::{Cell, RefCell};
 
 use omacontrol_core::feedback::{Feedback as FeedbackForm, Kind as FeedbackKind};
 use omacontrol_core::host::{
-    host_ended_session, host_refused, open_host_session, pair_host, HostAnnouncement, HostEvent, HostIdentity, MonitorInfo,
+    host_ended_session, host_refused, open_frame_feed, open_host_session, open_host_session_within, pair_host, HostAnnouncement, HostIdentity, MonitorInfo,
 };
 #[cfg(target_os = "android")]
 use omacontrol_core::host::{open_audio_stream, open_mic_stream};
@@ -558,6 +558,8 @@ fn blaster() -> Option<Arc<dyn IrTransmitter>> {
 const TUNE_DIGIT_GAP_MS: u64 = 350;
 /// The live feed's pace: a frame every 100 ms (10 fps) while the desktop page is open.
 const FEED_INTERVAL: Duration = Duration::from_millis(100);
+/// The same pace, as the frame rate a 0.13+ host streams at.
+const FEED_FPS: u8 = 10;
 /// Two taps within this gap start a drag on the second press.
 const TAP_GAP: Duration = Duration::from_millis(300);
 /// A press held this long without moving is a right click.
@@ -1170,6 +1172,9 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
     // Turning a phone sideways on the desktop page fills it with the laptop; a desktop
     // window that happens to be wide keeps the normal page.
     ui.set_rotation_fullscreen(cfg!(any(target_os = "android", target_os = "ios")));
+    // The rotate button needs the activity's orientation, so Android only (iOS keeps
+    // the app upright for now).
+    ui.set_rotate_supported(cfg!(target_os = "android"));
     // The air mouse: the gyroscope's samples accumulate here, and a fast timer turns
     // the radians into relative pointer moves for the desktop session.
     #[cfg(target_os = "android")]
@@ -1213,6 +1218,17 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
     }
     // The multi-finger gestures (the two-finger scroll): recognized from the raw
     // touch events the vendored backend forwards, sent straight to the session thread.
+    // Only touches that start on the trackpad (upright) or the laptop's screen
+    // (fullscreen) make gestures; the page keeps that area up to date.
+    let gate_ui = ui.as_weak();
+    omacontrol_gestures::set_gate(move |x, y| {
+        let Some(ui) = gate_ui.upgrade() else {
+            return false;
+        };
+        let (left, top) = (ui.get_host_gesture_x(), ui.get_host_gesture_y());
+        let (width, height) = (ui.get_host_gesture_width(), ui.get_host_gesture_height());
+        width > 0.0 && height > 0.0 && x >= left && x < left + width && y >= top && y < top + height
+    });
     omacontrol_gestures::set_sink(|gesture| {
         let job = match gesture {
             omacontrol_gestures::Gesture::PadActive(on) => DesktopJob::PadMultiTouch(on),
@@ -2095,8 +2111,20 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
     ui.on_host_fullscreen_toggled(move |on| {
         #[cfg(target_os = "android")]
         if on {
-            android_ui::set_rotation(android_ui::Rotation::Free);
+            android_ui::set_rotation(android_ui::Rotation::Auto);
         }
+        #[cfg(not(target_os = "android"))]
+        let _ = on;
+    });
+    // The rotate button: landscape whatever the rotation lock says (the activity asks
+    // for SENSOR_LANDSCAPE), and back upright when tapped again or left.
+    ui.on_host_landscape_toggled(move |on| {
+        #[cfg(target_os = "android")]
+        android_ui::set_rotation(if on {
+            android_ui::Rotation::Landscape
+        } else {
+            android_ui::Rotation::Dismissed
+        });
         #[cfg(not(target_os = "android"))]
         let _ = on;
     });
@@ -2110,7 +2138,7 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
     // again, so the page doesn't drop straight back into it.
     ui.on_host_rotation_lock(move || {
         #[cfg(target_os = "android")]
-        android_ui::set_rotation(android_ui::Rotation::Portrait);
+        android_ui::set_rotation(android_ui::Rotation::Dismissed);
     });
     // The prompt bar's line count: explicit line breaks plus the mono font's wraps,
     // capped at the bar's four-line maximum.
@@ -2498,6 +2526,9 @@ fn spawn_worker(
                     if DESKTOP_JOBS.lock().unwrap().is_some() {
                         omacontrol_gestures::set_enabled(true);
                         let _ = weak.upgrade_in_event_loop(|ui| ui.set_page(7));
+                        // Back on the desktop page: it turns with the phone again.
+                        #[cfg(target_os = "android")]
+                        android_ui::set_rotation(android_ui::Rotation::Auto);
                         continue;
                     }
                     if let Err(error) = host_identity(&store) {
@@ -2530,6 +2561,7 @@ fn spawn_worker(
                     let _ = weak.upgrade_in_event_loop(|ui| {
                         ui.set_host_air_mouse(false);
                         ui.set_host_fullscreen(false);
+                        ui.set_host_landscape(false);
                         ui.set_page(6);
                         ui.set_settings_tab(3);
                     });
@@ -3042,46 +3074,66 @@ fn run_desktop_session(
     update_host_status(&weak, "open", &host_name);
     let _ = weak.upgrade_in_event_loop(|ui| {
         ui.set_host_rotation_dismissed(false);
+        ui.set_host_link_lost(false);
         ui.set_host_fps(0);
         ui.set_page(7);
     });
     // The desktop page turns with the phone: sideways, the laptop fills it.
     #[cfg(target_os = "android")]
-    android_ui::set_rotation(android_ui::Rotation::Free);
+    android_ui::set_rotation(android_ui::Rotation::Auto);
 
-    // The monitors, backlight and the first frame, before the first control arrives.
+    // The monitors and the backlight before the first control arrives.
     refresh_displays(&mut session, &weak);
-    if let Err(error) = grab_frame(&mut session, &weak) {
-        update_host_status(&weak, "open", &format!("{host_name} · {error}"));
+
+    // The frames come on a connection and a thread of their own, so a capture on the
+    // host (and the JPEG on the wire) never holds up a click or a key.
+    let feed_stop = Arc::new(AtomicBool::new(false));
+    {
+        let announcement = pairing.announcement.clone();
+        let cert = pairing.accepted.host_cert_pem.clone();
+        let identity = identity.clone();
+        let weak = weak.clone();
+        let host_name = host_name.clone();
+        let stop = feed_stop.clone();
+        thread::spawn(move || run_frame_feed(&announcement, &identity, &cert, &weak, &host_name, &stop));
     }
 
     // The pad's gestures: a quick unmoved press is a left click, a press held still is a
     // right click, and a second tap within TAP_GAP holds the left button down until the
     // finger lifts, so a drag starts with tap-tap-move.
     let mut pad = PadGestures::default();
-    // The live feed: one frame a second while the page is open, so the desktop follows on
-    // its own and no control waits on a refresh. Five frames in a row failing means the
-    // session is gone; say so and close instead of spinning.
-    let mut failures = 0u32;
     // How the session ended, when the host ended it: `revoked`, `disconnected` or an error.
     let mut ended: Option<(&str, String)> = None;
-    let mut last_probe: Option<std::time::Instant> = None;
     // The backlight slider: sends throttled to one level per 100 ms, the host's real
     // level read every 2 s (and ignored while the phone's own change settles).
     let mut brightness = BrightnessSync::new();
     brightness.poll_due(std::time::Instant::now());
     let mut shown_monitors = monitor_snapshot(&mut session);
-    // The live feed's pace and the frames-per-second the header shows.
-    let mut last_frame = std::time::Instant::now();
-    let mut fps = FpsCounter::default();
+    // The heartbeat: a quiet session is pinged every 500 ms and every reply must come
+    // within 1.5 s, so a dropped link shows within ~2 s; then it redials every second
+    // and gives up after 8 silent seconds.
+    let mut live = omacontrol_core::host::Liveness::new(std::time::Instant::now());
     loop {
         let mut error_seen = None;
         let now = std::time::Instant::now();
-        let frame_in = FEED_INTERVAL.saturating_sub(now.duration_since(last_frame));
-        match jobs.recv_timeout(brightness.next_wake(now, frame_in)) {
+        match jobs.recv_timeout(brightness.next_wake(now, live.next_wake(now))) {
             Ok(DesktopJob::Close | DesktopJob::Open) => break,
             Ok(job) => {
                 let result = match job {
+                    // A lost session takes no input: each command would only wait out
+                    // its timeout on a dead socket. The toggles still apply.
+                    DesktopJob::PointerMove(..)
+                    | DesktopJob::PointerDown
+                    | DesktopJob::PointerUp(..)
+                    | DesktopJob::PointerScroll(..)
+                    | DesktopJob::MiddleClick
+                    | DesktopJob::WorkspaceSwitch(..)
+                    | DesktopJob::SendText(..)
+                    | DesktopJob::FocusMonitor(..)
+                        if live.is_lost() =>
+                    {
+                        Ok(())
+                    }
                     DesktopJob::Close | DesktopJob::Open => Ok(()),
                     DesktopJob::PadMultiTouch(on) => {
                         if on && pad.dragging {
@@ -3177,59 +3229,43 @@ fn run_desktop_session(
                 };
                 match result {
                     Err(error) => error_seen = Some(error),
-                    Ok(()) => failures = 0,
+                    Ok(()) if !live.is_lost() => live.ok(std::time::Instant::now()),
+                    Ok(()) => {}
                 }
             }
             Err(mpsc::RecvTimeoutError::Timeout) => {}
             Err(mpsc::RecvTimeoutError::Disconnected) => break,
         }
-        // The slider's newest level, once the throttle lets it out; the host answers
-        // with the level the panel reads afterwards, which the slider settles on.
-        if error_seen.is_none() {
-            if let Some(level) = brightness.due(std::time::Instant::now()) {
-                match session.set_brightness(level) {
-                    Ok(reply) => {
-                        let level = omacontrol_core::host::brightness::level_from_reply(&reply).unwrap_or(level);
-                        let _ = weak.upgrade_in_event_loop(move |ui| ui.set_host_brightness(i32::from(level)));
+        if !live.is_lost() {
+            // The slider's newest level, once the throttle lets it out; the host answers
+            // with the level the panel reads afterwards, which the slider settles on.
+            if error_seen.is_none() {
+                if let Some(level) = brightness.due(std::time::Instant::now()) {
+                    match session.set_brightness(level) {
+                        Ok(reply) => {
+                            live.ok(std::time::Instant::now());
+                            let level = omacontrol_core::host::brightness::level_from_reply(&reply).unwrap_or(level);
+                            let _ = weak.upgrade_in_event_loop(move |ui| ui.set_host_brightness(i32::from(level)));
+                        }
+                        Err(error) => error_seen = Some(error),
                     }
+                }
+            }
+            // The host's own changes: the backlight (keys, brightnessctl on the laptop)
+            // and monitors plugged in or focused there. The backlight is read on its own,
+            // so a `hyprctl` that can't list the monitors right now no longer hides it.
+            if error_seen.is_none() && brightness.poll_due(std::time::Instant::now()) {
+                if let Err(error) = poll_host(&mut session, &weak, &brightness, &mut shown_monitors) {
+                    error_seen = Some(error);
+                } else {
+                    live.ok(std::time::Instant::now());
+                }
+            }
+            // The heartbeat.
+            if error_seen.is_none() && live.ping_due(std::time::Instant::now()) {
+                match session.ping() {
+                    Ok(()) => live.ok(std::time::Instant::now()),
                     Err(error) => error_seen = Some(error),
-                }
-            }
-        }
-        // The host's own changes: the backlight (keys, brightnessctl on the laptop) and
-        // monitors plugged in or focused there.
-        if error_seen.is_none() && brightness.poll_due(std::time::Instant::now()) {
-            match session.displays() {
-                Ok((monitors, level)) => {
-                    if brightness.accept_remote(std::time::Instant::now()) {
-                        let level = level.map(i32::from).unwrap_or(-1);
-                        let _ = weak.upgrade_in_event_loop(move |ui| {
-                            if ui.get_host_brightness() != level {
-                                ui.set_host_brightness(level);
-                            }
-                        });
-                    }
-                    let snapshot = snapshot_of(&monitors);
-                    if snapshot != shown_monitors {
-                        shown_monitors = snapshot;
-                        show_monitors(&weak, &monitors, None);
-                    }
-                }
-                // A host that can't list its monitors right now (hyprctl busy) is not
-                // a broken session; the next poll tries again.
-                Err(omacontrol_core::Error::Protocol(_)) => {}
-                Err(error) => error_seen = Some(error),
-            }
-        }
-        if error_seen.is_none() && last_frame.elapsed() >= FEED_INTERVAL {
-            last_frame = std::time::Instant::now();
-            match grab_frame(&mut session, &weak) {
-                Err(error) => error_seen = Some(error),
-                Ok(()) => {
-                    failures = 0;
-                    if let Some(rate) = fps.frame(std::time::Instant::now()) {
-                        let _ = weak.upgrade_in_event_loop(move |ui| ui.set_host_fps(rate as i32));
-                    }
                 }
             }
         }
@@ -3243,41 +3279,56 @@ fn run_desktop_session(
                 ended = Some(("disconnected", String::new()));
                 break;
             }
-            failures += 1;
-            update_host_status(&weak, "open", &format!("{host_name} · {error}"));
-            // A broken connection: at most every two seconds, dial again. The host's
-            // answer tells a revoked phone apart from a flaky network, and a healthy
-            // host simply takes the session back (still over mutual TLS).
-            if matches!(error, omacontrol_core::Error::Io(_))
-                && last_probe.is_none_or(|t| t.elapsed() >= Duration::from_secs(2))
-            {
-                last_probe = Some(std::time::Instant::now());
-                match open_host_session(
-                    &pairing.announcement,
-                    &identity,
-                    &pairing.accepted.host_cert_pem,
-                    &identity.id,
-                ) {
-                    Ok(fresh) => {
-                        session = fresh;
-                        failures = 0;
-                        update_host_status(&weak, "open", &host_name);
-                    }
-                    Err(error) if host_refused(&error) => {
-                        ended = Some(("revoked", String::new()));
+            if matches!(error, omacontrol_core::Error::Io(_)) {
+                // A timeout or a broken connection: the link is lost.
+                match live.failed(std::time::Instant::now()) {
+                    omacontrol_core::host::Link::GiveUp => {
+                        ended = Some(("error", format!("{host_name} · the session stopped responding")));
                         break;
                     }
-                    Err(_) => {}
+                    omacontrol_core::host::Link::Lost { first } => {
+                        if first {
+                            pad = PadGestures::default();
+                            let _ = weak.upgrade_in_event_loop(|ui| ui.set_host_link_lost(true));
+                        }
+                    }
                 }
+            } else {
+                // The host answered with an error (a missing tool): say so, keep going.
+                update_host_status(&weak, "open", &format!("{host_name} · {error}"));
             }
         }
-        // At 10 fps, fifty failed frames in a row mean the session is truly gone;
-        // five would cut a healthy session off on a single Wi-Fi hiccup.
-        if failures >= 50 {
+        // A lost link redials once a second (still over mutual TLS, with a short connect
+        // timeout). The host's answer tells a revoked phone apart from a flaky network,
+        // and a healthy host simply takes the session back.
+        if live.retry_due(std::time::Instant::now()) {
+            match open_host_session_within(
+                &pairing.announcement,
+                &identity,
+                &pairing.accepted.host_cert_pem,
+                &identity.id,
+                omacontrol_core::host::Liveness::REPLY_WITHIN,
+            ) {
+                Ok(fresh) => {
+                    session = fresh;
+                    live.ok(std::time::Instant::now());
+                    update_host_status(&weak, "open", &host_name);
+                    let _ = weak.upgrade_in_event_loop(|ui| ui.set_host_link_lost(false));
+                }
+                Err(error) if host_refused(&error) => {
+                    ended = Some(("revoked", String::new()));
+                    break;
+                }
+                Err(_) => {}
+            }
+        }
+        if live.gave_up(std::time::Instant::now()) {
             ended = Some(("error", format!("{host_name} · the session stopped responding")));
             break;
         }
     }
+    feed_stop.store(true, Ordering::Relaxed);
+    let _ = weak.upgrade_in_event_loop(|ui| ui.set_host_link_lost(false));
     let _ = session.close();
     // Say the session thread is gone, so re-opening the desktop starts a fresh one
     // instead of talking to a channel nobody listens on.
@@ -3303,6 +3354,7 @@ fn run_desktop_session(
     let _ = weak.upgrade_in_event_loop(|ui| {
         ui.set_host_air_mouse(false);
         ui.set_host_fullscreen(false);
+        ui.set_host_landscape(false);
         ui.set_page(6);
         ui.set_settings_tab(3);
         ui.set_host_frame(slint::Image::default());
@@ -3411,11 +3463,84 @@ fn run_mic_stream(
     recorder.stop();
 }
 
-/// One still frame of the desktop, drawn on the page when it arrives.
-fn grab_frame(session: &mut omacontrol_core::host::HostSession, weak: &slint::Weak<AppWindow>) -> omacontrol_core::Result<()> {
-    let event = session.capture(None)?;
-    if let HostEvent::ScreenFrame { image, .. } = event {
-        if let Some((rgba, width, height)) = decode_frame(&image) {
+/// The desktop's frames, on their own connection: dial it, read frames (pushed by a
+/// 0.13+ host, asked for every 100 ms on an older one), draw each on the page, and dial
+/// again when it breaks, until `stop`. A frame that arrives while the page is still
+/// taking the last one is skipped rather than queued, so the picture never lags behind.
+/// Each frame also says how big the monitor really is, which the pointer's scale uses.
+fn run_frame_feed(
+    announcement: &omacontrol_core::host::HostAnnouncement,
+    identity: &HostIdentity,
+    host_cert_pem: &str,
+    weak: &slint::Weak<AppWindow>,
+    host_name: &str,
+    stop: &AtomicBool,
+) {
+    let drawing = Arc::new(AtomicBool::new(false));
+    let mut fps = FpsCounter::default();
+    let mut source = (0u32, 0u32);
+    let mut shown_error: Option<String> = None;
+    while !stop.load(Ordering::Relaxed) {
+        let mut feed = match open_frame_feed(
+            announcement,
+            identity,
+            host_cert_pem,
+            &identity.id,
+            FEED_FPS,
+            omacontrol_core::host::Liveness::REPLY_WITHIN,
+        ) {
+            Ok(feed) => feed,
+            Err(_) => {
+                thread::sleep(Duration::from_millis(500));
+                continue;
+            }
+        };
+        let mut next_ask = std::time::Instant::now();
+        while !stop.load(Ordering::Relaxed) {
+            if !feed.streaming() {
+                // An older host: ask at the feed's pace.
+                let now = std::time::Instant::now();
+                if next_ask > now {
+                    thread::sleep(next_ask - now);
+                }
+                next_ask = std::time::Instant::now() + FEED_INTERVAL;
+            }
+            let frame = match feed.next_frame() {
+                Ok(frame) => frame,
+                // The host couldn't capture (a missing tool): it says so and keeps the
+                // stream going; an older host answers the next ask. The control session
+                // handles a refusal or a closed session.
+                Err(error @ omacontrol_core::Error::Protocol(_))
+                    if !host_refused(&error) && !host_ended_session(&error) =>
+                {
+                    let message = error.to_string();
+                    if shown_error.as_deref() != Some(message.as_str()) {
+                        update_host_status(weak, "open", &format!("{host_name} · {message}"));
+                        shown_error = Some(message);
+                    }
+                    continue;
+                }
+                Err(_) => break,
+            };
+            if shown_error.take().is_some() {
+                update_host_status(weak, "open", host_name);
+            }
+            if frame.source_width > 0 && (frame.source_width, frame.source_height) != source {
+                source = (frame.source_width, frame.source_height);
+                let (width, height) = (source.0 as i32, source.1 as i32);
+                let _ = weak.upgrade_in_event_loop(move |ui| {
+                    ui.set_host_width(width);
+                    ui.set_host_height(height);
+                });
+            }
+            if drawing.load(Ordering::Acquire) {
+                continue;
+            }
+            let Some((rgba, width, height)) = decode_frame(&frame.image) else {
+                continue;
+            };
+            drawing.store(true, Ordering::Release);
+            let done = drawing.clone();
             let _ = weak.upgrade_in_event_loop(move |ui| {
                 let buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
                     &rgba,
@@ -3423,20 +3548,79 @@ fn grab_frame(session: &mut omacontrol_core::host::HostSession, weak: &slint::We
                     height,
                 );
                 ui.set_host_frame(slint::Image::from_rgba8(buffer));
-                ui.set_host_width(width as i32);
-                ui.set_host_height(height as i32);
+                done.store(false, Ordering::Release);
+            });
+            if let Some(rate) = fps.frame(std::time::Instant::now()) {
+                let _ = weak.upgrade_in_event_loop(move |ui| ui.set_host_fps(rate as i32));
+            }
+        }
+        drop(feed);
+        if !stop.load(Ordering::Relaxed) {
+            thread::sleep(Duration::from_millis(300));
+        }
+    }
+}
+
+/// The host's monitors and backlight, shown as the monitor buttons and the slider. The
+/// backlight is asked for on its own, so it shows even when the monitors can't be read.
+fn refresh_displays(session: &mut omacontrol_core::host::HostSession, weak: &slint::Weak<AppWindow>) {
+    match session.displays() {
+        Ok((monitors, level)) if !session.welcome.capabilities.brightness => {
+            show_monitors(weak, &monitors, Some(level.map(i32::from).unwrap_or(-1)));
+            return;
+        }
+        Ok((monitors, _)) => show_monitors(weak, &monitors, None),
+        Err(_) => {}
+    }
+    if let Ok(level) = session.brightness() {
+        let level = level.map(i32::from).unwrap_or(-1);
+        let _ = weak.upgrade_in_event_loop(move |ui| ui.set_host_brightness(level));
+    }
+}
+
+/// The 2-second poll of the host's own changes: the backlight (on its own on a 0.13+
+/// host) and the monitor list. A host that can't run `hyprctl` right now is not a broken
+/// session, only a network error is.
+fn poll_host(
+    session: &mut omacontrol_core::host::HostSession,
+    weak: &slint::Weak<AppWindow>,
+    brightness: &BrightnessSync,
+    shown_monitors: &mut Vec<(String, u32, u32, bool)>,
+) -> omacontrol_core::Result<()> {
+    let own_brightness = session.welcome.capabilities.brightness;
+    let mut level = None;
+    if own_brightness {
+        match session.brightness() {
+            Ok(read) => level = Some(read),
+            Err(omacontrol_core::Error::Protocol(_)) => {}
+            Err(error) => return Err(error),
+        }
+    }
+    match session.displays() {
+        Ok((monitors, listed)) => {
+            if !own_brightness {
+                level = Some(listed);
+            }
+            let snapshot = snapshot_of(&monitors);
+            if snapshot != *shown_monitors {
+                *shown_monitors = snapshot;
+                show_monitors(weak, &monitors, None);
+            }
+        }
+        Err(omacontrol_core::Error::Protocol(_)) => {}
+        Err(error) => return Err(error),
+    }
+    if let Some(level) = level {
+        if brightness.accept_remote(std::time::Instant::now()) {
+            let level = level.map(i32::from).unwrap_or(-1);
+            let _ = weak.upgrade_in_event_loop(move |ui| {
+                if ui.get_host_brightness() != level {
+                    ui.set_host_brightness(level);
+                }
             });
         }
     }
     Ok(())
-}
-
-/// The host's monitors and backlight, shown as the monitor buttons and the slider.
-fn refresh_displays(session: &mut omacontrol_core::host::HostSession, weak: &slint::Weak<AppWindow>) {
-    let Ok((monitors, brightness)) = session.displays() else {
-        return;
-    };
-    show_monitors(weak, &monitors, Some(brightness.map(i32::from).unwrap_or(-1)));
 }
 
 /// The monitor picker (names, sizes, the focused one) and, when given, the backlight.
@@ -3458,9 +3642,12 @@ fn show_monitors(weak: &slint::Weak<AppWindow>, monitors: &[MonitorInfo], bright
         if let Some(brightness) = brightness {
             ui.set_host_brightness(brightness);
         }
+        // The pointer's scale: the monitor's layout size (what the pointer moves
+        // across), never the downscaled frame's. Frames from a 0.13+ host refine it.
         if let Some(monitor) = focused {
-            ui.set_host_width(monitor.width as i32);
-            ui.set_host_height(monitor.height as i32);
+            let (width, height) = monitor.pointer_size();
+            ui.set_host_width(width as i32);
+            ui.set_host_height(height as i32);
         }
     });
 }
@@ -3522,8 +3709,9 @@ fn focus_monitor(
         return Ok(());
     };
     session.focus_display(&name)?;
+    // The frame feed follows the focused monitor by itself.
     refresh_displays(session, weak);
-    grab_frame(session, weak)
+    Ok(())
 }
 
 /// Base64 JPEG from the host into RGBA bytes, with the size it should be drawn at.

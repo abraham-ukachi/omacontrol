@@ -436,6 +436,11 @@ fn handle_session_client(
         },
     )
     .map_err(std::io::Error::other)?;
+    // The input daemon starts in the background, so the first click doesn't wait for it.
+    if InputInjector::tools_present() {
+        let warm = input.clone();
+        thread::spawn(move || warm.lock().unwrap().warm_up());
+    }
 
     loop {
         if let Err(reason) = still_live(&state, &session_id) {
@@ -506,6 +511,12 @@ fn handle_session_client(
                             );
                         }
                     }
+                    break;
+                }
+                // A frame stream: this connection carries the desktop's frames, one
+                // way, so a capture never holds up input on the control connection.
+                if let HostCommand::ScreenStream { monitor, fps } = other {
+                    stream_frames(stream, monitor, fps, &state, &session_id);
                     break;
                 }
                 // The phone's microphone: this connection carries the phone's PCM
@@ -654,6 +665,70 @@ fn stream_audio(
     capture.stop();
 }
 
+/// How often a frame stream re-reads the monitor list (focus changes, plugs).
+const STREAM_MONITORS_EVERY: Duration = Duration::from_millis(500);
+/// A phone that takes no frame for this long has gone; the stream ends.
+const STREAM_WRITE_WITHIN: Duration = Duration::from_secs(3);
+
+/// Pushes frames of `monitor` (or the focused one) at most `fps` times a second until
+/// the phone hangs up or the session ends. The next capture starts only once the last
+/// frame went out, so a phone that reads slowly gets fewer, fresh frames instead of a
+/// queue of stale ones. A failed capture is sent as an `Error` (the phone shows it)
+/// and retried a second later.
+fn stream_frames(
+    mut stream: StreamOwned<ServerConnection, TcpStream>,
+    monitor: Option<String>,
+    fps: u8,
+    state: &Mutex<HostState>,
+    session_id: &str,
+) {
+    let interval = Duration::from_millis(1000 / u64::from(fps.clamp(1, 30)));
+    let _ = stream.sock.set_write_timeout(Some(STREAM_WRITE_WITHIN));
+    let mut monitors = Vec::new();
+    let mut listed: Option<std::time::Instant> = None;
+    loop {
+        if let Err(reason) = still_live(state, session_id) {
+            if let Some(reason) = reason {
+                say_closed(&mut stream, &reason);
+            }
+            break;
+        }
+        let started = std::time::Instant::now();
+        if listed.is_none_or(|t| t.elapsed() >= STREAM_MONITORS_EVERY) {
+            // A busy hyprctl keeps the last list rather than dropping a frame.
+            if let Ok(fresh) = display::monitors() {
+                monitors = fresh;
+            }
+            listed = Some(started);
+        }
+        let event = match desktop::capture_from(&monitors, monitor.as_deref()) {
+            Ok(frame) => frame_event(frame),
+            Err(error) => HostEvent::Error {
+                message: error.to_string(),
+            },
+        };
+        let failed = matches!(event, HostEvent::Error { .. });
+        if write_json(&mut stream, &event).is_err() {
+            break;
+        }
+        thread::sleep(if failed {
+            Duration::from_secs(1)
+        } else {
+            interval.saturating_sub(started.elapsed())
+        });
+    }
+}
+
+fn frame_event(frame: desktop::Captured) -> HostEvent {
+    HostEvent::ScreenFrame {
+        image: frame.image,
+        width: frame.width,
+        height: frame.height,
+        source_width: frame.source_width,
+        source_height: frame.source_height,
+    }
+}
+
 /// One command from the phone, answered with the event that says what happened.
 fn run_command(command: HostCommand, input: &Arc<Mutex<InputInjector>>) -> HostEvent {
     match command {
@@ -729,18 +804,20 @@ fn run_command(command: HostCommand, input: &Arc<Mutex<InputInjector>>) -> HostE
             },
         },
         HostCommand::ScreenCapture { monitor } => match desktop::capture(monitor.as_deref()) {
-            Ok((image, width, height)) => HostEvent::ScreenFrame {
-                image,
-                width,
-                height,
-            },
+            Ok(frame) => frame_event(frame),
             Err(error) => HostEvent::Error {
                 message: error.to_string(),
             },
         },
+        // The backlight on its own: it reaches the phone even when `hyprctl monitors`
+        // fails (the monitor list's error used to take the level with it).
+        HostCommand::BrightnessGet => HostEvent::Brightness {
+            percent: display::brightness(),
+        },
         HostCommand::Ping
         | HostCommand::Close
         | HostCommand::AudioStart { .. }
+        | HostCommand::ScreenStream { .. }
         | HostCommand::AudioStop
         | HostCommand::AudioInputStart { .. }
         | HostCommand::AudioInputChunk { .. }
@@ -960,6 +1037,7 @@ mod tests {
                     image,
                     width,
                     height,
+                    ..
                 } = event
                 {
                     assert!(!image.is_empty());
@@ -973,6 +1051,113 @@ mod tests {
         }
         session.ping().unwrap();
         session.close().unwrap();
+        server.stop();
+        let _ = fs::remove_dir_all(data_dir);
+    }
+
+    #[test]
+    fn frames_stream_on_their_own_connection_while_input_answers() {
+        let pairing_port = free_pair_port();
+        let session_port = pairing_port.checked_add(1).unwrap();
+        let data_dir = temp_dir();
+        fs::create_dir_all(&data_dir).unwrap();
+        let server = start(HostConfig {
+            name: "Test Host".into(),
+            port: pairing_port,
+            session_port,
+            data_dir: data_dir.clone(),
+            capabilities: HostCapabilities {
+                displays: true,
+                frame_stream: true,
+                brightness: true,
+                ..HostCapabilities::default()
+            },
+            approve: Arc::new(|_, _| true),
+        })
+        .unwrap();
+        thread::sleep(Duration::from_millis(150));
+        let host = HostAnnouncement {
+            name: "Test Host".into(),
+            host: "127.0.0.1".into(),
+            port: pairing_port,
+            session_port,
+            id: "test-host".into(),
+            version: "test".into(),
+            capabilities: HostCapabilities::default(),
+        };
+        let identity = HostIdentity::generate("OmaControl Test Phone").unwrap();
+        let accepted = pair_host(&host, "Test Phone", &identity).unwrap();
+        let mut session =
+            open_host_session(&host, &identity, &accepted.host_cert_pem, &identity.id).unwrap();
+        assert!(session.welcome.capabilities.frame_stream);
+        let mut feed = omacontrol_core::host::open_frame_feed(
+            &host,
+            &identity,
+            &accepted.host_cert_pem,
+            &identity.id,
+            10,
+            Duration::from_secs(2),
+        )
+        .unwrap();
+        assert!(feed.streaming());
+        // The stream pushes frames (or, without grim/Hyprland here, the error naming
+        // what is missing) without being asked again.
+        for _ in 0..2 {
+            match feed.next_frame() {
+                Ok(frame) => {
+                    assert!(!frame.image.is_empty());
+                    assert!(frame.width > 0 && frame.source_width >= frame.width);
+                }
+                Err(error) => {
+                    let message = error.to_string();
+                    assert!(
+                        message.contains("grim") || message.contains("monitor"),
+                        "{error}"
+                    );
+                }
+            }
+        }
+        // Meanwhile the control session answers at once: pings and the backlight on
+        // its own (no backlight on a CI runner is `None`, not an error).
+        let started = std::time::Instant::now();
+        for _ in 0..5 {
+            session.ping().unwrap();
+        }
+        assert!(started.elapsed() < Duration::from_secs(1));
+        let _ = session.brightness().unwrap();
+        drop(feed);
+        session.close().unwrap();
+        server.stop();
+        let _ = fs::remove_dir_all(data_dir);
+    }
+
+    #[test]
+    fn an_older_host_is_asked_for_each_frame() {
+        let (server, host, data_dir) = loopback_host();
+        let identity = HostIdentity::generate("OmaControl Test Phone").unwrap();
+        let accepted = pair_host(&host, "Test Phone", &identity).unwrap();
+        let mut feed = omacontrol_core::host::open_frame_feed(
+            &host,
+            &identity,
+            &accepted.host_cert_pem,
+            &identity.id,
+            10,
+            Duration::from_secs(2),
+        )
+        .unwrap();
+        // The loopback host doesn't advertise the stream: the feed asks per frame.
+        assert!(!feed.streaming());
+        match feed.next_frame() {
+            Ok(frame) => assert!(!frame.image.is_empty()),
+            Err(error) => {
+                let message = error.to_string();
+                assert!(
+                    message.contains("grim") || message.contains("hyprctl") || message.contains("monitor"),
+                    "{error}"
+                );
+            }
+        }
+        drop(feed);
         server.stop();
         let _ = fs::remove_dir_all(data_dir);
     }

@@ -70,6 +70,24 @@ export component AppWindow inherits Window {
     in property <bool> rotation-fullscreen: false;
     // Fullscreen was left while sideways: stay on the normal page until asked again.
     in-out property <bool> host-rotation-dismissed: false;
+    // The rotate button (Android): landscape fullscreen whatever the rotation lock says.
+    in property <bool> rotate-supported: false;
+    in-out property <bool> host-landscape: false;
+    callback host-landscape-toggled(bool);
+    // The desktop session stopped answering and is redialling.
+    in property <bool> host-link-lost: false;
+    // Where the desktop page's multi-finger gestures may start (window coordinates).
+    out property <length> host-gesture-x;
+    out property <length> host-gesture-y;
+    out property <length> host-gesture-width;
+    out property <length> host-gesture-height;
+    // Upright again: a fullscreen left sideways may come back with the next turn.
+    property <bool> upright: root.width <= root.height;
+    changed upright => {
+        if root.upright {
+            root.host-rotation-dismissed = false;
+        }
+    }
     // The desktop page shows the laptop edge to edge: the button, or turned sideways.
     property <bool> host-immersive: root.page == 7 && root.host-status-code == "open"
         && (root.host-fullscreen || (root.rotation-fullscreen && root.width > root.height && !root.host-rotation-dismissed));
@@ -486,6 +504,16 @@ export component AppWindow inherits Window {
             immersive: root.host-immersive;
             sideways: root.rotation-fullscreen && root.width > root.height;
             rotation-dismissed <=> root.host-rotation-dismissed;
+            rotate-supported: root.rotate-supported;
+            landscape <=> root.host-landscape;
+            landscape-toggled(on) => { root.host-landscape-toggled(on); }
+            link-lost: root.host-link-lost;
+            gesture-area(x, y, w, h) => {
+                root.host-gesture-x = x;
+                root.host-gesture-y = y;
+                root.host-gesture-width = w;
+                root.host-gesture-height = h;
+            }
             rotation-lock => { root.host-rotation-lock(); }
             close => { root.host-desktop-close(); }
             pointer-move(dx, dy) => { root.host-pointer-move(dx, dy); }

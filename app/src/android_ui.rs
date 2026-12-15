@@ -1,5 +1,9 @@
 //! The desktop page's fullscreen and rotation, through the NativeActivity.
 //!
+//! Rotation is asked for from the UI side when the desktop page shows (and again on
+//! every return to it), not only when a fresh session opens, and `Screen.java` backs
+//! the request with a sensor watchdog (see its docs).
+//!
 //! The work happens in `android/java/…/Screen.java` (compiled into a dex by `build.rs`
 //! and loaded here with an `InMemoryDexClassLoader`, like the sensors): it posts to the
 //! activity's UI thread. Calling `View.setSystemUiVisibility` straight from Slint's
@@ -15,22 +19,36 @@ use jni::{JNIEnv, JavaVM};
 static DEX: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/screen-dex/classes.dex"));
 static CLASS: OnceLock<GlobalRef> = OnceLock::new();
 
-/// `ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR`: the page rotates with the device.
-const ORIENTATION_FULL_SENSOR: i32 = 10;
-/// `ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT`: upright (either way up).
-const ORIENTATION_SENSOR_PORTRAIT: i32 = 14;
-/// `Screen.KEEP`: leave the orientation as it is.
-const ORIENTATION_KEEP: i32 = -2;
+/// `Screen.KEEP`: leave the rotation mode as it is.
+const MODE_KEEP: i32 = -2;
 
-/// Which way the activity may turn.
+/// Which way the activity may turn (`Screen`'s modes, see `Screen.java`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Rotation {
-    /// Follow the device (the desktop page: landscape fills the phone with the laptop).
-    Free,
-    /// Stay upright (every other page, or after leaving fullscreen while sideways).
+    /// Upright: every page but the desktop.
     Portrait,
+    /// The desktop page: turns with the phone when auto-rotate is on (with a sensor
+    /// watchdog for builds that ignore the request).
+    Auto,
+    /// The rotate button: landscape even with the rotation lock on.
+    Landscape,
+    /// Fullscreen was left while sideways: upright until the phone is held upright,
+    /// then [`Rotation::Auto`] again.
+    Dismissed,
     /// Leave it as it is.
     Keep,
+}
+
+impl Rotation {
+    fn mode(self) -> i32 {
+        match self {
+            Rotation::Portrait => 0,
+            Rotation::Auto => 1,
+            Rotation::Landscape => 2,
+            Rotation::Dismissed => 3,
+            Rotation::Keep => MODE_KEEP,
+        }
+    }
 }
 
 fn context<'a>() -> JObject<'a> {
@@ -80,11 +98,7 @@ pub(crate) fn apply(immersive: bool, rotation: Rotation) {
     let Ok(mut env) = vm.attach_current_thread() else {
         return;
     };
-    let orientation = match rotation {
-        Rotation::Free => ORIENTATION_FULL_SENSOR,
-        Rotation::Portrait => ORIENTATION_SENSOR_PORTRAIT,
-        Rotation::Keep => ORIENTATION_KEEP,
-    };
+    let orientation = rotation.mode();
     let result = (|| -> jni::errors::Result<()> {
         let class = class(&mut env)?;
         let class: &JClass = class.as_obj().into();

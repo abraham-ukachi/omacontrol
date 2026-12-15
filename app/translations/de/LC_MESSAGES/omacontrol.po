@@ -805,3 +805,21 @@ msgstr "TOUCHPAD"
 
 msgid "Tap to click, hold to right-click, tap-tap and move to drag. Two fingers scroll (or the right edge). Three fingers: tap for a middle click, swipe sideways to change workspace."
 msgstr "Tippen zum Klicken, halten für Rechtsklick, zweimal tippen und bewegen zum Ziehen. Zwei Finger scrollen (oder der rechte Rand). Drei Finger: tippen für Mittelklick, seitlich wischen wechselt die Arbeitsfläche."
+
+msgid "Connection lost · reconnecting…"
+msgstr "Verbindung verloren · verbinde neu…"
+
+msgid "Rotate to landscape"
+msgstr "Ins Querformat drehen"
+
+msgid "Back to portrait"
+msgstr "Zurück ins Hochformat"
+
+msgid "Exit fullscreen"
+msgstr "Vollbild beenden"
+
+msgid "Landscape"
+msgstr "Querformat"
+
+msgid "sideways, even with rotation lock"
+msgstr "quer, auch mit Rotationssperre"

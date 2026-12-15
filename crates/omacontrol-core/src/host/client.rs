@@ -8,7 +8,7 @@ use serde::Deserialize;
 use crate::host::{
     pairing_client_config, read_json, session_client_config, write_json, AudioStarted,
     HostAnnouncement, HostCommand, HostEvent, HostIdentity, MonitorInfo, PairAccept, PairRequest,
-    SessionHello, SessionWelcome, CLOSED_DISCONNECTED, CLOSED_REVOKED, NOT_PAIRED,
+    Liveness, SessionHello, SessionWelcome, CLOSED_DISCONNECTED, CLOSED_REVOKED, NOT_PAIRED,
 };
 use crate::{Error, Result};
 
@@ -69,7 +69,27 @@ pub struct AudioStream {
     pub started: AudioStarted,
 }
 
+/// How long the commands that run a tool on the host (`hyprctl`, `brightnessctl`) may
+/// take to answer.
+const TOOL_REPLY_WITHIN: Duration = Duration::from_secs(3);
+
 impl HostSession {
+    /// Sets how long a reply may take (and a write may block) before the call fails
+    /// with a timeout, which the session thread treats as a lost link.
+    pub fn reply_within(&mut self, timeout: Duration) {
+        let _ = self.stream.sock.set_read_timeout(Some(timeout));
+        let _ = self.stream.sock.set_write_timeout(Some(timeout));
+    }
+
+    /// One command whose reply may take up to `timeout` (a tool runs on the host, or a
+    /// long text is typed); the usual reply time applies again afterwards.
+    fn ask_within(&mut self, command: HostCommand, timeout: Duration) -> Result<HostEvent> {
+        self.reply_within(timeout);
+        let reply = self.ask(command);
+        self.reply_within(Liveness::REPLY_WITHIN);
+        reply
+    }
+
     pub fn ping(&mut self) -> Result<()> {
         write_json(&mut self.stream, &HostCommand::Ping)?;
         match read_json(&mut self.stream)? {
@@ -156,7 +176,10 @@ impl HostSession {
 
     /// Type a string as if on the host's keyboard.
     pub fn text(&mut self, text: &str) -> Result<()> {
-        match self.ask(HostCommand::Text { text: text.into() })? {
+        // ydotool types a few characters per frame: give a long text its time.
+        let typing = Duration::from_millis(30).saturating_mul(text.chars().count() as u32);
+        let within = (Liveness::REPLY_WITHIN + typing).min(Duration::from_secs(60));
+        match self.ask_within(HostCommand::Text { text: text.into() }, within)? {
             HostEvent::TextSent => Ok(()),
             _ => Err(Self::unexpected()),
         }
@@ -164,7 +187,7 @@ impl HostSession {
 
     /// The host's monitors and, when it has one, its backlight level.
     pub fn displays(&mut self) -> Result<(Vec<MonitorInfo>, Option<u8>)> {
-        match self.ask(HostCommand::DisplayList)? {
+        match self.ask_within(HostCommand::DisplayList, TOOL_REPLY_WITHIN)? {
             HostEvent::Displays {
                 monitors,
                 brightness,
@@ -175,7 +198,7 @@ impl HostSession {
 
     /// Set the internal backlight, 0-100. Returns the host's confirmation message.
     pub fn set_brightness(&mut self, percent: u8) -> Result<String> {
-        match self.ask(HostCommand::DisplayBrightness { percent })? {
+        match self.ask_within(HostCommand::DisplayBrightness { percent }, TOOL_REPLY_WITHIN)? {
             HostEvent::DisplaySet { ok, message } if ok => Ok(message),
             HostEvent::DisplaySet { message, .. } => Err(Error::Protocol(message)),
             _ => Err(Self::unexpected()),
@@ -183,18 +206,34 @@ impl HostSession {
     }
 
     pub fn focus_display(&mut self, name: &str) -> Result<String> {
-        match self.ask(HostCommand::DisplayFocus { name: name.into() })? {
+        match self.ask_within(HostCommand::DisplayFocus { name: name.into() }, TOOL_REPLY_WITHIN)? {
             HostEvent::DisplaySet { ok, message } if ok => Ok(message),
             HostEvent::DisplaySet { message, .. } => Err(Error::Protocol(message)),
             _ => Err(Self::unexpected()),
         }
     }
 
-    /// One still frame of the host's desktop, JPEG bytes as base64.
+    /// The backlight on its own, when the host has one. Hosts that can't answer it
+    /// (`capabilities.brightness` false) get the monitor list's level instead.
+    pub fn brightness(&mut self) -> Result<Option<u8>> {
+        if !self.welcome.capabilities.brightness {
+            return self.displays().map(|(_, level)| level);
+        }
+        match self.ask_within(HostCommand::BrightnessGet, TOOL_REPLY_WITHIN)? {
+            HostEvent::Brightness { percent } => Ok(percent),
+            _ => Err(Self::unexpected()),
+        }
+    }
+
+    /// One still frame of the host's desktop, JPEG bytes as base64. The app reads
+    /// frames from a [`FrameFeed`] instead, so input never waits behind a capture.
     pub fn capture(&mut self, monitor: Option<&str>) -> Result<HostEvent> {
-        match self.ask(HostCommand::ScreenCapture {
-            monitor: monitor.map(Into::into),
-        })? {
+        match self.ask_within(
+            HostCommand::ScreenCapture {
+                monitor: monitor.map(Into::into),
+            },
+            FRAME_WITHIN,
+        )? {
             event @ HostEvent::ScreenFrame { .. } => Ok(event),
             _ => Err(Self::unexpected()),
         }
@@ -248,7 +287,35 @@ pub fn open_host_session(
     host_cert_pem: &str,
     device_id: &str,
 ) -> Result<HostSession> {
-    let stream = connect(&host.host, host.session_port)?;
+    open_host_session_within(host, identity, host_cert_pem, device_id, CONNECT_TIMEOUT)
+}
+
+/// [`open_host_session`] with its own connect timeout: a lost session redials with a
+/// short one so the session thread never sits five seconds on a dead network. The
+/// session answers within [`Liveness::REPLY_WITHIN`] (pings, input) or a little longer
+/// for the commands that run a tool on the host; a slower reply counts as a lost link.
+pub fn open_host_session_within(
+    host: &HostAnnouncement,
+    identity: &HostIdentity,
+    host_cert_pem: &str,
+    device_id: &str,
+    connect_timeout: Duration,
+) -> Result<HostSession> {
+    let (stream, welcome) = dial(host, identity, host_cert_pem, device_id, connect_timeout)?;
+    let mut session = HostSession { stream, welcome };
+    session.reply_within(Liveness::REPLY_WITHIN);
+    Ok(session)
+}
+
+/// A mutual-TLS session connection, hello sent and welcome read.
+fn dial(
+    host: &HostAnnouncement,
+    identity: &HostIdentity,
+    host_cert_pem: &str,
+    device_id: &str,
+    connect_timeout: Duration,
+) -> Result<(StreamOwned<ClientConnection, TcpStream>, SessionWelcome)> {
+    let stream = connect_within(&host.host, host.session_port, connect_timeout)?;
     let config = session_client_config(identity, host_cert_pem)?;
     let server_name = ServerName::try_from("omacontrol-host")
         .map_err(|e| Error::Protocol(format!("host TLS name: {e}")))?;
@@ -257,7 +324,97 @@ pub fn open_host_session(
     let mut stream = StreamOwned::new(connection, stream);
     send_hello(&mut stream, device_id)?;
     let welcome = read_welcome(&mut stream)?;
-    Ok(HostSession { stream, welcome })
+    Ok((stream, welcome))
+}
+
+/// One frame of the host's desktop as it came off the wire.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Frame {
+    /// JPEG bytes as base64.
+    pub image: String,
+    pub width: u32,
+    pub height: u32,
+    /// The captured monitor's pointer size (logical pixels); `0` from older hosts.
+    pub source_width: u32,
+    pub source_height: u32,
+}
+
+/// The desktop's frames on a connection of their own, so a capture (a `grim` run on
+/// the host, a JPEG on the wire) never holds up a click or a key on the control
+/// session. A host with `capabilities.frame_stream` pushes frames by itself at the pace
+/// asked for and skips the ones the phone can't take yet; an older host is asked for
+/// each frame on this connection instead.
+pub struct FrameFeed {
+    stream: StreamOwned<ClientConnection, TcpStream>,
+    streaming: bool,
+}
+
+/// How long a frame may take before the feed counts as broken.
+const FRAME_WITHIN: Duration = Duration::from_secs(3);
+
+/// Opens the frame connection and, on a host that can, starts its stream at `fps`.
+pub fn open_frame_feed(
+    host: &HostAnnouncement,
+    identity: &HostIdentity,
+    host_cert_pem: &str,
+    device_id: &str,
+    fps: u8,
+    connect_timeout: Duration,
+) -> Result<FrameFeed> {
+    let (mut stream, welcome) = dial(host, identity, host_cert_pem, device_id, connect_timeout)?;
+    let _ = stream.sock.set_read_timeout(Some(FRAME_WITHIN));
+    let _ = stream.sock.set_write_timeout(Some(FRAME_WITHIN));
+    let streaming = welcome.capabilities.frame_stream;
+    if streaming {
+        write_json(
+            &mut stream,
+            &HostCommand::ScreenStream {
+                monitor: None,
+                fps: fps.max(1),
+            },
+        )?;
+    }
+    Ok(FrameFeed { stream, streaming })
+}
+
+impl FrameFeed {
+    /// Whether the host pushes the frames (`false`: each one is asked for).
+    pub fn streaming(&self) -> bool {
+        self.streaming
+    }
+
+    /// The next frame: the newest one the host pushed, or one asked for now.
+    pub fn next_frame(&mut self) -> Result<Frame> {
+        if !self.streaming {
+            write_json(&mut self.stream, &HostCommand::ScreenCapture { monitor: None })?;
+        }
+        match read_json(&mut self.stream)? {
+            HostEvent::ScreenFrame {
+                image,
+                width,
+                height,
+                source_width,
+                source_height,
+            } => Ok(Frame {
+                image,
+                width,
+                height,
+                source_width,
+                source_height,
+            }),
+            HostEvent::Error { message } => Err(Error::Protocol(message)),
+            HostEvent::Closed { reason } => {
+                Err(Error::Protocol(format!("session closed: {reason}")))
+            }
+            _ => Err(Error::Protocol("unexpected host event on the frame feed".into())),
+        }
+    }
+}
+
+impl Drop for FrameFeed {
+    fn drop(&mut self) {
+        let _ = self.stream.sock.shutdown(std::net::Shutdown::Both);
+    }
 }
 
 /// Opens a dedicated audio connection and starts the host's audio stream. The
@@ -269,15 +426,7 @@ pub fn open_audio_stream(
     host_cert_pem: &str,
     device_id: &str,
 ) -> Result<AudioStream> {
-    let stream = connect(&host.host, host.session_port)?;
-    let config = session_client_config(identity, host_cert_pem)?;
-    let server_name = ServerName::try_from("omacontrol-host")
-        .map_err(|e| Error::Protocol(format!("host TLS name: {e}")))?;
-    let connection =
-        ClientConnection::new(config, server_name).map_err(|e| Error::Protocol(e.to_string()))?;
-    let mut stream = StreamOwned::new(connection, stream);
-    send_hello(&mut stream, device_id)?;
-    let _welcome = read_welcome(&mut stream)?;
+    let (mut stream, _welcome) = dial(host, identity, host_cert_pem, device_id, CONNECT_TIMEOUT)?;
     write_json(
         &mut stream,
         &HostCommand::AudioStart {
@@ -345,15 +494,7 @@ pub fn open_mic_stream(
     sample_rate: u32,
     channels: u16,
 ) -> Result<MicStream> {
-    let stream = connect(&host.host, host.session_port)?;
-    let config = session_client_config(identity, host_cert_pem)?;
-    let server_name = ServerName::try_from("omacontrol-host")
-        .map_err(|e| Error::Protocol(format!("host TLS name: {e}")))?;
-    let connection =
-        ClientConnection::new(config, server_name).map_err(|e| Error::Protocol(e.to_string()))?;
-    let mut stream = StreamOwned::new(connection, stream);
-    send_hello(&mut stream, device_id)?;
-    let _welcome = read_welcome(&mut stream)?;
+    let (mut stream, _welcome) = dial(host, identity, host_cert_pem, device_id, CONNECT_TIMEOUT)?;
     write_json(
         &mut stream,
         &HostCommand::AudioInputStart {
@@ -434,13 +575,20 @@ pub fn host_ended_session(error: &Error) -> bool {
     matches!(error, Error::Protocol(message) if message == &format!("session closed: {CLOSED_DISCONNECTED}"))
 }
 
+/// The connect timeout for a fresh session and the audio and mic connections.
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
+
 fn connect(host: &str, port: u16) -> Result<TcpStream> {
+    connect_within(host, port, CONNECT_TIMEOUT)
+}
+
+fn connect_within(host: &str, port: u16, timeout: Duration) -> Result<TcpStream> {
     let addresses = (host, port)
         .to_socket_addrs()
         .map_err(|e| Error::Protocol(format!("host address: {e}")))?;
     let mut last = None;
     for address in addresses {
-        match TcpStream::connect_timeout(&address, Duration::from_secs(5)) {
+        match TcpStream::connect_timeout(&address, timeout) {
             Ok(stream) => {
                 stream.set_read_timeout(Some(Duration::from_secs(30))).ok();
                 stream.set_write_timeout(Some(Duration::from_secs(30))).ok();

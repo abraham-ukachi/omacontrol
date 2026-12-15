@@ -11,6 +11,7 @@ pub mod discovery;
 pub mod firewall;
 pub mod identity;
 pub mod keys;
+pub mod liveness;
 pub mod pairing;
 pub mod protocol;
 pub mod wire;
@@ -18,7 +19,7 @@ pub mod wire;
 pub use discovery::{discover, discover_cancellable, discover_first, HostAnnouncement, SERVICE_TYPE};
 pub use keys::{key_name, keycode};
 pub use protocol::{
-    AudioStarted, CLOSED_DISCONNECTED, CLOSED_REVOKED, NOT_PAIRED, HostCapabilities, HostCommand, HostError, HostEvent, MonitorInfo, PairAccept,
+    logical_size, pointer_scale, AudioStarted, CLOSED_DISCONNECTED, CLOSED_REVOKED, NOT_PAIRED, HostCapabilities, HostCommand, HostError, HostEvent, MonitorInfo, PairAccept,
     PairRequest, SessionHello, SessionWelcome,
 };
 
@@ -28,9 +29,11 @@ pub const DEFAULT_PORT: u16 = 8765;
 pub const SESSION_PORT: u16 = 8766;
 
 pub use client::{
-    host_ended_session, host_refused, open_audio_stream, open_host_session, open_mic_stream,
-    pair_host, AudioStream, HostSession, MicStream,
+    host_ended_session, host_refused, open_audio_stream, open_frame_feed, open_host_session,
+    open_host_session_within, open_mic_stream, pair_host, AudioStream, Frame, FrameFeed,
+    HostSession, MicStream,
 };
+pub use liveness::{Liveness, Link};
 pub use identity::{
     cert_pem_fingerprint, fingerprint, pairing_client_config, pairing_server_config, session_client_config,
     session_server_config, HostIdentity,

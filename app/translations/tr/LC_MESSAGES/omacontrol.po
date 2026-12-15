@@ -805,3 +805,21 @@ msgstr "DOKUNMATİK YÜZEY"
 
 msgid "Tap to click, hold to right-click, tap-tap and move to drag. Two fingers scroll (or the right edge). Three fingers: tap for a middle click, swipe sideways to change workspace."
 msgstr "Tıklamak için dokunun, sağ tık için basılı tutun, sürüklemek için iki kez dokunup hareket ettirin. İki parmak kaydırır (ya da sağ kenar). Üç parmak: orta tık için dokunun, çalışma alanını değiştirmek için yana kaydırın."
+
+msgid "Connection lost · reconnecting…"
+msgstr "Bağlantı koptu · yeniden bağlanılıyor…"
+
+msgid "Rotate to landscape"
+msgstr "Yatay çevir"
+
+msgid "Back to portrait"
+msgstr "Dikeye dön"
+
+msgid "Exit fullscreen"
+msgstr "Tam ekrandan çık"
+
+msgid "Landscape"
+msgstr "Yatay"
+
+msgid "sideways, even with rotation lock"
+msgstr "yan, döndürme kilidi açıkken bile"

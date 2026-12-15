@@ -805,3 +805,21 @@ msgstr "ТАЧПАД"
 
 msgid "Tap to click, hold to right-click, tap-tap and move to drag. Two fingers scroll (or the right edge). Three fingers: tap for a middle click, swipe sideways to change workspace."
 msgstr "Коснитесь для клика, удерживайте для правого клика, коснитесь дважды и ведите для перетаскивания. Два пальца прокручивают (или правый край). Три пальца: касание — средний клик, свайп вбок — смена рабочего стола."
+
+msgid "Connection lost · reconnecting…"
+msgstr "Связь потеряна · переподключение…"
+
+msgid "Rotate to landscape"
+msgstr "Повернуть горизонтально"
+
+msgid "Back to portrait"
+msgstr "Вернуть вертикально"
+
+msgid "Exit fullscreen"
+msgstr "Выйти из полноэкранного режима"
+
+msgid "Landscape"
+msgstr "Альбомная"
+
+msgid "sideways, even with rotation lock"
+msgstr "горизонтально, даже с блокировкой поворота"

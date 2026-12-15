@@ -805,3 +805,21 @@ msgstr "PAVÉ TACTILE"
 
 msgid "Tap to click, hold to right-click, tap-tap and move to drag. Two fingers scroll (or the right edge). Three fingers: tap for a middle click, swipe sideways to change workspace."
 msgstr "Touchez pour cliquer, maintenez pour un clic droit, touchez deux fois puis bougez pour glisser. Deux doigts font défiler (ou le bord droit). Trois doigts : touchez pour un clic du milieu, balayez sur le côté pour changer de bureau."
+
+msgid "Connection lost · reconnecting…"
+msgstr "Connexion perdue · reconnexion…"
+
+msgid "Rotate to landscape"
+msgstr "Passer en paysage"
+
+msgid "Back to portrait"
+msgstr "Revenir en portrait"
+
+msgid "Exit fullscreen"
+msgstr "Quitter le plein écran"
+
+msgid "Landscape"
+msgstr "Paysage"
+
+msgid "sideways, even with rotation lock"
+msgstr "de côté, même avec la rotation verrouillée"

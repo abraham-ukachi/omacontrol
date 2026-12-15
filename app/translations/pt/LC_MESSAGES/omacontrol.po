@@ -805,3 +805,21 @@ msgstr "TRACKPAD"
 
 msgid "Tap to click, hold to right-click, tap-tap and move to drag. Two fingers scroll (or the right edge). Three fingers: tap for a middle click, swipe sideways to change workspace."
 msgstr "Toque para clicar, segure para clique direito, toque duas vezes e mova para arrastar. Dois dedos rolam (ou a borda direita). Três dedos: toque para clique do meio, deslize para o lado para trocar de área de trabalho."
+
+msgid "Connection lost · reconnecting…"
+msgstr "Conexão perdida · reconectando…"
+
+msgid "Rotate to landscape"
+msgstr "Girar para paisagem"
+
+msgid "Back to portrait"
+msgstr "Voltar para retrato"
+
+msgid "Exit fullscreen"
+msgstr "Sair da tela cheia"
+
+msgid "Landscape"
+msgstr "Paisagem"
+
+msgid "sideways, even with rotation lock"
+msgstr "de lado, mesmo com a rotação bloqueada"

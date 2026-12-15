@@ -133,6 +133,8 @@ fn parse_caps(raw: &str) -> HostCapabilities {
             "displays" => caps.displays = true,
             "audio_out" => caps.audio_out = true,
             "mic_in" => caps.mic_in = true,
+            "frame_stream" => caps.frame_stream = true,
+            "brightness" => caps.brightness = true,
             _ => {}
         }
     }

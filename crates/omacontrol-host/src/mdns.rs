@@ -101,6 +101,8 @@ fn response_packet(a: &HostAnnouncement) -> Vec<u8> {
         a.capabilities.displays.then_some("displays"),
         a.capabilities.audio_out.then_some("audio_out"),
         a.capabilities.mic_in.then_some("mic_in"),
+        a.capabilities.frame_stream.then_some("frame_stream"),
+        a.capabilities.brightness.then_some("brightness"),
     ]
     .into_iter()
     .flatten()

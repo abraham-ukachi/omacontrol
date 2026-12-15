@@ -31,6 +31,9 @@ pub fn capabilities() -> omacontrol_core::host::HostCapabilities {
         displays,
         audio_out: false,
         mic_in: false,
+        // Both answer on their own (an error naming the missing tool at worst).
+        frame_stream: true,
+        brightness: true,
     }
 }
 /// A Unix time as the local date and time, `2026-12-14 15:04`, for the paired-phones list.

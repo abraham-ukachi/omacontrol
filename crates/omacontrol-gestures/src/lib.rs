@@ -10,6 +10,11 @@
 //! more than one finger is down, so a scroll never clicks. Three fingers add the
 //! laptop trackpad's multi-finger taps and swipes: a quick three-finger tap is a
 //! middle click, and a horizontal three-finger swipe switches workspaces.
+//!
+//! A gesture only counts when its first finger lands inside the page's gesture area
+//! (the trackpad upright, the laptop's screen in fullscreen, see [`set_gate`]): two
+//! fingers on the Controls sheet, the fullscreen rail or a button are theirs, and never
+//! reach the laptop.
 
 use std::sync::Mutex;
 use std::time::Instant;
@@ -67,9 +72,16 @@ static SINK: Mutex<Option<Sink>> = Mutex::new(None);
 /// Whether the desktop page is open; gestures mean nothing anywhere else.
 static ENABLED: Mutex<bool> = Mutex::new(false);
 
+/// Whether a point (logical pixels, window coordinates) lies in the gesture area.
+type Gate = Box<dyn Fn(f32, f32) -> bool + Send>;
+static GATE: Mutex<Option<Gate>> = Mutex::new(None);
+
 /// The recognizer's own state.
 #[derive(Default)]
 struct Recognizer {
+    /// The touch sequence began outside the gesture area: ignore it until every
+    /// finger lifts.
+    outside: bool,
     /// A two-finger gesture is being tracked.
     active: bool,
     /// The two pointers being tracked, by Android's pointer ids.
@@ -221,6 +233,18 @@ pub fn set_sink(sink: impl Fn(Gesture) + Send + 'static) {
     *SINK.lock().unwrap() = Some(Box::new(sink));
 }
 
+/// Where gestures may start: `gate(x, y)` says whether a first finger landing at
+/// (x, y), in the window's logical pixels, starts a gesture. Without a gate every
+/// touch may. Called on the UI thread, before Slint sees the touch.
+pub fn set_gate(gate: impl Fn(f32, f32) -> bool + Send + 'static) {
+    *GATE.lock().unwrap() = Some(Box::new(gate));
+}
+
+/// Whether a touch sequence whose first finger lands at (x, y) may make gestures.
+fn starts_inside(x: f32, y: f32) -> bool {
+    GATE.lock().unwrap().as_ref().is_none_or(|gate| gate(x, y))
+}
+
 /// Turns recognizing on while the desktop page is open, off otherwise.
 pub fn set_enabled(on: bool) {
     *ENABLED.lock().unwrap() = on;
@@ -246,11 +270,23 @@ pub fn observe(
     }
     let mut recognizer = RECOGNIZER.lock().unwrap();
     let recognizer = recognizer.get_or_insert_with(Recognizer::default);
-    let gestures = match action {
-        TouchAction::Down => {
-            recognizer.reset();
-            Vec::new()
+    // The first finger decides for the whole sequence: a touch that starts on the
+    // sheet, the rail or a button never turns into a gesture, whichever fingers join.
+    if action == TouchAction::Down {
+        recognizer.reset();
+        recognizer.outside = pointers
+            .first()
+            .is_some_and(|p| !starts_inside(p.1, p.2));
+        return;
+    }
+    if recognizer.outside {
+        if matches!(action, TouchAction::Up | TouchAction::Cancel) {
+            recognizer.outside = false;
         }
+        return;
+    }
+    let gestures = match action {
+        TouchAction::Down => Vec::new(),
         TouchAction::PointerDown => {
             if recognizer.active {
                 // A third (or later) finger joins: stay on the tracked pair, and
@@ -608,5 +644,69 @@ mod tests {
         set_enabled(false);
         set_sink(|_| {});
         assert_eq!(rx.try_iter().collect::<Vec<_>>(), Vec::<Gesture>::new());
+    }
+
+    /// `drive` with a gate: only touches starting in the box x 0..200, y 100..400
+    /// (the trackpad) may make gestures.
+    fn drive_gated(events: &[Event]) -> Vec<Gesture> {
+        set_gate(|x, y| (0.0..200.0).contains(&x) && (100.0..400.0).contains(&y));
+        let gestures = drive(events);
+        *GATE.lock().unwrap() = None;
+        gestures
+    }
+
+    #[test]
+    fn two_fingers_starting_on_the_sheet_never_scroll_the_laptop() {
+        // The first finger lands on the Controls sheet (below the pad), the second
+        // joins on the pad: the whole sequence is the sheet's.
+        let gestures = drive_gated(&[
+            (TouchAction::Down, 0, vec![point(1, 100.0, 500.0)]),
+            (TouchAction::PointerDown, 1, vec![point(1, 100.0, 500.0), point(2, 140.0, 300.0)]),
+            (TouchAction::Move, 0, vec![point(1, 100.0, 560.0), point(2, 140.0, 360.0)]),
+            (TouchAction::Move, 0, vec![point(1, 100.0, 620.0), point(2, 140.0, 420.0)]),
+            (TouchAction::Up, 0, vec![point(1, 100.0, 620.0), point(2, 140.0, 420.0)]),
+        ]);
+        assert_eq!(gestures, Vec::<Gesture>::new());
+    }
+
+    #[test]
+    fn a_three_finger_swipe_on_the_rail_is_ignored_and_the_next_pad_touch_works() {
+        let gestures = drive_gated(&[
+            // On the rail (right of the area): a three-finger swipe.
+            (TouchAction::Down, 0, vec![point(1, 300.0, 200.0)]),
+            (TouchAction::PointerDown, 1, vec![point(1, 300.0, 200.0), point(2, 330.0, 200.0)]),
+            (
+                TouchAction::PointerDown,
+                2,
+                vec![point(1, 300.0, 200.0), point(2, 330.0, 200.0), point(3, 360.0, 200.0)],
+            ),
+            (
+                TouchAction::Move,
+                0,
+                vec![point(1, 200.0, 200.0), point(2, 230.0, 200.0), point(3, 260.0, 200.0)],
+            ),
+            (TouchAction::Up, 0, vec![point(1, 200.0, 200.0)]),
+            // Then two fingers on the pad: they scroll as usual.
+            (TouchAction::Down, 0, vec![point(1, 50.0, 200.0)]),
+            (TouchAction::PointerDown, 1, vec![point(1, 50.0, 200.0), point(2, 90.0, 200.0)]),
+            (TouchAction::Move, 0, vec![point(1, 50.0, 224.0), point(2, 90.0, 224.0)]),
+            (TouchAction::Up, 0, vec![point(1, 50.0, 224.0), point(2, 90.0, 224.0)]),
+        ]);
+        assert_eq!(
+            gestures,
+            vec![Gesture::PadActive(true), Gesture::Scroll(1), Gesture::PadActive(false)]
+        );
+    }
+
+    #[test]
+    fn a_cancelled_outside_touch_clears_for_the_next_one() {
+        let gestures = drive_gated(&[
+            (TouchAction::Down, 0, vec![point(1, 500.0, 50.0)]),
+            (TouchAction::Cancel, 0, vec![]),
+            (TouchAction::Down, 0, vec![point(1, 20.0, 150.0)]),
+            (TouchAction::PointerDown, 1, vec![point(1, 20.0, 150.0), point(2, 60.0, 150.0)]),
+            (TouchAction::Cancel, 0, vec![]),
+        ]);
+        assert_eq!(gestures, vec![Gesture::PadActive(true), Gesture::PadActive(false)]);
     }
 }

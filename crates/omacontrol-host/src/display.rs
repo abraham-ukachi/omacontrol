@@ -22,6 +22,14 @@ struct HyprMonitor {
     focused: bool,
     #[serde(default = "yes", rename = "dpmsStatus")]
     dpms_status: bool,
+    #[serde(default = "one")]
+    scale: f64,
+    #[serde(default)]
+    transform: u32,
+}
+
+fn one() -> f64 {
+    1.0
 }
 
 fn yes() -> bool {
@@ -50,15 +58,30 @@ pub fn parse_monitors(json: &str) -> io::Result<Vec<MonitorInfo>> {
     })?;
     Ok(monitors
         .into_iter()
-        .map(|monitor| MonitorInfo {
+        .map(|monitor| {
+            let (logical_width, logical_height) = logical(&monitor);
+            MonitorInfo {
             name: monitor.name,
             description: monitor.description,
             width: monitor.width,
             height: monitor.height,
             focused: monitor.focused,
             dpms: monitor.dpms_status,
+            logical_width,
+            logical_height,
+            }
         })
         .collect())
+}
+
+/// The monitor's size in Hyprland's layout: the pointer moves in these units.
+fn logical(monitor: &HyprMonitor) -> (u32, u32) {
+    omacontrol_core::host::logical_size(
+        monitor.width.max(1),
+        monitor.height.max(1),
+        monitor.scale,
+        monitor.transform,
+    )
 }
 
 /// Where the kernel lists the backlights.
@@ -258,6 +281,23 @@ mod tests {
         assert!(monitors[0].dpms);
         assert_eq!(monitors[1].width, 2560);
         assert!(!monitors[1].dpms);
+        // Without a scale, the layout size is the mode.
+        assert_eq!(monitors[0].pointer_size(), (1920, 1080));
+    }
+
+    #[test]
+    fn monitors_carry_their_layout_size_for_the_pointer() {
+        let json = r#"[
+            {"name":"eDP-1","description":"","width":2880,"height":1800,"scale":2.00,
+             "transform":0,"focused":true},
+            {"name":"DP-1","description":"","width":3840,"height":2160,"scale":1.50,
+             "transform":1,"focused":false}
+        ]"#;
+        let monitors = parse_monitors(json).unwrap();
+        assert_eq!((monitors[0].width, monitors[0].height), (2880, 1800));
+        assert_eq!(monitors[0].pointer_size(), (1440, 900));
+        // Turned a quarter: the layout is taller than wide.
+        assert_eq!(monitors[1].pointer_size(), (1440, 2560));
     }
 
     #[test]

@@ -84,6 +84,12 @@ impl InputInjector {
         )))
     }
 
+    /// Starts `ydotoold` ahead of the first click, so the first input of a session
+    /// answers within the phone's reply time instead of waiting for the daemon.
+    pub fn warm_up(&mut self) {
+        let _ = self.ensure_daemon();
+    }
+
     fn run(&mut self, args: &[&str]) -> io::Result<()> {
         self.ensure_daemon()?;
         let output = crate::tool("ydotool")

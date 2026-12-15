@@ -805,3 +805,21 @@ msgstr "触控板"
 
 msgid "Tap to click, hold to right-click, tap-tap and move to drag. Two fingers scroll (or the right edge). Three fingers: tap for a middle click, swipe sideways to change workspace."
 msgstr "轻点单击,长按右键,点两下再移动即可拖动。双指(或右边缘)滚动。三指:轻点为中键单击,左右滑动切换工作区。"
+
+msgid "Connection lost · reconnecting…"
+msgstr "连接已断开 · 正在重新连接…"
+
+msgid "Rotate to landscape"
+msgstr "旋转为横屏"
+
+msgid "Back to portrait"
+msgstr "返回竖屏"
+
+msgid "Exit fullscreen"
+msgstr "退出全屏"
+
+msgid "Landscape"
+msgstr "横屏"
+
+msgid "sideways, even with rotation lock"
+msgstr "横向显示，即使已锁定旋转"
