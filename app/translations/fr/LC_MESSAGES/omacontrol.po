@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.12.0-beta\n"
+"Project-Id-Version: OmaControl 0.12.1-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: French\n"
@@ -791,14 +791,14 @@ msgstr "inclinez le téléphone pour pointer"
 msgid "SCREEN"
 msgstr "AFFICHAGE"
 
-msgid "a text bar that types on the laptop"
-msgstr "une barre de texte qui tape sur le portable"
+msgid "type text on the laptop"
+msgstr "taper du texte sur le portable"
 
 msgid "Fullscreen"
 msgstr "Plein écran"
 
-msgid "the laptop fills the phone; or turn it sideways"
-msgstr "le portable remplit le téléphone ; ou tournez-le"
+msgid "edge to edge; or turn the phone"
+msgstr "bord à bord ; ou tournez le téléphone"
 
 msgid "TRACKPAD"
 msgstr "PAVÉ TACTILE"

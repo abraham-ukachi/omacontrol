@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.12.0-beta\n"
+"Project-Id-Version: OmaControl 0.12.1-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Hindi\n"
@@ -791,14 +791,14 @@ msgstr "पॉइंट करने के लिए फ़ोन झुका�
 msgid "SCREEN"
 msgstr "स्क्रीन"
 
-msgid "a text bar that types on the laptop"
-msgstr "लैपटॉप पर टाइप करने वाली टेक्स्ट बार"
+msgid "type text on the laptop"
+msgstr "लैपटॉप पर टेक्स्ट टाइप करें"
 
 msgid "Fullscreen"
 msgstr "फ़ुलस्क्रीन"
 
-msgid "the laptop fills the phone; or turn it sideways"
-msgstr "लैपटॉप फ़ोन को भर देता है; या उसे घुमाएँ"
+msgid "edge to edge; or turn the phone"
+msgstr "किनारे से किनारे तक; या फ़ोन घुमाएँ"
 
 msgid "TRACKPAD"
 msgstr "ट्रैकपैड"

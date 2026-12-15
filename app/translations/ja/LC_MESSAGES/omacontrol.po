@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.12.0-beta\n"
+"Project-Id-Version: OmaControl 0.12.1-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Japanese\n"
@@ -791,14 +791,14 @@ msgstr "スマホを傾けてポインタ操作"
 msgid "SCREEN"
 msgstr "画面"
 
-msgid "a text bar that types on the laptop"
-msgstr "ノートPCに文字を入力するバー"
+msgid "type text on the laptop"
+msgstr "ノートPCに文字を入力"
 
 msgid "Fullscreen"
 msgstr "全画面"
 
-msgid "the laptop fills the phone; or turn it sideways"
-msgstr "ノートPCの画面をスマホいっぱいに。横向きでも"
+msgid "edge to edge; or turn the phone"
+msgstr "画面いっぱいに。横向きでも"
 
 msgid "TRACKPAD"
 msgstr "トラックパッド"

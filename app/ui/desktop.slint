@@ -506,6 +506,7 @@ export component DesktopPage inherits Rectangle {
         height: root.column-height;
 
         Header {
+            vertical-stretch: 0;
             title: root.host-name == "" ? @tr("Desktop") : root.host-name;
             subtitle: root.subtitle;
             online: root.open;
@@ -516,6 +517,7 @@ export component DesktopPage inherits Rectangle {
         // The laptop's screen, as wide as the page and as tall as its shape asks
         // (at most a little under half the column), with the fullscreen button.
         Rectangle {
+            vertical-stretch: 0;
             height: min(root.width * root.aspect, root.column-height * (root.typing ? 0.5 : 0.36)) + 14px;
             ScreenView {
                 y: 14px;
@@ -542,6 +544,7 @@ export component DesktopPage inherits Rectangle {
 
         // Type · Audio · Mic · Air · More.
         if root.open: HorizontalLayout {
+            vertical-stretch: 0;
             padding-top: 16px;
             padding-bottom: 12px;
             alignment: center;
@@ -580,6 +583,7 @@ export component DesktopPage inherits Rectangle {
 
         // The prompt bar, the Type button's: right above the keyboard.
         if root.open && root.typing: HorizontalLayout {
+            vertical-stretch: 0;
             padding-bottom: 4px;
             InputBar {
                 init => { self.focus-input(); }
@@ -719,6 +723,7 @@ export component DesktopPage inherits Rectangle {
         // for the Controls sheet.
         if root.open && !root.typing: peek := Rectangle {
             height: 58px;
+            vertical-stretch: 0;
             Rectangle { y: 10px; height: 1px; background: Theme.divider; }
             Rectangle {
                 y: 20px;
@@ -1045,7 +1050,7 @@ export component DesktopPage inherits Rectangle {
                         ToggleRow {
                             icon: @image-url("icons/keyboard.svg");
                             title: @tr("Type");
-                            detail: @tr("a text bar that types on the laptop");
+                            detail: @tr("type text on the laptop");
                             on: root.typing;
                             toggled => {
                                 root.typing = !root.typing;
@@ -1055,7 +1060,7 @@ export component DesktopPage inherits Rectangle {
                         ToggleRow {
                             icon: @image-url("icons/expand.svg");
                             title: @tr("Fullscreen");
-                            detail: @tr("the laptop fills the phone; or turn it sideways");
+                            detail: @tr("edge to edge; or turn the phone");
                             on: root.immersive;
                             toggled => { root.toggle-fullscreen(); }
                         }

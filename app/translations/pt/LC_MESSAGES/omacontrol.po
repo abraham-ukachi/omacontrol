@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.12.0-beta\n"
+"Project-Id-Version: OmaControl 0.12.1-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Portuguese\n"
@@ -791,14 +791,14 @@ msgstr "incline o telefone para apontar"
 msgid "SCREEN"
 msgstr "TELA"
 
-msgid "a text bar that types on the laptop"
-msgstr "uma barra de texto que digita no notebook"
+msgid "type text on the laptop"
+msgstr "digite texto no notebook"
 
 msgid "Fullscreen"
 msgstr "Tela cheia"
 
-msgid "the laptop fills the phone; or turn it sideways"
-msgstr "o notebook preenche o telefone; ou gire-o"
+msgid "edge to edge; or turn the phone"
+msgstr "de ponta a ponta; ou gire o telefone"
 
 msgid "TRACKPAD"
 msgstr "TRACKPAD"

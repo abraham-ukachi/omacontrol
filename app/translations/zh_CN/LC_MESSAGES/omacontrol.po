@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.12.0-beta\n"
+"Project-Id-Version: OmaControl 0.12.1-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Simplified Chinese\n"
@@ -791,14 +791,14 @@ msgstr "倾斜手机来移动指针"
 msgid "SCREEN"
 msgstr "屏幕"
 
-msgid "a text bar that types on the laptop"
-msgstr "在电脑上打字的输入栏"
+msgid "type text on the laptop"
+msgstr "在电脑上输入文字"
 
 msgid "Fullscreen"
 msgstr "全屏"
 
-msgid "the laptop fills the phone; or turn it sideways"
-msgstr "电脑画面铺满手机;或横过来"
+msgid "edge to edge; or turn the phone"
+msgstr "铺满屏幕;或横过手机"
 
 msgid "TRACKPAD"
 msgstr "触控板"
