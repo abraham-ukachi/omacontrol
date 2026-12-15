@@ -16,7 +16,7 @@ OmaControl can turn a phone into the keyboard, trackpad, screen, speaker and mic
 While its session is open, a paired phone can do whatever the laptop advertises (a control only appears on the phone when the laptop can actually do it):
 
 - **Input**: move the pointer, click, scroll, press keys and type text, as if it were a keyboard and mouse plugged into the laptop (through `ydotool`).
-- **Screen**: see the laptop's desktop (still frames from `grim`), set the backlight (`brightnessctl`) and focus a monitor (`hyprctl`).
+- **Screen**: see the laptop's desktop (still frames from `grim`), read and set the backlight (`/sys/class/backlight`, `brightnessctl` when the file is not writable) and focus a monitor (`hyprctl`).
 - **Audio out**: listen to what the laptop plays (its default output's monitor, through PipeWire).
 - **Microphone in**: feed the phone's microphone into a virtual input on the laptop named `omacontrol_mic`, which any app on the laptop can pick. The input exists only while the phone's *Phone mic* toggle is on.
 

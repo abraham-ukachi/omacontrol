@@ -705,10 +705,12 @@ fn run_command(command: HostCommand, input: &Arc<Mutex<InputInjector>>) -> HostE
             },
         },
         HostCommand::DisplayBrightness { percent } => {
+            // The reply carries the level the panel reads afterwards, so the phone's slider
+            // settles on the host's real value.
             match display::set_brightness(percent) {
-                Ok(()) => HostEvent::DisplaySet {
+                Ok(now) => HostEvent::DisplaySet {
                     ok: true,
-                    message: format!("brightness {}%", percent.min(100)),
+                    message: format!("brightness {now}%"),
                 },
                 Err(error) => HostEvent::DisplaySet {
                     ok: false,

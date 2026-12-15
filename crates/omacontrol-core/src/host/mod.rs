@@ -4,6 +4,7 @@
 //! pair with an explicit host-approved code, then open an authenticated mutual-TLS session.
 //! 1.0 is LAN-only: no relay, no unsolicited internet access, no silent grant of control.
 
+pub mod brightness;
 pub mod client;
 pub mod discovery;
 #[cfg(target_os = "linux")]
