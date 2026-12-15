@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.11.0-beta\n"
+"Project-Id-Version: OmaControl 0.12.0-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Simplified Chinese\n"
@@ -618,20 +618,14 @@ msgstr "在主机上输入…"
 msgid "Air mouse"
 msgstr "空鼠"
 
-msgid "Air mouse on"
-msgstr "空鼠已开启"
 
 msgid "Host audio"
 msgstr "主机音频"
 
-msgid "Host audio on"
-msgstr "主机音频已开启"
 
 msgid "Phone mic"
 msgstr "手机麦克风"
 
-msgid "Phone mic on"
-msgstr "手机麦克风已开启"
 
 
 msgid "Open desktop"
@@ -745,3 +739,69 @@ msgstr "当前版本"
 
 msgid "Check now"
 msgstr "立即检查"
+
+msgid "Connected · {} fps"
+msgstr "已连接 · {} fps"
+
+msgid "Type"
+msgstr "输入"
+
+msgid "Audio"
+msgstr "音频"
+
+msgid "Mic"
+msgstr "麦克风"
+
+msgid "Air"
+msgstr "空鼠"
+
+msgid "More"
+msgstr "更多"
+
+msgid "tap click · hold right-click\ntap-tap drag · 2-finger scroll\n3-finger swipe: workspaces"
+msgstr "轻点单击 · 长按右键\n点两下拖动 · 双指滚动\n三指滑动:切换工作区"
+
+msgid "SCROLL"
+msgstr "滚动"
+
+msgid "swipe up"
+msgstr "向上滑动"
+
+msgid "Controls"
+msgstr "控制"
+
+msgid "BRIGHTNESS"
+msgstr "亮度"
+
+msgid "MONITOR"
+msgstr "显示器"
+
+msgid "PHONE"
+msgstr "手机"
+
+msgid "laptop sound on this phone"
+msgstr "在这部手机上播放电脑声音"
+
+msgid "this phone as the laptop's mic"
+msgstr "把这部手机当作电脑的麦克风"
+
+msgid "tilt the phone to point"
+msgstr "倾斜手机来移动指针"
+
+msgid "SCREEN"
+msgstr "屏幕"
+
+msgid "a text bar that types on the laptop"
+msgstr "在电脑上打字的输入栏"
+
+msgid "Fullscreen"
+msgstr "全屏"
+
+msgid "the laptop fills the phone; or turn it sideways"
+msgstr "电脑画面铺满手机;或横过来"
+
+msgid "TRACKPAD"
+msgstr "触控板"
+
+msgid "Tap to click, hold to right-click, tap-tap and move to drag. Two fingers scroll (or the right edge). Three fingers: tap for a middle click, swipe sideways to change workspace."
+msgstr "轻点单击,长按右键,点两下再移动即可拖动。双指(或右边缘)滚动。三指:轻点为中键单击,左右滑动切换工作区。"

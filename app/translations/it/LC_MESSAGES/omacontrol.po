@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.11.0-beta\n"
+"Project-Id-Version: OmaControl 0.12.0-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Italian\n"
@@ -618,20 +618,14 @@ msgstr "Digita sul computer…"
 msgid "Air mouse"
 msgstr "Mouse aereo"
 
-msgid "Air mouse on"
-msgstr "Mouse aereo attivo"
 
 msgid "Host audio"
 msgstr "Audio dell'host"
 
-msgid "Host audio on"
-msgstr "Audio dell'host attivo"
 
 msgid "Phone mic"
 msgstr "Microfono del telefono"
 
-msgid "Phone mic on"
-msgstr "Microfono del telefono attivo"
 
 
 msgid "Open desktop"
@@ -745,3 +739,69 @@ msgstr "Versione attuale"
 
 msgid "Check now"
 msgstr "Controlla ora"
+
+msgid "Connected · {} fps"
+msgstr "Connesso · {} fps"
+
+msgid "Type"
+msgstr "Scrivi"
+
+msgid "Audio"
+msgstr "Audio"
+
+msgid "Mic"
+msgstr "Mic"
+
+msgid "Air"
+msgstr "Air"
+
+msgid "More"
+msgstr "Altro"
+
+msgid "tap click · hold right-click\ntap-tap drag · 2-finger scroll\n3-finger swipe: workspaces"
+msgstr "tocca clic · tieni clic destro\ntocca-tocca trascina · scorri con 2 dita\nscorri con 3 dita: desktop"
+
+msgid "SCROLL"
+msgstr "SCORRI"
+
+msgid "swipe up"
+msgstr "scorri in su"
+
+msgid "Controls"
+msgstr "Controlli"
+
+msgid "BRIGHTNESS"
+msgstr "LUMINOSITÀ"
+
+msgid "MONITOR"
+msgstr "MONITOR"
+
+msgid "PHONE"
+msgstr "TELEFONO"
+
+msgid "laptop sound on this phone"
+msgstr "l'audio del portatile su questo telefono"
+
+msgid "this phone as the laptop's mic"
+msgstr "questo telefono come microfono del portatile"
+
+msgid "tilt the phone to point"
+msgstr "inclina il telefono per puntare"
+
+msgid "SCREEN"
+msgstr "SCHERMO"
+
+msgid "a text bar that types on the laptop"
+msgstr "una barra di testo che scrive sul portatile"
+
+msgid "Fullscreen"
+msgstr "Schermo intero"
+
+msgid "the laptop fills the phone; or turn it sideways"
+msgstr "il portatile riempie il telefono; o giralo"
+
+msgid "TRACKPAD"
+msgstr "TRACKPAD"
+
+msgid "Tap to click, hold to right-click, tap-tap and move to drag. Two fingers scroll (or the right edge). Three fingers: tap for a middle click, swipe sideways to change workspace."
+msgstr "Tocca per fare clic, tieni premuto per il clic destro, tocca due volte e muovi per trascinare. Due dita scorrono (o il bordo destro). Tre dita: tocca per il clic centrale, scorri di lato per cambiare desktop."

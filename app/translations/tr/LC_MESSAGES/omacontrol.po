@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.11.0-beta\n"
+"Project-Id-Version: OmaControl 0.12.0-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Turkish\n"
@@ -618,20 +618,14 @@ msgstr "Bilgisayara yaz…"
 msgid "Air mouse"
 msgstr "Hava faresi"
 
-msgid "Air mouse on"
-msgstr "Hava faresi açık"
 
 msgid "Host audio"
 msgstr "Ana bilgisayar sesi"
 
-msgid "Host audio on"
-msgstr "Ana bilgisayar sesi açık"
 
 msgid "Phone mic"
 msgstr "Telefon mikrofonu"
 
-msgid "Phone mic on"
-msgstr "Telefon mikrofonu açık"
 
 
 msgid "Open desktop"
@@ -745,3 +739,69 @@ msgstr "Geçerli sürüm"
 
 msgid "Check now"
 msgstr "Şimdi denetle"
+
+msgid "Connected · {} fps"
+msgstr "Bağlı · {} fps"
+
+msgid "Type"
+msgstr "Yaz"
+
+msgid "Audio"
+msgstr "Ses"
+
+msgid "Mic"
+msgstr "Mik"
+
+msgid "Air"
+msgstr "Hava"
+
+msgid "More"
+msgstr "Daha"
+
+msgid "tap click · hold right-click\ntap-tap drag · 2-finger scroll\n3-finger swipe: workspaces"
+msgstr "dokun tıkla · basılı tut sağ tık\ndokun-dokun sürükle · 2 parmak kaydır\n3 parmak kaydır: çalışma alanları"
+
+msgid "SCROLL"
+msgstr "KAYDIR"
+
+msgid "swipe up"
+msgstr "yukarı kaydır"
+
+msgid "Controls"
+msgstr "Kontroller"
+
+msgid "BRIGHTNESS"
+msgstr "PARLAKLIK"
+
+msgid "MONITOR"
+msgstr "MONİTÖR"
+
+msgid "PHONE"
+msgstr "TELEFON"
+
+msgid "laptop sound on this phone"
+msgstr "dizüstünün sesi bu telefonda"
+
+msgid "this phone as the laptop's mic"
+msgstr "bu telefon dizüstünün mikrofonu olarak"
+
+msgid "tilt the phone to point"
+msgstr "göstermek için telefonu eğin"
+
+msgid "SCREEN"
+msgstr "EKRAN"
+
+msgid "a text bar that types on the laptop"
+msgstr "dizüstünde yazan bir metin çubuğu"
+
+msgid "Fullscreen"
+msgstr "Tam ekran"
+
+msgid "the laptop fills the phone; or turn it sideways"
+msgstr "dizüstü telefonu doldurur; ya da yan çevirin"
+
+msgid "TRACKPAD"
+msgstr "DOKUNMATİK YÜZEY"
+
+msgid "Tap to click, hold to right-click, tap-tap and move to drag. Two fingers scroll (or the right edge). Three fingers: tap for a middle click, swipe sideways to change workspace."
+msgstr "Tıklamak için dokunun, sağ tık için basılı tutun, sürüklemek için iki kez dokunup hareket ettirin. İki parmak kaydırır (ya da sağ kenar). Üç parmak: orta tık için dokunun, çalışma alanını değiştirmek için yana kaydırın."

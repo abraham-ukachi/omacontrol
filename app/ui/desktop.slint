@@ -1,5 +1,5 @@
 import { Theme, Feedback } from "theme.slint";
-import { Header, Divider, Key, KeyKind } from "widgets.slint";
+import { Header, Divider } from "widgets.slint";
 
 // A round icon button, the prompt bar's controls: a 40px circle with a stroked icon
 // drawn from path commands, accent-filled when it is the bar's main action.
@@ -52,6 +52,11 @@ component InputBar inherits Rectangle {
     border-width: 1px;
     border-color: input.has-focus ? Theme.accent : Theme.key-border;
 
+    // Puts the caret in the field, which brings the soft keyboard up.
+    public function focus-input() {
+        input.focus();
+    }
+
     // Appends a line break to the draft and keeps the keyboard up for the next line.
     public function append-newline() {
         input.text += "\n";
@@ -94,13 +99,296 @@ component InputBar inherits Rectangle {
     }
 }
 
-// The paired Omarchy host's desktop: the host's screen on top, a trackpad below it.
+// A round icon toggle: a stroked icon in a circle. On, it is the primary key's
+// inverted ink; `glass` is the see-through look for buttons over the laptop's screen.
+component IconButton inherits Rectangle {
+    in property <image> icon;
+    in property <bool> on: false;
+    in property <bool> glass: false;
+    in property <length> size: 48px;
+    in property <length> icon-size: 22px;
+    callback clicked;
+    width: root.size;
+    height: root.size;
+    border-radius: root.size / 2;
+    background: root.on ? (touch.pressed ? Theme.primary-pressed : Theme.fg)
+        : root.glass ? Theme.bg.with-alpha(touch.pressed ? 0.96 : 0.82)
+        : (touch.pressed ? Theme.key-pressed : Theme.key);
+    border-width: 1px;
+    border-color: root.on ? Theme.fg : root.glass ? Theme.fg.with-alpha(0.18) : Theme.key-border;
+    animate background { duration: 90ms; }
+    Image {
+        source: root.icon;
+        colorize: root.on ? Theme.bg : Theme.fg;
+        width: root.icon-size;
+        height: root.icon-size;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+    }
+    touch := TouchArea {
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down {
+                Feedback.tap();
+            }
+        }
+        clicked => { root.clicked(); }
+    }
+}
+
+// An icon toggle with its name under it, the page's row of five.
+component LabelledIcon inherits VerticalLayout {
+    in property <image> icon;
+    in property <string> label;
+    in property <bool> on: false;
+    callback clicked;
+    width: 64px;
+    spacing: 7px;
+    alignment: start;
+    HorizontalLayout {
+        alignment: center;
+        IconButton {
+            icon: root.icon;
+            on: root.on;
+            clicked => { root.clicked(); }
+        }
+    }
+    Text {
+        text: root.label;
+        color: root.on ? Theme.fg : Theme.muted;
+        font-size: 11px;
+        horizontal-alignment: center;
+        overflow: elide;
+    }
+}
+
+// An on/off switch: the accent track when on.
+component Switch inherits Rectangle {
+    in property <bool> on;
+    width: 46px;
+    height: 28px;
+    border-radius: 14px;
+    background: root.on ? Theme.accent : Theme.divider;
+    animate background { duration: 120ms; }
+    Rectangle {
+        x: root.on ? 21px : 3px;
+        y: 3px;
+        width: 22px;
+        height: 22px;
+        border-radius: 11px;
+        background: root.on ? Theme.bg : Theme.muted;
+        animate x { duration: 120ms; easing: ease-out; }
+    }
+}
+
+// The host's backlight as a slider, horizontal in the sheet or vertical beside the
+// fullscreen rail. While the finger is down (and briefly after it lifts) the slider
+// shows where the finger is and ignores the host's level, then settles on the level
+// the host reports, so a laptop-side change shows up and a drag never jumps back.
+component BrightnessSlider inherits Rectangle {
+    // The host's level, 0-100.
+    in property <int> value;
+    in property <bool> vertical: false;
+    callback level-changed(float);
+    property <float> local;
+    property <bool> settling;
+    property <bool> held: touch.pressed || root.settling;
+    property <float> shown: root.held ? root.local : max(0, min(100, root.value)) / 100.0;
+    property <length> thickness: root.vertical ? root.width : root.height;
+
+    function at(x: length, y: length) -> float {
+        if root.vertical {
+            return max(0.0, min(1.0, 1.0 - y / root.height));
+        }
+        return max(0.0, min(1.0, x / root.width));
+    }
+
+    border-radius: root.thickness / 2;
+    background: Theme.divider;
+    clip: true;
+
+    Rectangle {
+        x: 0;
+        y: root.vertical ? root.height - self.height : 0;
+        width: root.vertical ? root.width : max(root.thickness, root.width * root.shown);
+        height: root.vertical ? max(root.thickness, root.height * root.shown) : root.height;
+        border-radius: root.thickness / 2;
+        background: Theme.accent;
+    }
+    Image {
+        source: @image-url("icons/sun.svg");
+        colorize: Theme.bg;
+        width: 18px;
+        height: 18px;
+        x: root.vertical ? (root.width - self.width) / 2 : 14px;
+        y: root.vertical ? root.height - self.height - 14px : (root.height - self.height) / 2;
+    }
+    Text {
+        text: Math.round(root.shown * 100) + "%";
+        color: Theme.fg;
+        font-size: root.vertical ? 12px : 15px;
+        x: root.vertical ? (root.width - self.width) / 2 : root.width - self.width - 16px;
+        y: root.vertical ? 12px : (root.height - self.height) / 2;
+    }
+    touch := TouchArea {
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down {
+                Feedback.tap();
+                root.local = root.at(self.mouse-x, self.mouse-y);
+                root.level-changed(root.local * 100);
+            } else if e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel {
+                root.settling = true;
+                settle.restart();
+                root.level-changed(root.local * 100);
+            }
+        }
+        moved => {
+            root.local = root.at(self.mouse-x, self.mouse-y);
+            root.level-changed(root.local * 100);
+        }
+    }
+    settle := Timer {
+        interval: 1500ms;
+        running: false;
+        triggered => {
+            root.settling = false;
+            self.stop();
+        }
+    }
+}
+
+// One line of the sheet: an icon, what it is with a one-line explanation, a switch.
+component ToggleRow inherits Rectangle {
+    in property <image> icon;
+    in property <string> title;
+    in property <string> detail;
+    in property <bool> on;
+    callback toggled;
+    height: 62px;
+    HorizontalLayout {
+        spacing: 14px;
+        VerticalLayout {
+            alignment: center;
+            Image { source: root.icon; colorize: Theme.fg; width: 20px; height: 20px; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 3px;
+            horizontal-stretch: 1;
+            Text { text: root.title; color: Theme.fg; font-size: 15px; overflow: elide; }
+            Text { text: root.detail; color: Theme.muted; font-size: 11px; overflow: elide; }
+        }
+        VerticalLayout {
+            alignment: center;
+            Switch { on: root.on; }
+        }
+    }
+    Rectangle { y: parent.height - 1px; height: 1px; background: Theme.divider; }
+    TouchArea {
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down {
+                Feedback.tap();
+            }
+        }
+        clicked => { root.toggled(); }
+    }
+}
+
+component SheetLabel inherits Text {
+    color: Theme.muted;
+    font-size: 11px;
+    letter-spacing: 1px;
+}
+
+// The laptop's screen, fit inside the space without cropping (letterboxed). A tap on
+// it clicks and a drag moves the pointer, like on the trackpad.
+component ScreenView inherits Rectangle {
+    in property <image> frame;
+    in property <int> host-width;
+    in property <bool> open;
+    in property <string> status-code;
+    in property <string> status-detail;
+    // Edge to edge on black (fullscreen) or a rounded, outlined card (the page).
+    in property <bool> bare: false;
+    callback pointer-move(float, float);
+    callback pointer-down();
+    callback pointer-up(bool);
+
+    property <bool> has-frame: root.open && root.frame.width > 0;
+    property <float> fit: root.has-frame ? min(root.width / 1px / root.frame.width, root.height / 1px / root.frame.height) : 1.0;
+    property <length> draw-width: root.frame.width * 1px * root.fit;
+    property <length> draw-height: root.frame.height * 1px * root.fit;
+    property <float> scale: root.host-width > 0 && root.draw-width > 0px ? root.host-width / (root.draw-width / 1px) : 1.0;
+
+    if root.has-frame: Rectangle {
+        x: (root.width - root.draw-width) / 2;
+        y: (root.height - root.draw-height) / 2;
+        width: root.draw-width;
+        height: root.draw-height;
+        border-radius: root.bare ? 0px : Theme.radius;
+        border-width: root.bare ? 0px : 1px;
+        border-color: Theme.divider;
+        clip: true;
+        Image {
+            width: root.draw-width;
+            height: root.draw-height;
+            source: root.frame;
+        }
+    }
+    if root.has-frame: screen-pad := TouchArea {
+        property <length> last-x;
+        property <length> last-y;
+        property <bool> dragged;
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down {
+                screen-pad.last-x = screen-pad.mouse-x;
+                screen-pad.last-y = screen-pad.mouse-y;
+                screen-pad.dragged = false;
+                Feedback.tap();
+                root.pointer-down();
+            } else if e.kind == PointerEventKind.up {
+                root.pointer-up(screen-pad.dragged);
+            }
+        }
+        moved => {
+            root.pointer-move(
+                (screen-pad.mouse-x - screen-pad.last-x) / 1px * root.scale,
+                (screen-pad.mouse-y - screen-pad.last-y) / 1px * root.scale,
+            );
+            if abs(screen-pad.mouse-x - screen-pad.last-x) > 3px || abs(screen-pad.mouse-y - screen-pad.last-y) > 3px {
+                screen-pad.dragged = true;
+            }
+            screen-pad.last-x = screen-pad.mouse-x;
+            screen-pad.last-y = screen-pad.mouse-y;
+        }
+    }
+    if !root.open: Text {
+        width: root.width - 40px;
+        x: 20px;
+        text: root.status-code == "error" ? root.status-detail : @tr("Connecting…");
+        color: root.status-code == "error" ? Theme.accent : Theme.muted;
+        font-size: 15px;
+        wrap: word-wrap;
+        overflow: elide;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+// The paired Omarchy host's desktop.
+//
+// Portrait: the header, the laptop's live screen (letterboxed, with a small fullscreen
+// button), one row of five labelled icon toggles (Type, Audio, Mic, Air, More), the
+// trackpad, and a peek strip that swipes up into the Controls sheet (brightness, the
+// monitor picker, every toggle with a line on what it does, Disconnect).
+//
 // The trackpad carries the gestures - a quick tap clicks, a held tap right-clicks,
-// tap-tap-move drags, and its right edge scrolls - the session thread times them.
-// The round button on the screen's top right toggles fullscreen, where the screen
-// fills the phone's view entirely (the bars hide and the phone rotates freely) and
-// a round close button brings the chrome back. A frame is a still, asked for on
-// demand, so an idle desktop costs nothing.
+// tap-tap-move drags, its right edge scrolls - the session thread times them; two-finger
+// scroll and three-finger tap / swipe come from the raw-touch recognizer.
+//
+// Fullscreen (the button, or the phone turned sideways): the laptop's screen fills the
+// phone edge to edge on black, the system bars hide, and a translucent rail on the right
+// (it hides after 3 s; a tap on the right edge brings it back) carries Type, Audio, Mic,
+// brightness and the way out. A frame is a still, asked for ten times a second.
 export component DesktopPage inherits Rectangle {
     in property <string> host-name;
     in property <string> status-code: "opening";
@@ -112,19 +400,28 @@ export component DesktopPage inherits Rectangle {
     // The host's backlight, -1 when it has none.
     in property <int> brightness: -1;
     in property <[string]> monitors;
+    in property <[string]> monitor-details;
     in property <int> monitor-index: 0;
+    in property <int> fps: 0;
     // The phone's gyroscope as an air mouse (Android only).
     in property <bool> air-mouse-supported: false;
     in-out property <bool> air-mouse;
     in-out property <bool> audio;
     in-out property <bool> mic;
     in-out property <bool> fullscreen;
+    // Edge to edge: the fullscreen button, or the phone turned sideways (the window
+    // decides, so the page simply follows).
+    in property <bool> immersive: false;
+    in property <bool> sideways: false;
+    // Fullscreen was left while sideways; the window stays on the normal page.
+    in-out property <bool> rotation-dismissed;
     // The soft keyboard's top edge and height in window coordinates; the controls
     // climb above it so typing keeps them on screen.
     in property <length> kb-top;
     in property <length> kb-height;
     callback close();
     callback fullscreen-toggled(bool);
+    callback rotation-lock();
     callback count-lines(string, float) -> int;
     callback pointer-move(float, float);
     callback pointer-down();
@@ -138,109 +435,178 @@ export component DesktopPage inherits Rectangle {
     callback focus-monitor(int);
 
     property <bool> open: root.status-code == "open";
-    // Fullscreen only while the session lives, so a dead session brings the chrome back.
-    property <bool> immersive: root.fullscreen && root.open;
-    // The column stops above the soft keyboard while it is up (never in fullscreen,
-    // where there is no input bar to type into).
-    property <length> column-height: root.kb-height > 0px && !root.immersive
+    property <bool> typing: false;
+    property <bool> sheet-open: false;
+    property <bool> rail-shown: true;
+    property <bool> rail-brightness: false;
+    // The column stops above the soft keyboard while it is up.
+    property <length> column-height: root.kb-height > 0px
         ? max(160px, root.kb-top - root.absolute-position.y - 8px)
         : root.height;
+    // The laptop's shape, 16:10 until the first frame says otherwise.
+    property <float> aspect: root.frame.width > 0 ? root.frame.height / root.frame.width : 0.625;
+    property <string> subtitle: root.open && root.status-detail == root.host-name
+        ? (root.fps > 0 ? @tr("Connected · {} fps", root.fps) : @tr("Connected"))
+        : root.status-detail;
+    property <string> monitor-name: root.monitor-index < root.monitors.length ? root.monitors[root.monitor-index] : "";
 
-    VerticalLayout {
+    function toggle-audio() {
+        root.audio = !root.audio;
+        root.audio-toggled(root.audio);
+    }
+    function toggle-mic() {
+        root.mic = !root.mic;
+        root.mic-toggled(root.mic);
+    }
+    function toggle-air() {
+        root.air-mouse = !root.air-mouse;
+        root.air-mouse-toggled(root.air-mouse);
+    }
+    function toggle-fullscreen() {
+        if root.immersive {
+            root.fullscreen = false;
+            // Left while sideways: stay upright on the normal page until fullscreen
+            // is asked for again.
+            if root.sideways {
+                root.rotation-dismissed = true;
+                root.rotation-lock();
+            }
+            root.fullscreen-toggled(false);
+        } else {
+            root.fullscreen = true;
+            root.rotation-dismissed = false;
+            root.fullscreen-toggled(true);
+        }
+    }
+    function show-rail() {
+        root.rail-shown = true;
+        rail-timer.restart();
+    }
+
+    changed immersive => {
+        root.sheet-open = false;
+        root.rail-brightness = false;
+        if root.immersive {
+            root.show-rail();
+        }
+    }
+
+    rail-timer := Timer {
+        interval: 3s;
+        running: false;
+        triggered => {
+            root.rail-shown = false;
+            root.rail-brightness = false;
+            self.stop();
+        }
+    }
+
+    // ── Portrait ────────────────────────────────────────────────────────────
+    if !root.immersive: VerticalLayout {
         height: root.column-height;
 
-        if !root.immersive: Header {
+        Header {
             title: root.host-name == "" ? @tr("Desktop") : root.host-name;
-            subtitle: root.status-detail;
+            subtitle: root.subtitle;
             online: root.open;
             menu => { root.close(); }
         }
-        if !root.immersive: Divider { }
+        Divider { }
 
-        // The host's screen: the frame fit inside the space. A tap on it clicks and a
-        // drag moves the pointer, like on the trackpad.
+        // The laptop's screen, as wide as the page and as tall as its shape asks
+        // (at most a little under half the column), with the fullscreen button.
         Rectangle {
-            vertical-stretch: 3;
-            clip: true;
-
-            if root.open && root.frame.width > 0: Rectangle {
-                property <float> fit: min(parent.width / 1px / root.frame.width, parent.height / 1px / root.frame.height);
-                property <length> draw-width: root.frame.width * 1px * fit;
-                property <length> draw-height: root.frame.height * 1px * fit;
-                property <float> scale: root.host-width > 0 && draw-width > 0px ? root.host-width / (draw-width / 1px) : 1.0;
-
-                x: (parent.width - draw-width) / 2;
-                y: (parent.height - draw-height) / 2;
-                width: draw-width;
-                height: draw-height;
-                border-radius: Theme.radius;
-                border-width: 1px;
-                border-color: Theme.divider;
-
-                Image {
-                    width: draw-width;
-                    height: draw-height;
-                    source: root.frame;
-                }
-                screen-pad := TouchArea {
-                    property <length> last-x;
-                    property <length> last-y;
-                    property <bool> dragged;
-                    pointer-event(e) => {
-                        if e.kind == PointerEventKind.down {
-                            screen-pad.last-x = screen-pad.mouse-x;
-                            screen-pad.last-y = screen-pad.mouse-y;
-                            screen-pad.dragged = false;
-                            Feedback.tap();
-                            root.pointer-down();
-                        } else if e.kind == PointerEventKind.up {
-                            root.pointer-up(screen-pad.dragged);
-                        }
-                    }
-                    moved => {
-                        root.pointer-move(
-                            (screen-pad.mouse-x - screen-pad.last-x) / 1px * scale,
-                            (screen-pad.mouse-y - screen-pad.last-y) / 1px * scale,
-                        );
-                        if abs(screen-pad.mouse-x - screen-pad.last-x) > 3px || abs(screen-pad.mouse-y - screen-pad.last-y) > 3px {
-                            screen-pad.dragged = true;
-                        }
-                        screen-pad.last-x = screen-pad.mouse-x;
-                        screen-pad.last-y = screen-pad.mouse-y;
-                    }
-                }
+            height: min(root.width * root.aspect, root.column-height * (root.typing ? 0.5 : 0.36)) + 14px;
+            ScreenView {
+                y: 14px;
+                height: parent.height - 14px;
+                frame: root.frame;
+                host-width: root.host-width;
+                open: root.open;
+                status-code: root.status-code;
+                status-detail: root.status-detail;
+                pointer-move(dx, dy) => { root.pointer-move(dx, dy); }
+                pointer-down() => { root.pointer-down(); }
+                pointer-up(d) => { root.pointer-up(d); }
             }
-            if !root.open: Text {
-                width: parent.width - 40px;
-                text: root.status-code == "error" ? root.status-detail : @tr("Connecting…");
-                color: root.status-code == "error" ? Theme.accent : Theme.muted;
-                font-size: 15px;
-                wrap: word-wrap;
-                overflow: elide;
-                max-height: 60px;
-                horizontal-alignment: center;
-                vertical-alignment: center;
+            if root.open: IconButton {
+                x: parent.width - self.width - 10px;
+                y: 14px + 10px;
+                size: 36px;
+                icon-size: 18px;
+                glass: true;
+                icon: @image-url("icons/expand.svg");
+                clicked => { root.toggle-fullscreen(); }
             }
+        }
 
-            // The fullscreen toggle: expand arrows over the screen's top right, a
-            // close cross once fullscreen.
-            if root.open: RoundButton {
-                x: parent.width - self.width - 8px;
-                y: 8px;
-                icon: root.immersive
-                    ? "M 6 6 L 18 18 M 18 6 L 6 18"
-                    : "M 15 3 L 21 3 L 21 9 M 9 21 L 3 21 L 3 15 M 21 3 L 14 10 M 3 21 L 10 14";
-                clicked => {
-                    root.fullscreen = !root.fullscreen;
-                    root.fullscreen-toggled(root.fullscreen);
+        // Type · Audio · Mic · Air · More.
+        if root.open: HorizontalLayout {
+            padding-top: 16px;
+            padding-bottom: 12px;
+            alignment: center;
+            spacing: 6px;
+            LabelledIcon {
+                icon: @image-url("icons/keyboard.svg");
+                label: @tr("Type");
+                on: root.typing;
+                clicked => { root.typing = !root.typing; }
+            }
+            LabelledIcon {
+                icon: @image-url("icons/speaker.svg");
+                label: @tr("Audio");
+                on: root.audio;
+                clicked => { root.toggle-audio(); }
+            }
+            LabelledIcon {
+                icon: @image-url("icons/phone-mic.svg");
+                label: @tr("Mic");
+                on: root.mic;
+                clicked => { root.toggle-mic(); }
+            }
+            if root.air-mouse-supported: LabelledIcon {
+                icon: @image-url("icons/air.svg");
+                label: @tr("Air");
+                on: root.air-mouse;
+                clicked => { root.toggle-air(); }
+            }
+            LabelledIcon {
+                icon: @image-url("icons/sliders.svg");
+                label: @tr("More");
+                on: root.sheet-open;
+                clicked => { root.sheet-open = true; }
+            }
+        }
+
+        // The prompt bar, the Type button's: right above the keyboard.
+        if root.open && root.typing: HorizontalLayout {
+            padding-bottom: 4px;
+            InputBar {
+                init => { self.focus-input(); }
+                count-lines(t, w) => { return root.count-lines(t, w); }
+                newline => {
+                    // An empty bar passes the newline straight to the host; otherwise
+                    // it composes a multi-line text.
+                    if self.text == "" {
+                        root.send-text("\n");
+                    } else {
+                        self.append-newline();
+                    }
+                }
+                send => {
+                    if self.text != "" {
+                        root.send-text(self.text);
+                        self.text = "";
+                    }
                 }
             }
         }
 
         // The trackpad: a box with the gestures, no buttons. Its drag maps one full
         // sweep across the box to one sweep across the host's screen.
-        if root.open && !root.immersive: trackpad := Rectangle {
-            vertical-stretch: 2;
+        if root.open && !root.typing: trackpad := Rectangle {
+            vertical-stretch: 1;
+            min-height: 120px;
             border-radius: Theme.radius;
             background: Theme.key;
             border-width: 1px;
@@ -274,8 +640,51 @@ export component DesktopPage inherits Rectangle {
                     pad.last-y = pad.mouse-y;
                 }
             }
+            // The faint reminder of what the pad does.
+            Text {
+                x: 8px;
+                width: parent.width - 44px - 16px;
+                y: parent.height - self.height - 16px;
+                text: @tr("tap click · hold right-click\ntap-tap drag · 2-finger scroll\n3-finger swipe: workspaces");
+                color: Theme.muted;
+                font-size: 11px;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
             // The scroll strip: dragging on the trackpad's right edge turns the host's
             // wheel, one notch per 24px of finger travel, down when dragging down.
+            Rectangle {
+                x: parent.width - 44px;
+                width: 1px;
+                y: 8px;
+                height: parent.height - 16px;
+                background: Theme.key-border;
+            }
+            Image {
+                source: @image-url("icons/chevron-up.svg");
+                colorize: Theme.muted;
+                width: 16px;
+                height: 16px;
+                x: parent.width - 22px - self.width / 2;
+                y: 16px;
+            }
+            Text {
+                text: @tr("SCROLL");
+                color: Theme.muted;
+                font-size: 10px;
+                letter-spacing: 2px;
+                transform-rotation: 90deg;
+                x: parent.width - 22px - self.width / 2;
+                y: (parent.height - self.height) / 2;
+            }
+            Image {
+                source: @image-url("icons/chevron-down.svg");
+                colorize: Theme.muted;
+                width: 16px;
+                height: 16px;
+                x: parent.width - 22px - self.width / 2;
+                y: parent.height - self.height - 16px;
+            }
             strip := TouchArea {
                 x: parent.width - self.width;
                 width: 44px;
@@ -304,122 +713,385 @@ export component DesktopPage inherits Rectangle {
             }
         }
 
-        if !root.immersive: Divider { }
+        if !root.open: Rectangle { vertical-stretch: 1; }
 
-        // The prompt bar, then the host's backlight, monitors and air mouse.
-        if !root.immersive: VerticalLayout {
-            padding-left: 16px;
-            padding-right: 16px;
-            padding-top: 8px;
-            padding-bottom: 8px;
-            spacing: Theme.gap;
-            vertical-stretch: 0;
-
-            bar := InputBar {
-                count-lines(t, w) => { return root.count-lines(t, w); }
-                newline => {
-                    // An empty bar passes the newline straight to the host; otherwise
-                    // it composes a multi-line text.
-                    if bar.text == "" {
-                        root.send-text("\n");
-                    } else {
-                        bar.append-newline();
-                    }
-                }
-                send => {
-                    if bar.text != "" {
-                        root.send-text(bar.text);
-                        bar.text = "";
-                    }
-                }
+        // The peek strip: brightness and monitor at a glance; swipe it up (or tap it)
+        // for the Controls sheet.
+        if root.open && !root.typing: peek := Rectangle {
+            height: 58px;
+            Rectangle { y: 10px; height: 1px; background: Theme.divider; }
+            Rectangle {
+                y: 20px;
+                x: (parent.width - self.width) / 2;
+                width: 40px;
+                height: 4px;
+                border-radius: 2px;
+                background: Theme.muted;
+                opacity: 0.7;
             }
+            HorizontalLayout {
+                y: 30px;
+                height: 22px;
+                alignment: center;
+                spacing: 18px;
+                if root.brightness >= 0: HorizontalLayout {
+                    spacing: 6px;
+                    VerticalLayout { alignment: center; Image { source: @image-url("icons/sun.svg"); colorize: Theme.muted; width: 14px; height: 14px; } }
+                    Text { text: root.brightness + "%"; color: Theme.muted; font-size: 12px; vertical-alignment: center; }
+                }
+                if root.monitor-name != "": HorizontalLayout {
+                    spacing: 6px;
+                    VerticalLayout { alignment: center; Image { source: @image-url("icons/monitor.svg"); colorize: Theme.muted; width: 14px; height: 14px; } }
+                    Text { text: root.monitor-name; color: Theme.muted; font-size: 12px; vertical-alignment: center; }
+                }
+                Text { text: @tr("swipe up"); color: Theme.muted; font-size: 12px; vertical-alignment: center; }
+            }
+            TouchArea {
+                property <length> start-y;
+                pointer-event(e) => {
+                    if e.kind == PointerEventKind.down {
+                        self.start-y = self.mouse-y;
+                    }
+                }
+                moved => {
+                    if self.start-y - self.mouse-y > 24px && !root.sheet-open {
+                        Feedback.tap();
+                        root.sheet-open = true;
+                    }
+                }
+                clicked => { root.sheet-open = true; }
+            }
+        }
+    }
 
-            // The host's audio on the phone: what the computer plays comes out of
-            // the phone's speaker or its plugged headphones.
-            if root.open: HorizontalLayout {
-                spacing: Theme.gap;
-                Key {
-                    height: 48px;
-                    horizontal-stretch: 1;
-                    label: root.audio ? @tr("Host audio on") : @tr("Host audio");
-                    kind: root.audio ? KeyKind.primary : KeyKind.number;
-                    font-size: 16px;
+    // ── Fullscreen ──────────────────────────────────────────────────────────
+    if root.immersive: Rectangle {
+        background: #000000;
+
+        ScreenView {
+            height: root.typing ? max(120px, root.column-height - 96px) : parent.height;
+            y: 0;
+            bare: true;
+            frame: root.frame;
+            host-width: root.host-width;
+            open: root.open;
+            status-code: root.status-code;
+            status-detail: root.status-detail;
+            pointer-move(dx, dy) => { root.pointer-move(dx, dy); }
+            pointer-down() => { root.pointer-down(); }
+            pointer-up(d) => { root.pointer-up(d); }
+        }
+
+        // A tap on the right edge brings the rail back.
+        if !root.rail-shown: TouchArea {
+            x: parent.width - self.width;
+            width: 32px;
+            clicked => { root.show-rail(); }
+        }
+
+        if root.rail-shown: rail := Rectangle {
+            width: 60px;
+            height: rail-column.preferred-height;
+            x: parent.width - self.width - 14px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 30px;
+            background: Theme.bg.with-alpha(0.78);
+            border-width: 1px;
+            border-color: Theme.fg.with-alpha(0.18);
+            // Taps between the buttons keep the rail up instead of reaching the screen.
+            TouchArea { clicked => { root.show-rail(); } }
+            rail-column := VerticalLayout {
+                padding: 8px;
+                spacing: 10px;
+                IconButton {
+                    icon: @image-url("icons/keyboard.svg");
+                    size: 44px;
+                    glass: true;
+                    on: root.typing;
                     clicked => {
-                        root.audio = !root.audio;
-                        root.audio-toggled(root.audio);
+                        root.typing = !root.typing;
+                        root.show-rail();
                     }
                 }
-            }
-
-            // The phone's mic on the host: the host gets a `omacontrol_mic` input
-            // fed with what this phone hears.
-            if root.open: HorizontalLayout {
-                spacing: Theme.gap;
-                Key {
-                    height: 48px;
-                    horizontal-stretch: 1;
-                    label: root.mic ? @tr("Phone mic on") : @tr("Phone mic");
-                    kind: root.mic ? KeyKind.primary : KeyKind.number;
-                    font-size: 16px;
+                IconButton {
+                    icon: @image-url("icons/speaker.svg");
+                    size: 44px;
+                    glass: true;
+                    on: root.audio;
                     clicked => {
-                        root.mic = !root.mic;
-                        root.mic-toggled(root.mic);
+                        root.toggle-audio();
+                        root.show-rail();
                     }
                 }
-            }
-
-            if root.open && root.air-mouse-supported: HorizontalLayout {
-                spacing: Theme.gap;
-                Key {
-                    height: 48px;
-                    horizontal-stretch: 1;
-                    label: root.air-mouse ? @tr("Air mouse on") : @tr("Air mouse");
-                    kind: root.air-mouse ? KeyKind.primary : KeyKind.number;
-                    font-size: 16px;
+                IconButton {
+                    icon: @image-url("icons/phone-mic.svg");
+                    size: 44px;
+                    glass: true;
+                    on: root.mic;
                     clicked => {
-                        root.air-mouse = !root.air-mouse;
-                        root.air-mouse-toggled(root.air-mouse);
+                        root.toggle-mic();
+                        root.show-rail();
+                    }
+                }
+                if root.brightness >= 0: IconButton {
+                    icon: @image-url("icons/sun.svg");
+                    size: 44px;
+                    glass: true;
+                    on: root.rail-brightness;
+                    clicked => {
+                        root.rail-brightness = !root.rail-brightness;
+                        root.show-rail();
+                    }
+                }
+                IconButton {
+                    icon: @image-url("icons/collapse.svg");
+                    size: 44px;
+                    glass: true;
+                    clicked => { root.toggle-fullscreen(); }
+                }
+            }
+        }
+
+        // The rail's brightness: a tall slider beside it.
+        if root.rail-shown && root.rail-brightness && root.brightness >= 0: BrightnessSlider {
+            vertical: true;
+            width: 52px;
+            height: min(parent.height - 48px, 240px);
+            x: parent.width - 60px - 14px - 12px - self.width;
+            y: (parent.height - self.height) / 2;
+            value: root.brightness;
+            level-changed(p) => {
+                root.set-brightness(p);
+                root.show-rail();
+            }
+        }
+
+        // Typing in fullscreen: the prompt bar over the screen, above the keyboard.
+        if root.typing: Rectangle {
+            x: 16px;
+            width: parent.width - 32px - 60px - 14px;
+            height: bar-row.preferred-height;
+            y: root.column-height - self.height - 8px;
+            bar-row := HorizontalLayout {
+                InputBar {
+                    init => { self.focus-input(); }
+                    count-lines(t, w) => { return root.count-lines(t, w); }
+                    newline => {
+                        if self.text == "" {
+                            root.send-text("\n");
+                        } else {
+                            self.append-newline();
+                        }
+                    }
+                    send => {
+                        if self.text != "" {
+                            root.send-text(self.text);
+                            self.text = "";
+                        }
                     }
                 }
             }
+        }
+    }
 
-            if root.brightness >= 0: HorizontalLayout {
-                spacing: Theme.gap;
+    // ── The Controls sheet ─────────────────────────────────────────────────
+    if root.sheet-open && root.open: Rectangle {
+        // The dimmed page behind it; a tap outside dismisses.
+        Rectangle {
+            background: #000000.with-alpha(0.45);
+            TouchArea { clicked => { root.sheet-open = false; } }
+        }
+        sheet := Rectangle {
+            property <length> drag: 0px;
+            height: min(root.height - 40px, 84px + body.preferred-height);
+            y: root.height - self.height + max(0px, self.drag);
+            background: Theme.bg;
+            border-top-left-radius: 22px;
+            border-top-right-radius: 22px;
+            border-width: 1px;
+            border-color: Theme.divider;
+            // Swallows taps on the sheet itself so they never dismiss it.
+            TouchArea { }
+
+            // The handle and the title: drag down to dismiss.
+            Rectangle {
+                height: 84px;
+                y: 0;
                 Rectangle {
-                    horizontal-stretch: 1;
-                    height: 26px;
-                    y: (parent.height - self.height) / 2;
-                    border-radius: 13px;
-                    background: Theme.divider;
-                    property <float> shown: root.brightness / 100.0;
-                    Rectangle {
-                        x: 0;
-                        width: parent.width * parent.shown;
-                        height: parent.height;
-                        border-radius: 13px;
-                        background: Theme.accent;
+                    y: 12px;
+                    x: (parent.width - self.width) / 2;
+                    width: 40px;
+                    height: 4px;
+                    border-radius: 2px;
+                    background: Theme.muted;
+                    opacity: 0.7;
+                }
+                Text {
+                    x: 24px;
+                    y: 36px;
+                    text: @tr("Controls");
+                    color: Theme.fg;
+                    font-size: 21px;
+                }
+                grab := TouchArea {
+                    property <length> start-y;
+                    pointer-event(e) => {
+                        if e.kind == PointerEventKind.down {
+                            self.start-y = self.mouse-y;
+                        } else if e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel {
+                            if sheet.drag > 60px {
+                                root.sheet-open = false;
+                            }
+                            sheet.drag = 0px;
+                        }
                     }
-                    touch := TouchArea {
-                        pointer-event(e) => {
-                            if e.kind == PointerEventKind.down || e.kind == PointerEventKind.up {
-                                root.set-brightness(touch.mouse-x / 1px / (parent.width / 1px) * 100);
+                    moved => {
+                        sheet.drag = self.mouse-y - self.start-y;
+                    }
+                }
+                IconButton {
+                    x: parent.width - self.width - 20px;
+                    y: 28px;
+                    size: 40px;
+                    icon-size: 18px;
+                    icon: @image-url("icons/close.svg");
+                    clicked => { root.sheet-open = false; }
+                }
+            }
+
+            flick := Flickable {
+                y: 84px;
+                height: parent.height - 84px;
+                content-height: body.preferred-height;
+                body := VerticalLayout {
+                    width: flick.width;
+                    padding-left: 24px;
+                    padding-right: 24px;
+                    padding-bottom: 24px;
+                    spacing: 10px;
+
+                    if root.brightness >= 0: SheetLabel { text: @tr("BRIGHTNESS"); }
+                    if root.brightness >= 0: BrightnessSlider {
+                        height: 48px;
+                        value: root.brightness;
+                        level-changed(p) => { root.set-brightness(p); }
+                    }
+
+                    if root.monitors.length > 1: SheetLabel { text: @tr("MONITOR"); }
+                    if root.monitors.length > 1: HorizontalLayout {
+                        spacing: 8px;
+                        for m[i] in root.monitors: Rectangle {
+                            horizontal-stretch: 1;
+                            height: 54px;
+                            border-radius: Theme.radius;
+                            background: i == root.monitor-index ? Theme.fg : Theme.key;
+                            border-width: 1px;
+                            border-color: i == root.monitor-index ? Theme.fg : Theme.key-border;
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 3px;
+                                Text {
+                                    text: m;
+                                    color: i == root.monitor-index ? Theme.bg : Theme.fg;
+                                    font-size: 14px;
+                                    horizontal-alignment: center;
+                                    overflow: elide;
+                                }
+                                if i < root.monitor-details.length && root.monitor-details[i] != "": Text {
+                                    text: root.monitor-details[i];
+                                    color: Theme.muted;
+                                    font-size: 10.5px;
+                                    horizontal-alignment: center;
+                                }
+                            }
+                            TouchArea {
+                                pointer-event(e) => {
+                                    if e.kind == PointerEventKind.down {
+                                        Feedback.tap();
+                                    }
+                                }
+                                clicked => { root.focus-monitor(i); }
                             }
                         }
-                        moved => {
-                            root.set-brightness(touch.mouse-x / 1px / (parent.width / 1px) * 100);
+                    }
+
+                    SheetLabel { text: @tr("PHONE"); }
+                    VerticalLayout {
+                        ToggleRow {
+                            icon: @image-url("icons/speaker.svg");
+                            title: @tr("Host audio");
+                            detail: @tr("laptop sound on this phone");
+                            on: root.audio;
+                            toggled => { root.toggle-audio(); }
+                        }
+                        ToggleRow {
+                            icon: @image-url("icons/phone-mic.svg");
+                            title: @tr("Phone mic");
+                            detail: @tr("this phone as the laptop's mic");
+                            on: root.mic;
+                            toggled => { root.toggle-mic(); }
+                        }
+                        if root.air-mouse-supported: ToggleRow {
+                            icon: @image-url("icons/air.svg");
+                            title: @tr("Air mouse");
+                            detail: @tr("tilt the phone to point");
+                            on: root.air-mouse;
+                            toggled => { root.toggle-air(); }
                         }
                     }
-                }
-            }
 
-            if root.open && root.monitors.length > 1: HorizontalLayout {
-                spacing: Theme.gap;
-                for m[i] in root.monitors: Key {
-                    horizontal-stretch: 1;
-                    label: m;
-                    kind: i == root.monitor-index ? KeyKind.primary : KeyKind.number;
-                    font-size: 14px;
-                    clicked => { root.focus-monitor(i); }
+                    SheetLabel { text: @tr("SCREEN"); }
+                    VerticalLayout {
+                        ToggleRow {
+                            icon: @image-url("icons/keyboard.svg");
+                            title: @tr("Type");
+                            detail: @tr("a text bar that types on the laptop");
+                            on: root.typing;
+                            toggled => {
+                                root.typing = !root.typing;
+                                root.sheet-open = false;
+                            }
+                        }
+                        ToggleRow {
+                            icon: @image-url("icons/expand.svg");
+                            title: @tr("Fullscreen");
+                            detail: @tr("the laptop fills the phone; or turn it sideways");
+                            on: root.immersive;
+                            toggled => { root.toggle-fullscreen(); }
+                        }
+                    }
+
+                    SheetLabel { text: @tr("TRACKPAD"); }
+                    Text {
+                        text: @tr("Tap to click, hold to right-click, tap-tap and move to drag. Two fingers scroll (or the right edge). Three fingers: tap for a middle click, swipe sideways to change workspace.");
+                        color: Theme.muted;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                    }
+
+                    Rectangle { height: 6px; }
+                    Rectangle {
+                        height: 48px;
+                        border-radius: Theme.radius;
+                        background: disconnect.pressed ? Theme.operator-pressed : Theme.operator;
+                        HorizontalLayout {
+                            alignment: center;
+                            spacing: 10px;
+                            VerticalLayout { alignment: center; Image { source: @image-url("icons/power-off.svg"); colorize: Theme.fg; width: 18px; height: 18px; } }
+                            Text { text: @tr("Disconnect"); color: Theme.fg; font-size: 15px; vertical-alignment: center; }
+                        }
+                        disconnect := TouchArea {
+                            pointer-event(e) => {
+                                if e.kind == PointerEventKind.down {
+                                    Feedback.tap();
+                                }
+                            }
+                            clicked => {
+                                root.sheet-open = false;
+                                root.close();
+                            }
+                        }
+                    }
                 }
             }
         }

@@ -65,6 +65,18 @@ export component AppWindow inherits Window {
     // The desktop page's fullscreen: the window-level geometry follows it.
     in-out property <bool> host-fullscreen: false;
     callback host-fullscreen-toggled(bool);
+    // Phones: turning sideways on the desktop page fills the phone with the laptop's
+    // screen (a wide desktop window keeps the normal page).
+    in property <bool> rotation-fullscreen: false;
+    // Fullscreen was left while sideways: stay on the normal page until asked again.
+    in-out property <bool> host-rotation-dismissed: false;
+    // The desktop page shows the laptop edge to edge: the button, or turned sideways.
+    property <bool> host-immersive: root.page == 7 && root.host-status-code == "open"
+        && (root.host-fullscreen || (root.rotation-fullscreen && root.width > root.height && !root.host-rotation-dismissed));
+    // The system bars hide while immersive (Android).
+    callback host-immersive-changed(bool);
+    callback host-rotation-lock();
+    changed host-immersive => { root.host-immersive-changed(root.host-immersive); }
     // The prompt bar's wrapped-line count, computed on the Rust side.
     callback host-count-lines(string, float) -> int;
 
@@ -196,6 +208,10 @@ export component AppWindow inherits Window {
     in property <int> host-brightness: -1;
     in property <[string]> host-monitors;
     in property <int> host-monitor-index: 0;
+    // Each monitor's size, `2880×1800`, under its name in the picker.
+    in property <[string]> host-monitor-details;
+    // Frames a second the live feed shows, for the header.
+    in property <int> host-fps: 0;
     callback host-desktop-open();
     callback host-desktop-close();
     callback host-pointer-move(float, float);
@@ -449,7 +465,7 @@ export component AppWindow inherits Window {
     if root.page == 7: Rectangle {
         property <length> safe-top: max(root.inset-top, root.safe-area-insets.top);
         property <length> safe-bottom: max(root.inset-bottom, root.safe-area-insets.bottom);
-        property <bool> fs: root.host-fullscreen && root.host-status-code == "open";
+        property <bool> fs: root.host-immersive;
         x: self.fs ? 0px : 20px;
         y: self.fs ? 0px : self.safe-top + 8px;
         width: self.fs ? root.width : root.width - 40px;
@@ -465,6 +481,12 @@ export component AppWindow inherits Window {
             brightness: root.host-brightness;
             monitors: root.host-monitors;
             monitor-index: root.host-monitor-index;
+            monitor-details: root.host-monitor-details;
+            fps: root.host-fps;
+            immersive: root.host-immersive;
+            sideways: root.rotation-fullscreen && root.width > root.height;
+            rotation-dismissed <=> root.host-rotation-dismissed;
+            rotation-lock => { root.host-rotation-lock(); }
             close => { root.host-desktop-close(); }
             pointer-move(dx, dy) => { root.host-pointer-move(dx, dy); }
             pointer-down() => { root.host-pointer-down(); }

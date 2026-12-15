@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.11.0-beta\n"
+"Project-Id-Version: OmaControl 0.12.0-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Hindi\n"
@@ -618,20 +618,14 @@ msgstr "होस्ट पर टाइप करें…"
 msgid "Air mouse"
 msgstr "एयर माउस"
 
-msgid "Air mouse on"
-msgstr "एयर माउस चालू"
 
 msgid "Host audio"
 msgstr "होस्ट ऑडियो"
 
-msgid "Host audio on"
-msgstr "होस्ट ऑडियो चालू"
 
 msgid "Phone mic"
 msgstr "फ़ोन माइक"
 
-msgid "Phone mic on"
-msgstr "फ़ोन माइक चालू"
 
 
 msgid "Open desktop"
@@ -745,3 +739,69 @@ msgstr "वर्तमान संस्करण"
 
 msgid "Check now"
 msgstr "अभी जाँचें"
+
+msgid "Connected · {} fps"
+msgstr "कनेक्टेड · {} fps"
+
+msgid "Type"
+msgstr "टाइप"
+
+msgid "Audio"
+msgstr "ऑडियो"
+
+msgid "Mic"
+msgstr "माइक"
+
+msgid "Air"
+msgstr "एयर"
+
+msgid "More"
+msgstr "और"
+
+msgid "tap click · hold right-click\ntap-tap drag · 2-finger scroll\n3-finger swipe: workspaces"
+msgstr "टैप क्लिक · दबाए रखें राइट-क्लिक\nटैप-टैप ड्रैग · 2 उंगली स्क्रॉल\n3 उंगली स्वाइप: वर्कस्पेस"
+
+msgid "SCROLL"
+msgstr "स्क्रॉल"
+
+msgid "swipe up"
+msgstr "ऊपर स्वाइप करें"
+
+msgid "Controls"
+msgstr "कंट्रोल"
+
+msgid "BRIGHTNESS"
+msgstr "ब्राइटनेस"
+
+msgid "MONITOR"
+msgstr "मॉनिटर"
+
+msgid "PHONE"
+msgstr "फ़ोन"
+
+msgid "laptop sound on this phone"
+msgstr "लैपटॉप की आवाज़ इस फ़ोन पर"
+
+msgid "this phone as the laptop's mic"
+msgstr "यह फ़ोन लैपटॉप के माइक की तरह"
+
+msgid "tilt the phone to point"
+msgstr "पॉइंट करने के लिए फ़ोन झुकाएँ"
+
+msgid "SCREEN"
+msgstr "स्क्रीन"
+
+msgid "a text bar that types on the laptop"
+msgstr "लैपटॉप पर टाइप करने वाली टेक्स्ट बार"
+
+msgid "Fullscreen"
+msgstr "फ़ुलस्क्रीन"
+
+msgid "the laptop fills the phone; or turn it sideways"
+msgstr "लैपटॉप फ़ोन को भर देता है; या उसे घुमाएँ"
+
+msgid "TRACKPAD"
+msgstr "ट्रैकपैड"
+
+msgid "Tap to click, hold to right-click, tap-tap and move to drag. Two fingers scroll (or the right edge). Three fingers: tap for a middle click, swipe sideways to change workspace."
+msgstr "क्लिक के लिए टैप करें, राइट-क्लिक के लिए दबाए रखें, ड्रैग के लिए दो बार टैप करके खिसकाएँ। दो उंगलियाँ (या दायाँ किनारा) स्क्रॉल करती हैं। तीन उंगलियाँ: मिडिल क्लिक के लिए टैप, वर्कस्पेस बदलने के लिए बगल में स्वाइप।"

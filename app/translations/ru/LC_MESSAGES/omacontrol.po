@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.11.0-beta\n"
+"Project-Id-Version: OmaControl 0.12.0-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Russian\n"
@@ -618,20 +618,14 @@ msgstr "Ввести на компьютере…"
 msgid "Air mouse"
 msgstr "Воздушная мышь"
 
-msgid "Air mouse on"
-msgstr "Воздушная мышь включена"
 
 msgid "Host audio"
 msgstr "Звук хоста"
 
-msgid "Host audio on"
-msgstr "Звук хоста включён"
 
 msgid "Phone mic"
 msgstr "Микрофон телефона"
 
-msgid "Phone mic on"
-msgstr "Микрофон телефона включён"
 
 
 msgid "Open desktop"
@@ -745,3 +739,69 @@ msgstr "Текущая версия"
 
 msgid "Check now"
 msgstr "Проверить"
+
+msgid "Connected · {} fps"
+msgstr "Подключено · {} к/с"
+
+msgid "Type"
+msgstr "Ввод"
+
+msgid "Audio"
+msgstr "Звук"
+
+msgid "Mic"
+msgstr "Микр."
+
+msgid "Air"
+msgstr "Air"
+
+msgid "More"
+msgstr "Ещё"
+
+msgid "tap click · hold right-click\ntap-tap drag · 2-finger scroll\n3-finger swipe: workspaces"
+msgstr "касание — клик · удержание — правый клик\nдвойное касание — перетаскивание · 2 пальца — прокрутка\n3 пальца вбок — рабочие столы"
+
+msgid "SCROLL"
+msgstr "ПРОКРУТКА"
+
+msgid "swipe up"
+msgstr "проведите вверх"
+
+msgid "Controls"
+msgstr "Управление"
+
+msgid "BRIGHTNESS"
+msgstr "ЯРКОСТЬ"
+
+msgid "MONITOR"
+msgstr "МОНИТОР"
+
+msgid "PHONE"
+msgstr "ТЕЛЕФОН"
+
+msgid "laptop sound on this phone"
+msgstr "звук ноутбука на этом телефоне"
+
+msgid "this phone as the laptop's mic"
+msgstr "этот телефон как микрофон ноутбука"
+
+msgid "tilt the phone to point"
+msgstr "наклоняйте телефон, чтобы указывать"
+
+msgid "SCREEN"
+msgstr "ЭКРАН"
+
+msgid "a text bar that types on the laptop"
+msgstr "строка ввода, которая печатает на ноутбуке"
+
+msgid "Fullscreen"
+msgstr "Во весь экран"
+
+msgid "the laptop fills the phone; or turn it sideways"
+msgstr "ноутбук на весь телефон; или поверните его"
+
+msgid "TRACKPAD"
+msgstr "ТАЧПАД"
+
+msgid "Tap to click, hold to right-click, tap-tap and move to drag. Two fingers scroll (or the right edge). Three fingers: tap for a middle click, swipe sideways to change workspace."
+msgstr "Коснитесь для клика, удерживайте для правого клика, коснитесь дважды и ведите для перетаскивания. Два пальца прокручивают (или правый край). Три пальца: касание — средний клик, свайп вбок — смена рабочего стола."

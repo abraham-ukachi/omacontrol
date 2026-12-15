@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.11.0-beta\n"
+"Project-Id-Version: OmaControl 0.12.0-beta\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: German\n"
@@ -618,20 +618,14 @@ msgstr "Am Rechner tippen…"
 msgid "Air mouse"
 msgstr "Air-Maus"
 
-msgid "Air mouse on"
-msgstr "Air-Maus an"
 
 msgid "Host audio"
 msgstr "Host-Audio"
 
-msgid "Host audio on"
-msgstr "Host-Audio an"
 
 msgid "Phone mic"
 msgstr "Telefon-Mikrofon"
 
-msgid "Phone mic on"
-msgstr "Telefon-Mikrofon an"
 
 
 msgid "Open desktop"
@@ -745,3 +739,69 @@ msgstr "Aktuelle Version"
 
 msgid "Check now"
 msgstr "Jetzt prüfen"
+
+msgid "Connected · {} fps"
+msgstr "Verbunden · {} fps"
+
+msgid "Type"
+msgstr "Tippen"
+
+msgid "Audio"
+msgstr "Audio"
+
+msgid "Mic"
+msgstr "Mikro"
+
+msgid "Air"
+msgstr "Air"
+
+msgid "More"
+msgstr "Mehr"
+
+msgid "tap click · hold right-click\ntap-tap drag · 2-finger scroll\n3-finger swipe: workspaces"
+msgstr "tippen Klick · halten Rechtsklick\ntippen-tippen ziehen · 2 Finger scrollen\n3 Finger wischen: Arbeitsflächen"
+
+msgid "SCROLL"
+msgstr "SCROLLEN"
+
+msgid "swipe up"
+msgstr "nach oben wischen"
+
+msgid "Controls"
+msgstr "Steuerung"
+
+msgid "BRIGHTNESS"
+msgstr "HELLIGKEIT"
+
+msgid "MONITOR"
+msgstr "MONITOR"
+
+msgid "PHONE"
+msgstr "TELEFON"
+
+msgid "laptop sound on this phone"
+msgstr "Laptop-Ton auf diesem Telefon"
+
+msgid "this phone as the laptop's mic"
+msgstr "dieses Telefon als Mikro des Laptops"
+
+msgid "tilt the phone to point"
+msgstr "Telefon neigen zum Zeigen"
+
+msgid "SCREEN"
+msgstr "BILDSCHIRM"
+
+msgid "a text bar that types on the laptop"
+msgstr "eine Textleiste, die auf dem Laptop tippt"
+
+msgid "Fullscreen"
+msgstr "Vollbild"
+
+msgid "the laptop fills the phone; or turn it sideways"
+msgstr "der Laptop füllt das Telefon; oder quer drehen"
+
+msgid "TRACKPAD"
+msgstr "TOUCHPAD"
+
+msgid "Tap to click, hold to right-click, tap-tap and move to drag. Two fingers scroll (or the right edge). Three fingers: tap for a middle click, swipe sideways to change workspace."
+msgstr "Tippen zum Klicken, halten für Rechtsklick, zweimal tippen und bewegen zum Ziehen. Zwei Finger scrollen (oder der rechte Rand). Drei Finger: tippen für Mittelklick, seitlich wischen wechselt die Arbeitsfläche."
