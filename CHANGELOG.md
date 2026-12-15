@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file. Versions fo
 
 ## [Unreleased]
 
+## [0.12.1-beta] - 2026-12-15
+
+### Fixed
+- :lipstick: The desktop page's trackpad fills the space under the icon row again: the row, the header, the screen and the peek strip no longer stretch, so the gap above the trackpad is gone and the pad takes the bottom ~40% as designed.
+- :lipstick: The Controls sheet's Type and Fullscreen lines are short enough to read in full on a phone (*type text on the laptop*, *edge to edge; or turn the phone*).
+
 ## [0.12.0-beta] - 2026-12-15
 
 ### Changed
