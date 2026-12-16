@@ -330,7 +330,7 @@ component DatabaseRow inherits Rectangle {
     touch := TouchArea { clicked => { root.clicked(); } }
 }
 
-component DatabaseSheet inherits Rectangle {
+export component DatabaseSheet inherits Rectangle {
     in property <string> location;
     in property <[string]> items;
     in property <bool> loading;
@@ -689,7 +689,9 @@ export component AcSetupPage inherits Rectangle {
     in property <length> kb-height;
     property <bool> lifted: field.has-focus && root.kb-height > 0;
     property <length> bar-y: root.lifted ? min(slot.y, root.kb-top - root.absolute-position.y - 56px - 10px) : slot.y;
-    property <bool> scan-warning;
+    // Opened from the Add drawer: "auto" asks before the sweep, an IR code arrives prefilled.
+    in-out property <bool> scan-warning;
+    in-out property <string> code-text;
 
     VerticalLayout {
         spacing: Theme.gap;
@@ -759,6 +761,7 @@ export component AcSetupPage inherits Rectangle {
                 font-size: 14px;
                 vertical-alignment: center;
                 single-line: true;
+                text <=> root.code-text;
                 edited => { root.code-changed(self.text); }
                 accepted => { root.setup("code"); }
             }

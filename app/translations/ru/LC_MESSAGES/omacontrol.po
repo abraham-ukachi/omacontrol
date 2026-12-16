@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.12.1-beta\n"
+"Project-Id-Version: OmaControl 0.14.0\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Russian\n"
@@ -93,8 +93,6 @@ msgstr "Добавить"
 msgid "Add a title"
 msgstr "Добавьте заголовок"
 
-msgid "Air conditioner · IR"
-msgstr "Кондиционер · ИК"
 
 msgid "An idea, or something broken? It goes straight to Abraham's inbox."
 msgstr "Есть идея или что-то сломалось? Сообщение попадёт прямо в почту Abraham."
@@ -168,14 +166,10 @@ msgstr "Обогрев"
 msgid "High"
 msgstr "Высокая"
 
-msgid "IR"
-msgstr "ИК"
 
 msgid "IR · tap to set up"
 msgstr "ИК · нажмите для настройки"
 
-msgid "IR · {}"
-msgstr "ИК · {}"
 
 msgid "Invalid infrared code: {}"
 msgstr "Неверный инфракрасный код: {}"
@@ -342,8 +336,6 @@ msgstr "Слушаю · нажмите на микрофон, чтобы отп�
 msgid "Move"
 msgstr "Переместить"
 
-msgid "Move mode"
-msgstr "Режим перемещения"
 
 msgid "No archived devices"
 msgstr "В архиве нет устройств"
@@ -417,8 +409,6 @@ msgstr "качание"
 msgid "timer"
 msgstr "таймер"
 
-msgid "Air conditioner"
-msgstr "Кондиционер"
 
 msgid "Find the magic key"
 msgstr "Поиск волшебной кнопки"
@@ -546,8 +536,6 @@ msgstr "Сопряжено"
 msgid "Omarchy host"
 msgstr "Хост Omarchy"
 
-msgid "Omarchy Laptop"
-msgstr "Ноутбук Omarchy"
 
 msgid "IP address"
 msgstr "IP-адрес"
@@ -609,8 +597,6 @@ msgstr "Рабочий стол"
 msgid "Connecting…"
 msgstr "Подключение…"
 
-msgid "Type to the host…"
-msgstr "Ввести на компьютере…"
 
 
 
@@ -823,3 +809,306 @@ msgstr "Альбомная"
 
 msgid "sideways, even with rotation lock"
 msgstr "горизонтально, даже с блокировкой поворота"
+
+msgid "Nearby"
+msgstr "Рядом"
+
+msgid "Laptops"
+msgstr "Ноутбуки"
+
+msgid "TVs"
+msgstr "Телевизоры"
+
+msgid "IR TVs"
+msgstr "ИК-телевизоры"
+
+msgid "Air conditioners"
+msgstr "Кондиционеры"
+
+msgid "Any IR remote"
+msgstr "Любой ИК-пульт"
+
+msgid "Smart home"
+msgstr "Умный дом"
+
+msgid "Media"
+msgstr "Медиа"
+
+msgid "All"
+msgstr "Все"
+
+msgid "OmaControl host (laptop)"
+msgstr "Хост OmaControl (ноутбук)"
+
+msgid "Other Linux"
+msgstr "Другой Linux"
+
+msgid "IR TV"
+msgstr "ИК-телевизор"
+
+msgid "Other TV"
+msgstr "Другой телевизор"
+
+msgid "Don't know the brand?"
+msgstr "Не знаете марку?"
+
+msgid "Import an IR code"
+msgstr "Импортировать ИК-код"
+
+msgid "Auto-test"
+msgstr "Автотест"
+
+msgid "Hyprland · live screen, trackpad, keys"
+msgstr "Hyprland · живой экран, тачпад, клавиши"
+
+msgid "Screen view needs Hyprland"
+msgstr "Для показа экрана нужен Hyprland"
+
+msgid "Coming soon"
+msgstr "Скоро"
+
+msgid "Samsung, LG, Sony codes built in"
+msgstr "Коды Samsung, LG, Sony встроены"
+
+msgid "By IP address or IR code"
+msgstr "По IP-адресу или ИК-коду"
+
+msgid "Infrared"
+msgstr "Инфракрасный"
+
+msgid "Try the built-in codes until it beeps"
+msgstr "Перебирайте встроенные коды, пока не пискнет"
+
+msgid "Built-in protocol"
+msgstr "Встроенный протокол"
+
+msgid "Search the online Flipper-IRDB codes"
+msgstr "Искать в онлайн-кодах Flipper-IRDB"
+
+msgid "Pronto, raw, Flipper .ir or LIRC"
+msgstr "Pronto, raw, Flipper .ir или LIRC"
+
+msgid "Send NEC codes until your AC reacts"
+msgstr "Отправляет коды NEC, пока кондиционер не отреагирует"
+
+msgid "soon"
+msgstr "скоро"
+
+msgid "beta"
+msgstr "бета"
+
+msgid "Not here yet. We'll always do more 😜"
+msgstr "Пока нет. Мы всегда будем делать больше 😜"
+
+msgid "This computer is an OmaControl host. Pair from your phone."
+msgstr "Этот компьютер — хост OmaControl. Подключайтесь с телефона."
+
+msgid "This device has no IR blaster."
+msgstr "На этом устройстве нет ИК-передатчика."
+
+msgid "Add a device"
+msgstr "Добавить устройство"
+
+msgid "Add manually"
+msgstr "Добавить вручную"
+
+msgid "Linux laptop"
+msgstr "Ноутбук с Linux"
+
+msgid "Omarchy laptop"
+msgstr "Ноутбук с Omarchy"
+
+msgid "TVs, ACs, laptops on {}"
+msgstr "Телевизоры, кондиционеры, ноутбуки в {}"
+
+msgid "your network"
+msgstr "вашей сети"
+
+msgid "Paired over Wi-Fi, approved on the laptop"
+msgstr "Сопряжение по Wi-Fi, подтверждение на ноутбуке"
+
+msgid "On your network, or over infrared"
+msgstr "В вашей сети или по ИК"
+
+msgid "Codes built in, no pairing"
+msgstr "Коды встроены, без сопряжения"
+
+msgid "Over infrared, from this phone"
+msgstr "По ИК, с этого телефона"
+
+msgid "Fans, soundbars, anything with a remote"
+msgstr "Вентиляторы, саундбары, всё с пультом"
+
+msgid "Add by address"
+msgstr "Добавить по адресу"
+
+msgid "IP / URL · Auto-test · IR code"
+msgstr "IP / URL · Автотест · ИК-код"
+
+msgid "Search brands, devices, IP…"
+msgstr "Поиск марок, устройств, IP…"
+
+msgid "Found nearby · {}"
+msgstr "Найдено рядом · {}"
+
+msgid "scanning_"
+msgstr "поиск_"
+
+msgid "Looking for TVs and laptops…"
+msgstr "Ищем телевизоры и ноутбуки…"
+
+msgid "Nothing answered yet. Tap to scan again."
+msgstr "Пока никто не ответил. Нажмите, чтобы искать снова."
+
+msgid "Categories"
+msgstr "Категории"
+
+msgid "Windows, Mac soon"
+msgstr "Windows, Mac скоро"
+
+msgid "+ Flipper-IRDB"
+msgstr "+ Flipper-IRDB"
+
+msgid "needs an IR blaster"
+msgstr "нужен ИК-передатчик"
+
+msgid "fans, soundbars"
+msgstr "вентиляторы, саундбары"
+
+msgid "paste or scan codes"
+msgstr "вставьте или подберите коды"
+
+msgid "lights · plugs"
+msgstr "свет · розетки"
+
+msgid "IP / URL"
+msgstr "IP / URL"
+
+msgid "IR code"
+msgstr "ИК-код"
+
+msgid "TVs on your network show up by themselves after a scan. Pick a brand to add one by address."
+msgstr "Телевизоры в вашей сети появляются сами после поиска. Выберите марку, чтобы добавить телевизор по адресу."
+
+msgid "Not in OmaControl yet. They're listed so you know what's coming."
+msgstr "Пока нет в OmaControl. Они в списке, чтобы вы знали, что будет."
+
+msgid "Air conditioners are driven over infrared: this needs a phone with an IR blaster."
+msgstr "Кондиционеры управляются по ИК: нужен телефон с ИК-передатчиком."
+
+msgid "Add by IP or hostname"
+msgstr "Добавить по IP или имени хоста"
+
+msgid "How to set up the laptop"
+msgstr "Как настроить ноутбук"
+
+msgid "Add {} by IP"
+msgstr "Добавить {} по IP"
+
+msgid "Import this IR code"
+msgstr "Импортировать этот ИК-код"
+
+msgid "Start the AC auto-test"
+msgstr "Запустить автотест кондиционера"
+
+msgid "checking_"
+msgstr "проверка_"
+
+msgid "Can't reach it"
+msgstr "Недоступен"
+
+msgid "Answers as {}"
+msgstr "Отвечает как {}"
+
+msgid "No supported device answered"
+msgstr "Ни одно поддерживаемое устройство не ответило"
+
+msgid "As a new air conditioner's power code"
+msgstr "Как код включения нового кондиционера"
+
+msgid "Nothing matches. Try a brand, a type (TV, AC) or an IP address."
+msgstr "Ничего не найдено. Попробуйте марку, тип (ТВ, кондиционер) или IP-адрес."
+
+msgid "{} · IP address"
+msgstr "{} · IP-адрес"
+
+msgid "IP, hostname or URL"
+msgstr "IP, имя хоста или URL"
+
+msgid "also: omarchy-x1.local or http://…:8765"
+msgstr "также: omarchy-x1.local или http://…:8765"
+
+msgid "also: a hostname, host:port or a URL"
+msgstr "также: имя хоста, хост:порт или URL"
+
+msgid "Checking {}_"
+msgstr "Проверка {}_"
+
+msgid "Can't reach {}"
+msgstr "{} недоступен"
+
+msgid "{} answered from {}"
+msgstr "{} ответил с {}"
+
+msgid "no answer"
+msgstr "нет ответа"
+
+msgid "Reach the laptop"
+msgstr "Связаться с ноутбуком"
+
+msgid "{} answered · OmaControl host"
+msgstr "{} ответил · хост OmaControl"
+
+msgid "No OmaControl host on {}. Is it running on the laptop?"
+msgstr "На {} нет хоста OmaControl. Он запущен на ноутбуке?"
+
+msgid "Type the laptop's address"
+msgstr "Введите адрес ноутбука"
+
+msgid "Approve on the laptop"
+msgstr "Подтвердите на ноутбуке"
+
+msgid "A \"Pair request\" pops up on the laptop: press Approve"
+msgstr "На ноутбуке появится «Запрос на сопряжение»: нажмите «Разрешить»"
+
+msgid "Ready"
+msgstr "Готово"
+
+msgid "trackpad, keys, audio, mic · screen view needs Hyprland"
+msgstr "тачпад, клавиши, звук, микрофон · экрану нужен Hyprland"
+
+msgid "live screen, trackpad, keys, audio, mic"
+msgstr "живой экран, тачпад, клавиши, звук, микрофон"
+
+msgid "Nothing answered on that brand's ports. You can still add it: it is tried again on connect."
+msgstr "На портах этой марки никто не ответил. Его всё равно можно добавить: при подключении попытка повторится."
+
+msgid "Waiting_"
+msgstr "Ожидание_"
+
+msgid "Add as {}"
+msgstr "Добавить как {}"
+
+msgid "Don't know your air conditioner's brand? OmaControl can find a code that works."
+msgstr "Не знаете марку кондиционера? OmaControl подберёт работающий код."
+
+msgid "Paste a Pronto, raw, Flipper .ir or LIRC code. It becomes a new air conditioner's power code: test it, then tap It works."
+msgstr "Вставьте код Pronto, raw, Flipper .ir или LIRC. Он станет кодом включения нового кондиционера: проверьте его и нажмите «Работает»."
+
+msgid "Paste"
+msgstr "Вставить"
+
+msgid "Import IR code"
+msgstr "Импортировать ИК-код"
+
+msgid "That isn't an IR code OmaControl can read. Try Pronto, raw timings, a Flipper .ir file or LIRC."
+msgstr "OmaControl не может прочитать этот ИК-код. Попробуйте Pronto, raw-тайминги, файл Flipper .ir или LIRC."
+
+msgid "That isn't an address. Try 192.168.1.20, a hostname or a URL."
+msgstr "Это не адрес. Попробуйте 192.168.1.20, имя хоста или URL."
+
+msgid "ACs"
+msgstr "Кондиц."
+
+msgid "IR"
+msgstr "ИК"

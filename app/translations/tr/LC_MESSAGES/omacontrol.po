@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.12.1-beta\n"
+"Project-Id-Version: OmaControl 0.14.0\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Turkish\n"
@@ -93,8 +93,6 @@ msgstr "Ekle"
 msgid "Add a title"
 msgstr "Bir başlık ekleyin"
 
-msgid "Air conditioner · IR"
-msgstr "Klima · IR"
 
 msgid "An idea, or something broken? It goes straight to Abraham's inbox."
 msgstr "Bir fikriniz mi var ya da bir şey mi bozuldu? Mesajınız doğrudan Abraham'a gider."
@@ -168,14 +166,10 @@ msgstr "Isıtma"
 msgid "High"
 msgstr "Yüksek"
 
-msgid "IR"
-msgstr "Kızılötesi"
 
 msgid "IR · tap to set up"
 msgstr "IR · kurmak için dokunun"
 
-msgid "IR · {}"
-msgstr "IR · {}"
 
 msgid "Invalid infrared code: {}"
 msgstr "Geçersiz kızılötesi kod: {}"
@@ -342,8 +336,6 @@ msgstr "Dinliyor · göndermek için mikrofona dokunun"
 msgid "Move"
 msgstr "Taşı"
 
-msgid "Move mode"
-msgstr "Taşıma modu"
 
 msgid "No archived devices"
 msgstr "Arşivlenmiş cihaz yok"
@@ -417,8 +409,6 @@ msgstr "salınım"
 msgid "timer"
 msgstr "zamanlayıcı"
 
-msgid "Air conditioner"
-msgstr "Klima"
 
 msgid "Find the magic key"
 msgstr "Sihirli tuşu bul"
@@ -546,8 +536,6 @@ msgstr "Eşleştirildi"
 msgid "Omarchy host"
 msgstr "Omarchy ana bilgisayarı"
 
-msgid "Omarchy Laptop"
-msgstr "Omarchy Dizüstü"
 
 msgid "IP address"
 msgstr "IP adresi"
@@ -609,8 +597,6 @@ msgstr "Masaüstü"
 msgid "Connecting…"
 msgstr "Bağlanıyor…"
 
-msgid "Type to the host…"
-msgstr "Bilgisayara yaz…"
 
 
 
@@ -823,3 +809,306 @@ msgstr "Yatay"
 
 msgid "sideways, even with rotation lock"
 msgstr "yan, döndürme kilidi açıkken bile"
+
+msgid "Nearby"
+msgstr "Çevrede"
+
+msgid "Laptops"
+msgstr "Dizüstüler"
+
+msgid "TVs"
+msgstr "Televizyonlar"
+
+msgid "IR TVs"
+msgstr "IR televizyonlar"
+
+msgid "Air conditioners"
+msgstr "Klimalar"
+
+msgid "Any IR remote"
+msgstr "Herhangi bir IR kumanda"
+
+msgid "Smart home"
+msgstr "Akıllı ev"
+
+msgid "Media"
+msgstr "Medya"
+
+msgid "All"
+msgstr "Tümü"
+
+msgid "OmaControl host (laptop)"
+msgstr "OmaControl ana bilgisayarı (dizüstü)"
+
+msgid "Other Linux"
+msgstr "Diğer Linux"
+
+msgid "IR TV"
+msgstr "IR televizyon"
+
+msgid "Other TV"
+msgstr "Diğer TV"
+
+msgid "Don't know the brand?"
+msgstr "Markayı bilmiyor musun?"
+
+msgid "Import an IR code"
+msgstr "IR kodu içe aktar"
+
+msgid "Auto-test"
+msgstr "Otomatik test"
+
+msgid "Hyprland · live screen, trackpad, keys"
+msgstr "Hyprland · canlı ekran, dokunmatik yüzey, tuşlar"
+
+msgid "Screen view needs Hyprland"
+msgstr "Ekran görünümü Hyprland gerektirir"
+
+msgid "Coming soon"
+msgstr "Yakında"
+
+msgid "Samsung, LG, Sony codes built in"
+msgstr "Samsung, LG, Sony kodları yerleşik"
+
+msgid "By IP address or IR code"
+msgstr "IP adresi veya IR koduyla"
+
+msgid "Infrared"
+msgstr "Kızılötesi"
+
+msgid "Try the built-in codes until it beeps"
+msgstr "Bip sesi gelene kadar yerleşik kodları dene"
+
+msgid "Built-in protocol"
+msgstr "Yerleşik protokol"
+
+msgid "Search the online Flipper-IRDB codes"
+msgstr "Çevrimiçi Flipper-IRDB kodlarında ara"
+
+msgid "Pronto, raw, Flipper .ir or LIRC"
+msgstr "Pronto, ham, Flipper .ir veya LIRC"
+
+msgid "Send NEC codes until your AC reacts"
+msgstr "Klima tepki verene kadar NEC kodları gönderir"
+
+msgid "soon"
+msgstr "yakında"
+
+msgid "beta"
+msgstr "beta"
+
+msgid "Not here yet. We'll always do more 😜"
+msgstr "Henüz yok. Hep daha fazlasını yapacağız 😜"
+
+msgid "This computer is an OmaControl host. Pair from your phone."
+msgstr "Bu bilgisayar bir OmaControl ana bilgisayarı. Telefonundan eşleştir."
+
+msgid "This device has no IR blaster."
+msgstr "Bu cihazda IR verici yok."
+
+msgid "Add a device"
+msgstr "Cihaz ekle"
+
+msgid "Add manually"
+msgstr "Elle ekle"
+
+msgid "Linux laptop"
+msgstr "Linux dizüstü"
+
+msgid "Omarchy laptop"
+msgstr "Omarchy dizüstü"
+
+msgid "TVs, ACs, laptops on {}"
+msgstr "{} üzerindeki TV'ler, klimalar, dizüstüler"
+
+msgid "your network"
+msgstr "ağın"
+
+msgid "Paired over Wi-Fi, approved on the laptop"
+msgstr "Wi-Fi ile eşleşir, dizüstüde onaylanır"
+
+msgid "On your network, or over infrared"
+msgstr "Ağında veya kızılötesiyle"
+
+msgid "Codes built in, no pairing"
+msgstr "Kodlar yerleşik, eşleştirme yok"
+
+msgid "Over infrared, from this phone"
+msgstr "Kızılötesiyle, bu telefondan"
+
+msgid "Fans, soundbars, anything with a remote"
+msgstr "Vantilatörler, soundbar'lar, kumandası olan her şey"
+
+msgid "Add by address"
+msgstr "Adresle ekle"
+
+msgid "IP / URL · Auto-test · IR code"
+msgstr "IP / URL · Otomatik test · IR kodu"
+
+msgid "Search brands, devices, IP…"
+msgstr "Marka, cihaz, IP ara…"
+
+msgid "Found nearby · {}"
+msgstr "Çevrede bulunanlar · {}"
+
+msgid "scanning_"
+msgstr "taranıyor_"
+
+msgid "Looking for TVs and laptops…"
+msgstr "TV'ler ve dizüstüler aranıyor…"
+
+msgid "Nothing answered yet. Tap to scan again."
+msgstr "Henüz yanıt yok. Yeniden taramak için dokun."
+
+msgid "Categories"
+msgstr "Kategoriler"
+
+msgid "Windows, Mac soon"
+msgstr "Windows, Mac yakında"
+
+msgid "+ Flipper-IRDB"
+msgstr "+ Flipper-IRDB"
+
+msgid "needs an IR blaster"
+msgstr "IR verici gerekir"
+
+msgid "fans, soundbars"
+msgstr "vantilatörler, soundbar'lar"
+
+msgid "paste or scan codes"
+msgstr "kod yapıştır veya tara"
+
+msgid "lights · plugs"
+msgstr "ışıklar · prizler"
+
+msgid "IP / URL"
+msgstr "IP / URL"
+
+msgid "IR code"
+msgstr "IR kodu"
+
+msgid "TVs on your network show up by themselves after a scan. Pick a brand to add one by address."
+msgstr "Ağındaki TV'ler taramadan sonra kendiliğinden görünür. Adresle eklemek için bir marka seç."
+
+msgid "Not in OmaControl yet. They're listed so you know what's coming."
+msgstr "Henüz OmaControl'de yok. Neler geleceğini bil diye listelendi."
+
+msgid "Air conditioners are driven over infrared: this needs a phone with an IR blaster."
+msgstr "Klimalar kızılötesiyle kontrol edilir: IR vericili bir telefon gerekir."
+
+msgid "Add by IP or hostname"
+msgstr "IP veya ana bilgisayar adıyla ekle"
+
+msgid "How to set up the laptop"
+msgstr "Dizüstü nasıl kurulur"
+
+msgid "Add {} by IP"
+msgstr "{} adresini IP ile ekle"
+
+msgid "Import this IR code"
+msgstr "Bu IR kodunu içe aktar"
+
+msgid "Start the AC auto-test"
+msgstr "Klima otomatik testini başlat"
+
+msgid "checking_"
+msgstr "kontrol ediliyor_"
+
+msgid "Can't reach it"
+msgstr "Ulaşılamıyor"
+
+msgid "Answers as {}"
+msgstr "{} olarak yanıt veriyor"
+
+msgid "No supported device answered"
+msgstr "Desteklenen hiçbir cihaz yanıt vermedi"
+
+msgid "As a new air conditioner's power code"
+msgstr "Yeni bir klimanın güç kodu olarak"
+
+msgid "Nothing matches. Try a brand, a type (TV, AC) or an IP address."
+msgstr "Eşleşme yok. Bir marka, tür (TV, klima) veya IP adresi dene."
+
+msgid "{} · IP address"
+msgstr "{} · IP adresi"
+
+msgid "IP, hostname or URL"
+msgstr "IP, ana bilgisayar adı veya URL"
+
+msgid "also: omarchy-x1.local or http://…:8765"
+msgstr "ayrıca: omarchy-x1.local veya http://…:8765"
+
+msgid "also: a hostname, host:port or a URL"
+msgstr "ayrıca: ana bilgisayar adı, host:port veya URL"
+
+msgid "Checking {}_"
+msgstr "{} kontrol ediliyor_"
+
+msgid "Can't reach {}"
+msgstr "{} adresine ulaşılamıyor"
+
+msgid "{} answered from {}"
+msgstr "{}, {} adresinden yanıt verdi"
+
+msgid "no answer"
+msgstr "yanıt yok"
+
+msgid "Reach the laptop"
+msgstr "Dizüstüne ulaş"
+
+msgid "{} answered · OmaControl host"
+msgstr "{} yanıt verdi · OmaControl ana bilgisayarı"
+
+msgid "No OmaControl host on {}. Is it running on the laptop?"
+msgstr "{} üzerinde OmaControl ana bilgisayarı yok. Dizüstüde çalışıyor mu?"
+
+msgid "Type the laptop's address"
+msgstr "Dizüstünün adresini yaz"
+
+msgid "Approve on the laptop"
+msgstr "Dizüstüde onayla"
+
+msgid "A \"Pair request\" pops up on the laptop: press Approve"
+msgstr "Dizüstüde bir \"Eşleştirme isteği\" açılır: Onayla'ya bas"
+
+msgid "Ready"
+msgstr "Hazır"
+
+msgid "trackpad, keys, audio, mic · screen view needs Hyprland"
+msgstr "dokunmatik yüzey, tuşlar, ses, mikrofon · ekran Hyprland gerektirir"
+
+msgid "live screen, trackpad, keys, audio, mic"
+msgstr "canlı ekran, dokunmatik yüzey, tuşlar, ses, mikrofon"
+
+msgid "Nothing answered on that brand's ports. You can still add it: it is tried again on connect."
+msgstr "Bu markanın portlarında yanıt veren olmadı. Yine de ekleyebilirsin: bağlanırken yeniden denenir."
+
+msgid "Waiting_"
+msgstr "Bekleniyor_"
+
+msgid "Add as {}"
+msgstr "{} olarak ekle"
+
+msgid "Don't know your air conditioner's brand? OmaControl can find a code that works."
+msgstr "Klimanın markasını bilmiyor musun? OmaControl çalışan bir kod bulabilir."
+
+msgid "Paste a Pronto, raw, Flipper .ir or LIRC code. It becomes a new air conditioner's power code: test it, then tap It works."
+msgstr "Pronto, ham, Flipper .ir veya LIRC kodu yapıştır. Yeni bir klimanın güç kodu olur: test et, sonra Çalışıyor'a dokun."
+
+msgid "Paste"
+msgstr "Yapıştır"
+
+msgid "Import IR code"
+msgstr "IR kodunu içe aktar"
+
+msgid "That isn't an IR code OmaControl can read. Try Pronto, raw timings, a Flipper .ir file or LIRC."
+msgstr "Bu, OmaControl'ün okuyabildiği bir IR kodu değil. Pronto, ham zamanlamalar, Flipper .ir dosyası veya LIRC dene."
+
+msgid "That isn't an address. Try 192.168.1.20, a hostname or a URL."
+msgstr "Bu bir adres değil. 192.168.1.20, bir ana bilgisayar adı veya URL dene."
+
+msgid "ACs"
+msgstr "Klimalar"
+
+msgid "IR"
+msgstr "IR"

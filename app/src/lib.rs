@@ -64,6 +64,7 @@ mod updates;
 mod voice;
 
 use voice::{voice_report, wire_voice, VoiceSource};
+mod add;
 
 /// Opens a link (About: GitHub, X, mail) in the app that handles it.
 fn open_url(url: &str) {
@@ -574,10 +575,14 @@ enum Job {
     Scan,
     HostDiscover,
     HostSelect(i32),
+    /// A laptop the Add drawer found nearby: pair with it.
+    HostPair(HostAnnouncement),
+    /// A laptop typed in by address (an IP or a name) and its pairing port.
+    HostAddress(String, u16),
     /// A control for the paired host's desktop, handled on the desktop session thread.
     HostDesktop(DesktopJob),
-    /// A TV added by IP: find its brand, then connect.
-    Probe(String),
+    /// A TV added by IP: find its brand (unless the drawer already knows it), then connect.
+    Probe(String, Option<Brand>),
     Connect(Device),
     Press(Key),
     Text(String),
@@ -1451,7 +1456,7 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
             return;
         }
         // The worker probes the brands (a few TCP connects) and connects, so the UI never waits.
-        let _ = tx.send(Job::Probe(ip));
+        let _ = tx.send(Job::Probe(ip, None));
     });
 
     let (tx, st, weak) = (jobs.clone(), store.clone(), ui.as_weak());
@@ -1488,6 +1493,10 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
         let d = Device::infrared_ac(n);
         *pending.borrow_mut() = Some(d.clone());
         if let Some(ui) = weak.upgrade() {
+            // A fresh setup: no code or sweep warning left from an earlier one.
+            ui.set_ac_setup_code("".into());
+            ui.set_ac_setup_scan_warning(false);
+            ui.invoke_ac_code_changed("".into());
             ui.set_voice_supported(false);
             show_ac(&ui, &d);
             idx.set(0);
@@ -1495,6 +1504,9 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
             ui.set_page(5);
         }
     });
+
+    // The Add devices drawer: its lists, search, live address check and actions.
+    add::wire(&ui, jobs.clone(), setup_index.clone());
 
     let pasted = Rc::new(RefCell::new(String::new()));
     let typed = pasted.clone();
@@ -1862,6 +1874,15 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
         };
         if let Some(code) = signal {
             if let Some(ui) = weak.upgrade() {
+                if ui.get_page() == 5 {
+                    // An AC being set up (from the Add drawer): test the code; "It works"
+                    // saves the AC with it, closing setup still forgets it.
+                    ui.set_ac_database_active(false);
+                    ui.set_ac_setup_code(code.clone().into());
+                    ui.invoke_ac_code_changed(code.into());
+                    ui.invoke_ac_setup("code".into());
+                    return;
+                }
                 let key = ui.get_ac_import_key();
                 ui.set_ac_database_active(false);
                 ui.invoke_ac_import(key, code.into());
@@ -2342,6 +2363,102 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
     }
 }
 
+/// Pairs with a laptop (or reuses its pairing) and checks the session answers. Runs on
+/// its own thread: approving on the laptop can take a while.
+fn pair_and_check(weak: &slint::Weak<AppWindow>, store: &Arc<Mutex<Store>>, host: HostAnnouncement) {
+    let store = store.clone();
+    let weak = weak.clone();
+    let identity = match host_identity(&store) {
+        Ok(identity) => identity,
+        Err(error) => {
+            update_host_status(&weak, "error", &error.to_string());
+            return;
+        }
+    };
+    let existing = store
+        .lock()
+        .unwrap()
+        .paired_host
+        .clone()
+        // A laptop typed in by address has no id yet: its address finds its pairing.
+        .filter(|pairing| {
+            pairing.accepted.host_id == host.id
+                || (host.id.is_empty() && pairing.announcement.host == host.host)
+        });
+    if existing.is_some() {
+        update_host_status(&weak, "paired", "Connecting to the paired host.");
+    } else {
+        update_host_status(&weak, "pairing", "Approve this phone on the host.");
+    }
+    let pairing = match existing {
+        Some(mut pairing) => {
+            if host.id.is_empty() {
+                pairing.announcement.host = host.host.clone();
+                pairing.announcement.port = host.port;
+                pairing.announcement.session_port = host.session_port;
+            } else {
+                pairing.announcement = host.clone();
+            }
+            let mut s = store.lock().unwrap();
+            s.paired_host = Some(pairing.clone());
+            if let Err(error) = s.save() {
+                update_host_status(&weak, "error", &error.to_string());
+                return;
+            }
+            pairing
+        }
+        None => match pair_host(&host, "OmaControl Phone", &identity) {
+            Ok(accepted) => {
+                let mut announcement = host.clone();
+                if announcement.id.is_empty() {
+                    announcement.id = accepted.host_id.clone();
+                    announcement.name = accepted.host_name.clone();
+                }
+                let pairing = PairedHost {
+                    announcement,
+                    accepted,
+                };
+                let mut s = store.lock().unwrap();
+                s.paired_host = Some(pairing.clone());
+                if let Err(error) = s.save() {
+                    update_host_status(&weak, "error", &error.to_string());
+                    return;
+                }
+                pairing
+            }
+            Err(error) => {
+                update_host_status(&weak, "error", &error.to_string());
+                return;
+            }
+        },
+    };
+    let connected = match open_host_session(
+        &pairing.announcement,
+        &identity,
+        &pairing.accepted.host_cert_pem,
+        &identity.id,
+    ) {
+        Ok(mut session) => match session.ping() {
+            Ok(()) => session.close(),
+            Err(error) => Err(error),
+        },
+        Err(error) => Err(error),
+    };
+    match connected {
+        Ok(()) => update_host_status(
+            &weak,
+            "connected",
+            &pairing.accepted.host_name,
+        ),
+        Err(error) if host_refused(&error) => forget_paired_host(&weak, &store),
+        Err(error) => update_host_status(
+            &weak,
+            "paired",
+            &format!("{} · {}", pairing.accepted.host_name, error),
+        ),
+    }
+}
+
 /// Guesses the brand of a TV added by IP from the ports it answers on.
 fn probe_brand(ip: &str) -> Brand {
     use std::net::{SocketAddr, TcpStream};
@@ -2445,80 +2562,26 @@ fn spawn_worker(
                         );
                         continue;
                     };
-                    let identity = match host_identity(&store) {
-                        Ok(identity) => identity,
-                        Err(error) => {
-                            update_host_status(&weak, "error", &error.to_string());
-                            continue;
+                    let (weak, store) = (weak.clone(), store.clone());
+                    thread::spawn(move || pair_and_check(&weak, &store, host));
+                }
+                // A laptop the Add drawer found nearby, or typed in by address.
+                Job::HostPair(host) => {
+                    let (weak, store) = (weak.clone(), store.clone());
+                    thread::spawn(move || pair_and_check(&weak, &store, host));
+                }
+                Job::HostAddress(address, port) => {
+                    let (weak, store) = (weak.clone(), store.clone());
+                    thread::spawn(move || {
+                        update_host_status(&weak, "discovering", "Reaching the laptop…");
+                        match omacontrol_core::probe::resolve(&address) {
+                            Ok(ip) => {
+                                let host = omacontrol_core::probe::host_announcement(&ip.to_string(), port);
+                                pair_and_check(&weak, &store, host);
+                            }
+                            Err(error) => update_host_status(&weak, "error", &error.to_string()),
                         }
-                    };
-                    let existing = store
-                        .lock()
-                        .unwrap()
-                        .paired_host
-                        .clone()
-                        .filter(|pairing| pairing.accepted.host_id == host.id);
-                    if existing.is_some() {
-                        update_host_status(&weak, "paired", "Connecting to the paired host.");
-                    } else {
-                        update_host_status(&weak, "pairing", "Approve this phone on the host.");
-                    }
-                    let pairing = match existing {
-                        Some(mut pairing) => {
-                            pairing.announcement = host.clone();
-                            let mut s = store.lock().unwrap();
-                            s.paired_host = Some(pairing.clone());
-                            if let Err(error) = s.save() {
-                                update_host_status(&weak, "error", &error.to_string());
-                                continue;
-                            }
-                            pairing
-                        }
-                        None => match pair_host(&host, "OmaControl Phone", &identity) {
-                            Ok(accepted) => {
-                                let pairing = PairedHost {
-                                    announcement: host.clone(),
-                                    accepted,
-                                };
-                                let mut s = store.lock().unwrap();
-                                s.paired_host = Some(pairing.clone());
-                                if let Err(error) = s.save() {
-                                    update_host_status(&weak, "error", &error.to_string());
-                                    continue;
-                                }
-                                pairing
-                            }
-                            Err(error) => {
-                                update_host_status(&weak, "error", &error.to_string());
-                                continue;
-                            }
-                        },
-                    };
-                    let connected = match open_host_session(
-                        &pairing.announcement,
-                        &identity,
-                        &pairing.accepted.host_cert_pem,
-                        &identity.id,
-                    ) {
-                        Ok(mut session) => match session.ping() {
-                            Ok(()) => session.close(),
-                            Err(error) => Err(error),
-                        },
-                        Err(error) => Err(error),
-                    };
-                    match connected {
-                        Ok(()) => update_host_status(
-                            &weak,
-                            "connected",
-                            &pairing.accepted.host_name,
-                        ),
-                        Err(error) if host_refused(&error) => forget_paired_host(&weak, &store),
-                        Err(error) => update_host_status(
-                            &weak,
-                            "paired",
-                            &format!("{} · {}", pairing.accepted.host_name, error),
-                        ),
-                    }
+                    });
                 }
                 Job::HostDesktop(DesktopJob::Open) => {
                     // DESKTOP_JOBS is cleared when the session thread exits, so it is
@@ -2573,7 +2636,11 @@ fn spawn_worker(
                 }
                 Job::Scan => {
                     let _ = weak.upgrade_in_event_loop(|ui| ui.set_scanning(true));
+                    // Laptops answer on their own mDNS service: asked at the same time.
+                    let hosts = thread::spawn(|| add::discover_nearby_hosts(Duration::from_secs(3)));
                     let found = discover(Duration::from_secs(3)).unwrap_or_default();
+                    let hosts = hosts.join().unwrap_or_default();
+                    add::publish_nearby(&weak, hosts, found.clone());
                     let mut s = store.lock().unwrap();
                     for d in found {
                         s.upsert(d);
@@ -2744,7 +2811,7 @@ fn spawn_worker(
                         }
                     });
                 }
-                Job::Probe(ip) => {
+                Job::Probe(ip, known) => {
                     // A TV added by hand: try the brands one by one, Roku first (it needs no pairing).
                     let name = format!("TV {ip}");
                     let shown = name.clone();
@@ -2755,7 +2822,7 @@ fn spawn_worker(
                         ui.set_online(false);
                         ui.set_page(1);
                     });
-                    let brand = probe_brand(&ip);
+                    let brand = known.unwrap_or_else(|| probe_brand(&ip));
                     let device = Device::new(&name, "", brand, &ip);
                     {
                         let mut s = store.lock().unwrap();

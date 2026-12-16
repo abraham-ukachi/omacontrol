@@ -4,13 +4,14 @@ import { DevicesPage, DeviceRow } from "devices.slint";
 import { RemotePage } from "remote.slint";
 import { KeypadPage, ChannelRow } from "keypad.slint";
 import { MenuPage } from "menu.slint";
-import { AcPage, AcSetupPage, AcLearned, NecScanOverlay } from "ac.slint";
+import { AcPage, AcSetupPage, AcLearned, NecScanOverlay, DatabaseSheet } from "ac.slint";
+import { AddSheet, AddItem, AddNearby, AddChip, AddProbeRow } from "add.slint";
 import { SettingsPage, PairedPhoneRow } from "settings.slint";
 import { DesktopPage } from "desktop.slint";
 import { PairRequestWindow } from "pair.slint";
 import { Confirm } from "widgets.slint";
 
-export { Theme, Feedback, DeviceRow, ChannelRow, AcLearned, PairRequestWindow, PairedPhoneRow }
+export { Theme, Feedback, DeviceRow, ChannelRow, AcLearned, PairRequestWindow, PairedPhoneRow, AddItem, AddNearby, AddChip, AddProbeRow }
 
 // Pages: 0 Devices · 1 Remote · 2 Channels & apps · 3 Menu · 4 AC · 5 AC setup · 6 Settings · 7 Host desktop
 export component AppWindow inherits Window {
@@ -184,6 +185,35 @@ export component AppWindow inherits Window {
     in property <string> ac-scan-code;
     in property <string> ac-scan-result;
 
+    // The Add devices drawer (add.slint): Rust fills the lists for the open view.
+    in-out property <bool> add-open: false;
+    in-out property <string> add-view;
+    in-out property <string> add-query;
+    in-out property <string> add-address;
+    in-out property <string> add-code-text;
+    in-out property <string> add-manual-brand;
+    in-out property <string> add-notice;
+    in property <[AddNearby]> add-nearby;
+    in property <int> add-count-laptops;
+    in property <int> add-count-tvs;
+    in property <[AddItem]> add-items;
+    in property <[AddChip]> add-chips;
+    in property <string> add-smart;
+    in property <string> add-smart-target;
+    in property <string> add-probe-state;
+    in property <string> add-probe-target;
+    in property <string> add-probe-address;
+    in property <[AddProbeRow]> add-probe-rows;
+    in property <string> add-probe-best;
+    callback add-show(string);
+    callback add-search(string);
+    callback add-probe(string);
+    callback add-action(string, string);
+    callback add-pick-nearby(AddNearby);
+    // The AC setup page, as the drawer opens it: the sweep's warning, a pasted code.
+    in-out property <bool> ac-setup-scan-warning;
+    in-out property <string> ac-setup-code;
+
     callback rescan;
     callback pick(string);
     callback add-ip(string);
@@ -265,22 +295,20 @@ export component AppWindow inherits Window {
             scanning: root.scanning;
             subnet: root.subnet;
             ip-address: root.ip-address;
-            can-add-host: root.can-add-host;
             archived-view <=> root.archived-view;
             kb-top: root.virtual-keyboard-position.y;
             kb-height: root.virtual-keyboard-size.height;
             menu => { root.open-menu(); }
             pick(i) => { root.pick(i); }
             rescan => { root.rescan(); }
-            add-host => {
-                root.settings-tab = 3;
-                root.page = 6;
-                root.host-discover();
+            add => {
+                root.add-view = "";
+                root.add-query = "";
+                root.add-open = true;
+                root.add-show("");
+                // Fresh "Found nearby" cards: TVs and laptops, ~3 s.
+                if !root.scanning { root.rescan(); }
             }
-            add-ip(ip) => { root.add-ip(ip); }
-            has-ir: root.has-ir;
-            add-ir(b) => { root.add-ir(b); }
-            add-ac => { root.add-ac(); }
             set-archived-view(value) => { root.set-archived-view(value); }
             archive-device(id, archived) => { root.archive-device(id, archived); }
             remove-device(id) => { root.remove-device(id); }
@@ -420,8 +448,25 @@ export component AppWindow inherits Window {
             scan-cancel => { root.ac-scan-cancel(); }
             scan-navigate(i) => { root.ac-scan-navigate(i); }
             code-changed(t) => { root.ac-code-changed(t); }
+            scan-warning <=> root.ac-setup-scan-warning;
+            code-text <=> root.ac-setup-code;
             kb-top: root.virtual-keyboard-position.y;
             kb-height: root.virtual-keyboard-size.height;
+        }
+        // Flipper-IRDB for an AC being set up: the code picked is tested, saved on "It works".
+        if root.page == 5 && root.ac-database-active: DatabaseSheet {
+            width: parent.width;
+            height: parent.height;
+            location: root.ac-database-location;
+            items: root.ac-database-items;
+            loading: root.ac-database-loading;
+            can-back: root.ac-database-can-back;
+            query <=> root.ac-database-query;
+            error: root.ac-database-error;
+            select(index) => { root.ac-database-select(index); }
+            query-changed(text) => { root.ac-database-query-changed(text); }
+            back => { root.ac-database-back(); }
+            close => { root.ac-database-close(); }
         }
         if root.page == 3: MenuPage {
             version: root.version;
@@ -536,6 +581,50 @@ export component AppWindow inherits Window {
             kb-top: root.virtual-keyboard-position.y;
             kb-height: root.virtual-keyboard-size.height;
         }
+    }
+
+    // The Add devices drawer, over the whole window; it ends at the keyboard's top.
+    if root.add-open && root.page == 0: AddSheet {
+        property <length> safe-top: max(root.inset-top, root.safe-area-insets.top);
+        property <length> safe-bottom: max(root.inset-bottom, root.safe-area-insets.bottom);
+        width: root.width;
+        height: root.height;
+        sheet-top: self.safe-top + 24px;
+        sheet-bottom: root.virtual-keyboard-size.height > 0px
+            ? max(self.safe-top + 240px, root.virtual-keyboard-position.y)
+            : root.height - self.safe-bottom;
+        kb-height: root.virtual-keyboard-size.height;
+        subnet: root.subnet;
+        scanning: root.scanning;
+        has-ir: root.has-ir;
+        can-add-host: root.can-add-host;
+        nearby: root.add-nearby;
+        count-laptops: root.add-count-laptops;
+        count-tvs: root.add-count-tvs;
+        items: root.add-items;
+        chips: root.add-chips;
+        smart: root.add-smart;
+        smart-target: root.add-smart-target;
+        probe-state: root.add-probe-state;
+        probe-target: root.add-probe-target;
+        probe-address: root.add-probe-address;
+        probe-rows: root.add-probe-rows;
+        probe-best: root.add-probe-best;
+        host-status-code: root.host-status-code;
+        host-status-detail: root.host-status-detail;
+        notice <=> root.add-notice;
+        view <=> root.add-view;
+        query <=> root.add-query;
+        address <=> root.add-address;
+        code-text <=> root.add-code-text;
+        manual-brand <=> root.add-manual-brand;
+        close => { root.add-open = false; }
+        show(v) => { root.add-show(v); }
+        search(q) => { root.add-search(q); }
+        probe(t) => { root.add-probe(t); }
+        action(a, arg) => { root.add-action(a, arg); }
+        pick-nearby(n) => { root.add-pick-nearby(n); }
+        rescan => { root.rescan(); }
     }
 
     // A newer release: Update or Later (Later snoozes this version).

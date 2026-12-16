@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.12.1-beta\n"
+"Project-Id-Version: OmaControl 0.14.0\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Simplified Chinese\n"
@@ -93,8 +93,6 @@ msgstr "添加"
 msgid "Add a title"
 msgstr "请填写标题"
 
-msgid "Air conditioner · IR"
-msgstr "空调 · 红外"
 
 msgid "An idea, or something broken? It goes straight to Abraham's inbox."
 msgstr "有想法或发现问题？消息会直接发送给 Abraham。"
@@ -168,14 +166,10 @@ msgstr "制热"
 msgid "High"
 msgstr "高"
 
-msgid "IR"
-msgstr "红外"
 
 msgid "IR · tap to set up"
 msgstr "红外 · 点击设置"
 
-msgid "IR · {}"
-msgstr "红外 · {}"
 
 msgid "Invalid infrared code: {}"
 msgstr "红外代码无效：{}"
@@ -342,8 +336,6 @@ msgstr "正在聆听 · 点按麦克风发送"
 msgid "Move"
 msgstr "移动"
 
-msgid "Move mode"
-msgstr "移动模式"
 
 msgid "No archived devices"
 msgstr "没有已归档的设备"
@@ -417,8 +409,6 @@ msgstr "摆风"
 msgid "timer"
 msgstr "定时"
 
-msgid "Air conditioner"
-msgstr "空调"
 
 msgid "Find the magic key"
 msgstr "查找魔法键"
@@ -546,8 +536,6 @@ msgstr "已配对"
 msgid "Omarchy host"
 msgstr "Omarchy 主机"
 
-msgid "Omarchy Laptop"
-msgstr "Omarchy 笔记本电脑"
 
 msgid "IP address"
 msgstr "IP 地址"
@@ -609,8 +597,6 @@ msgstr "桌面"
 msgid "Connecting…"
 msgstr "连接中…"
 
-msgid "Type to the host…"
-msgstr "在主机上输入…"
 
 
 
@@ -823,3 +809,306 @@ msgstr "横屏"
 
 msgid "sideways, even with rotation lock"
 msgstr "横向显示，即使已锁定旋转"
+
+msgid "Nearby"
+msgstr "附近"
+
+msgid "Laptops"
+msgstr "笔记本"
+
+msgid "TVs"
+msgstr "电视"
+
+msgid "IR TVs"
+msgstr "红外电视"
+
+msgid "Air conditioners"
+msgstr "空调"
+
+msgid "Any IR remote"
+msgstr "任意红外遥控器"
+
+msgid "Smart home"
+msgstr "智能家居"
+
+msgid "Media"
+msgstr "媒体"
+
+msgid "All"
+msgstr "全部"
+
+msgid "OmaControl host (laptop)"
+msgstr "OmaControl 主机（笔记本）"
+
+msgid "Other Linux"
+msgstr "其他 Linux"
+
+msgid "IR TV"
+msgstr "红外电视"
+
+msgid "Other TV"
+msgstr "其他电视"
+
+msgid "Don't know the brand?"
+msgstr "不知道品牌？"
+
+msgid "Import an IR code"
+msgstr "导入红外码"
+
+msgid "Auto-test"
+msgstr "自动测试"
+
+msgid "Hyprland · live screen, trackpad, keys"
+msgstr "Hyprland · 实时画面、触控板、按键"
+
+msgid "Screen view needs Hyprland"
+msgstr "屏幕画面需要 Hyprland"
+
+msgid "Coming soon"
+msgstr "即将推出"
+
+msgid "Samsung, LG, Sony codes built in"
+msgstr "内置三星、LG、索尼编码"
+
+msgid "By IP address or IR code"
+msgstr "通过 IP 地址或红外码"
+
+msgid "Infrared"
+msgstr "红外"
+
+msgid "Try the built-in codes until it beeps"
+msgstr "逐个尝试内置编码直到它响"
+
+msgid "Built-in protocol"
+msgstr "内置协议"
+
+msgid "Search the online Flipper-IRDB codes"
+msgstr "搜索 Flipper-IRDB 在线编码"
+
+msgid "Pronto, raw, Flipper .ir or LIRC"
+msgstr "Pronto、raw、Flipper .ir 或 LIRC"
+
+msgid "Send NEC codes until your AC reacts"
+msgstr "发送 NEC 编码直到空调有反应"
+
+msgid "soon"
+msgstr "即将"
+
+msgid "beta"
+msgstr "测试版"
+
+msgid "Not here yet. We'll always do more 😜"
+msgstr "还没有。我们会一直做更多 😜"
+
+msgid "This computer is an OmaControl host. Pair from your phone."
+msgstr "这台电脑是 OmaControl 主机。请从手机配对。"
+
+msgid "This device has no IR blaster."
+msgstr "此设备没有红外发射器。"
+
+msgid "Add a device"
+msgstr "添加设备"
+
+msgid "Add manually"
+msgstr "手动添加"
+
+msgid "Linux laptop"
+msgstr "Linux 笔记本"
+
+msgid "Omarchy laptop"
+msgstr "Omarchy 笔记本"
+
+msgid "TVs, ACs, laptops on {}"
+msgstr "{} 上的电视、空调、笔记本"
+
+msgid "your network"
+msgstr "你的网络"
+
+msgid "Paired over Wi-Fi, approved on the laptop"
+msgstr "通过 Wi-Fi 配对，在笔记本上批准"
+
+msgid "On your network, or over infrared"
+msgstr "在你的网络中，或通过红外"
+
+msgid "Codes built in, no pairing"
+msgstr "内置编码，无需配对"
+
+msgid "Over infrared, from this phone"
+msgstr "通过红外，从这部手机"
+
+msgid "Fans, soundbars, anything with a remote"
+msgstr "风扇、回音壁，一切有遥控器的设备"
+
+msgid "Add by address"
+msgstr "按地址添加"
+
+msgid "IP / URL · Auto-test · IR code"
+msgstr "IP / URL · 自动测试 · 红外码"
+
+msgid "Search brands, devices, IP…"
+msgstr "搜索品牌、设备、IP…"
+
+msgid "Found nearby · {}"
+msgstr "附近找到 · {}"
+
+msgid "scanning_"
+msgstr "扫描中_"
+
+msgid "Looking for TVs and laptops…"
+msgstr "正在寻找电视和笔记本…"
+
+msgid "Nothing answered yet. Tap to scan again."
+msgstr "还没有回应。点按重新扫描。"
+
+msgid "Categories"
+msgstr "分类"
+
+msgid "Windows, Mac soon"
+msgstr "Windows、Mac 即将推出"
+
+msgid "+ Flipper-IRDB"
+msgstr "+ Flipper-IRDB"
+
+msgid "needs an IR blaster"
+msgstr "需要红外发射器"
+
+msgid "fans, soundbars"
+msgstr "风扇、回音壁"
+
+msgid "paste or scan codes"
+msgstr "粘贴或扫描编码"
+
+msgid "lights · plugs"
+msgstr "灯 · 插座"
+
+msgid "IP / URL"
+msgstr "IP / URL"
+
+msgid "IR code"
+msgstr "红外码"
+
+msgid "TVs on your network show up by themselves after a scan. Pick a brand to add one by address."
+msgstr "扫描后，网络中的电视会自动出现。选择品牌即可按地址添加。"
+
+msgid "Not in OmaControl yet. They're listed so you know what's coming."
+msgstr "OmaControl 还不支持。列出它们是为了让你知道接下来会有什么。"
+
+msgid "Air conditioners are driven over infrared: this needs a phone with an IR blaster."
+msgstr "空调通过红外控制：需要带红外发射器的手机。"
+
+msgid "Add by IP or hostname"
+msgstr "按 IP 或主机名添加"
+
+msgid "How to set up the laptop"
+msgstr "如何设置笔记本"
+
+msgid "Add {} by IP"
+msgstr "按 IP 添加 {}"
+
+msgid "Import this IR code"
+msgstr "导入此红外码"
+
+msgid "Start the AC auto-test"
+msgstr "开始空调自动测试"
+
+msgid "checking_"
+msgstr "检查中_"
+
+msgid "Can't reach it"
+msgstr "无法连接"
+
+msgid "Answers as {}"
+msgstr "以 {} 身份应答"
+
+msgid "No supported device answered"
+msgstr "没有受支持的设备应答"
+
+msgid "As a new air conditioner's power code"
+msgstr "作为新空调的电源码"
+
+msgid "Nothing matches. Try a brand, a type (TV, AC) or an IP address."
+msgstr "没有匹配项。试试品牌、类型（电视、空调）或 IP 地址。"
+
+msgid "{} · IP address"
+msgstr "{} · IP 地址"
+
+msgid "IP, hostname or URL"
+msgstr "IP、主机名或 URL"
+
+msgid "also: omarchy-x1.local or http://…:8765"
+msgstr "也可以：omarchy-x1.local 或 http://…:8765"
+
+msgid "also: a hostname, host:port or a URL"
+msgstr "也可以：主机名、主机:端口或 URL"
+
+msgid "Checking {}_"
+msgstr "正在检查 {}_"
+
+msgid "Can't reach {}"
+msgstr "无法连接 {}"
+
+msgid "{} answered from {}"
+msgstr "{} 从 {} 应答"
+
+msgid "no answer"
+msgstr "无应答"
+
+msgid "Reach the laptop"
+msgstr "连接笔记本"
+
+msgid "{} answered · OmaControl host"
+msgstr "{} 已应答 · OmaControl 主机"
+
+msgid "No OmaControl host on {}. Is it running on the laptop?"
+msgstr "{} 上没有 OmaControl 主机。它在笔记本上运行了吗？"
+
+msgid "Type the laptop's address"
+msgstr "输入笔记本的地址"
+
+msgid "Approve on the laptop"
+msgstr "在笔记本上批准"
+
+msgid "A \"Pair request\" pops up on the laptop: press Approve"
+msgstr "笔记本上会弹出“配对请求”：按批准"
+
+msgid "Ready"
+msgstr "就绪"
+
+msgid "trackpad, keys, audio, mic · screen view needs Hyprland"
+msgstr "触控板、按键、音频、麦克风 · 屏幕需要 Hyprland"
+
+msgid "live screen, trackpad, keys, audio, mic"
+msgstr "实时画面、触控板、按键、音频、麦克风"
+
+msgid "Nothing answered on that brand's ports. You can still add it: it is tried again on connect."
+msgstr "该品牌的端口没有应答。你仍然可以添加：连接时会再次尝试。"
+
+msgid "Waiting_"
+msgstr "等待中_"
+
+msgid "Add as {}"
+msgstr "添加为 {}"
+
+msgid "Don't know your air conditioner's brand? OmaControl can find a code that works."
+msgstr "不知道空调的品牌？OmaControl 可以找到能用的编码。"
+
+msgid "Paste a Pronto, raw, Flipper .ir or LIRC code. It becomes a new air conditioner's power code: test it, then tap It works."
+msgstr "粘贴 Pronto、raw、Flipper .ir 或 LIRC 编码。它会成为新空调的电源码：测试后点按“可以使用”。"
+
+msgid "Paste"
+msgstr "粘贴"
+
+msgid "Import IR code"
+msgstr "导入红外码"
+
+msgid "That isn't an IR code OmaControl can read. Try Pronto, raw timings, a Flipper .ir file or LIRC."
+msgstr "这不是 OmaControl 能读取的红外码。试试 Pronto、raw 时序、Flipper .ir 文件或 LIRC。"
+
+msgid "That isn't an address. Try 192.168.1.20, a hostname or a URL."
+msgstr "这不是地址。试试 192.168.1.20、主机名或 URL。"
+
+msgid "ACs"
+msgstr "空调"
+
+msgid "IR"
+msgstr "红外"

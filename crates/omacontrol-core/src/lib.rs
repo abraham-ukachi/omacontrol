@@ -11,6 +11,10 @@
 //! - [`ir_import`]: pasted codes (Pronto, raw timings, Flipper Zero `.ir` files, LIRC).
 //! - [`theme`]: the Omarchy themes and the Omacalc color mixing rules.
 //! - [`store`]: the paired TVs (and their pairing tokens), saved as JSON.
+//! - [`probe`]: the Add drawer's smart input and live address check (which device types
+//!   answer on one address).
+//! - [`catalog`]: what the Add drawer offers (categories, brands, platforms, what is
+//!   supported, beta or soon) and its search.
 //! - [`update`]: the newest release on GitHub for the chosen update channel.
 
 pub mod ac;
@@ -21,6 +25,8 @@ pub mod ir;
 pub mod ir_database;
 pub mod ir_import;
 pub mod key;
+pub mod probe;
+pub mod catalog;
 pub mod store;
 pub mod theme;
 mod themes_gen;

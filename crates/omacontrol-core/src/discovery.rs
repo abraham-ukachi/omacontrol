@@ -66,7 +66,7 @@ pub(crate) fn mdns_query(service: &str) -> Vec<u8> {
 }
 
 /// Reads a DNS name at `pos` (with compression); returns the labels.
-fn dns_name(msg: &[u8], mut pos: usize) -> Option<(Vec<String>, usize)> {
+pub(crate) fn dns_name(msg: &[u8], mut pos: usize) -> Option<(Vec<String>, usize)> {
     let mut labels = Vec::new();
     let mut end = None;
     for _ in 0..64 {

@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.12.1-beta\n"
+"Project-Id-Version: OmaControl 0.14.0\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Hindi\n"
@@ -93,8 +93,6 @@ msgstr "जोड़ें"
 msgid "Add a title"
 msgstr "शीर्षक जोड़ें"
 
-msgid "Air conditioner · IR"
-msgstr "एयर कंडीशनर · IR"
 
 msgid "An idea, or something broken? It goes straight to Abraham's inbox."
 msgstr "कोई सुझाव है या कुछ खराब है? संदेश सीधे Abraham के इनबॉक्स में जाएगा।"
@@ -168,14 +166,10 @@ msgstr "गर्म"
 msgid "High"
 msgstr "तेज़"
 
-msgid "IR"
-msgstr "IR"
 
 msgid "IR · tap to set up"
 msgstr "IR · सेटअप के लिए टैप करें"
 
-msgid "IR · {}"
-msgstr "IR · {}"
 
 msgid "Invalid infrared code: {}"
 msgstr "अमान्य इन्फ्रारेड कोड: {}"
@@ -342,8 +336,6 @@ msgstr "सुन रहा है · भेजने के लिए माइ
 msgid "Move"
 msgstr "स्थानांतरित करें"
 
-msgid "Move mode"
-msgstr "स्थानांतरण मोड"
 
 msgid "No archived devices"
 msgstr "कोई संग्रहित डिवाइस नहीं"
@@ -417,8 +409,6 @@ msgstr "स्विंग"
 msgid "timer"
 msgstr "टाइमर"
 
-msgid "Air conditioner"
-msgstr "एयर कंडीशनर"
 
 msgid "Find the magic key"
 msgstr "मैजिक कुंजी खोजें"
@@ -546,8 +536,6 @@ msgstr "जुड़ा हुआ"
 msgid "Omarchy host"
 msgstr "Omarchy होस्ट"
 
-msgid "Omarchy Laptop"
-msgstr "Omarchy लैपटॉप"
 
 msgid "IP address"
 msgstr "IP पता"
@@ -609,8 +597,6 @@ msgstr "डेस्कटॉप"
 msgid "Connecting…"
 msgstr "कनेक्ट हो रहा है…"
 
-msgid "Type to the host…"
-msgstr "होस्ट पर टाइप करें…"
 
 
 
@@ -823,3 +809,306 @@ msgstr "लैंडस्केप"
 
 msgid "sideways, even with rotation lock"
 msgstr "आड़ा, रोटेशन लॉक होने पर भी"
+
+msgid "Nearby"
+msgstr "आस-पास"
+
+msgid "Laptops"
+msgstr "लैपटॉप"
+
+msgid "TVs"
+msgstr "टीवी"
+
+msgid "IR TVs"
+msgstr "आईआर टीवी"
+
+msgid "Air conditioners"
+msgstr "एयर कंडीशनर"
+
+msgid "Any IR remote"
+msgstr "कोई भी आईआर रिमोट"
+
+msgid "Smart home"
+msgstr "स्मार्ट होम"
+
+msgid "Media"
+msgstr "मीडिया"
+
+msgid "All"
+msgstr "सभी"
+
+msgid "OmaControl host (laptop)"
+msgstr "OmaControl होस्ट (लैपटॉप)"
+
+msgid "Other Linux"
+msgstr "अन्य Linux"
+
+msgid "IR TV"
+msgstr "आईआर टीवी"
+
+msgid "Other TV"
+msgstr "अन्य टीवी"
+
+msgid "Don't know the brand?"
+msgstr "ब्रांड नहीं पता?"
+
+msgid "Import an IR code"
+msgstr "आईआर कोड आयात करें"
+
+msgid "Auto-test"
+msgstr "ऑटो-टेस्ट"
+
+msgid "Hyprland · live screen, trackpad, keys"
+msgstr "Hyprland · लाइव स्क्रीन, ट्रैकपैड, कुंजियाँ"
+
+msgid "Screen view needs Hyprland"
+msgstr "स्क्रीन दृश्य के लिए Hyprland चाहिए"
+
+msgid "Coming soon"
+msgstr "जल्द आ रहा है"
+
+msgid "Samsung, LG, Sony codes built in"
+msgstr "Samsung, LG, Sony कोड पहले से शामिल"
+
+msgid "By IP address or IR code"
+msgstr "IP पते या आईआर कोड से"
+
+msgid "Infrared"
+msgstr "इन्फ्रारेड"
+
+msgid "Try the built-in codes until it beeps"
+msgstr "बीप होने तक शामिल कोड आज़माएँ"
+
+msgid "Built-in protocol"
+msgstr "अंतर्निहित प्रोटोकॉल"
+
+msgid "Search the online Flipper-IRDB codes"
+msgstr "Flipper-IRDB के ऑनलाइन कोड खोजें"
+
+msgid "Pronto, raw, Flipper .ir or LIRC"
+msgstr "Pronto, raw, Flipper .ir या LIRC"
+
+msgid "Send NEC codes until your AC reacts"
+msgstr "AC के प्रतिक्रिया देने तक NEC कोड भेजता है"
+
+msgid "soon"
+msgstr "जल्द"
+
+msgid "beta"
+msgstr "बीटा"
+
+msgid "Not here yet. We'll always do more 😜"
+msgstr "अभी नहीं। हम हमेशा और करेंगे 😜"
+
+msgid "This computer is an OmaControl host. Pair from your phone."
+msgstr "यह कंप्यूटर एक OmaControl होस्ट है। अपने फ़ोन से पेयर करें।"
+
+msgid "This device has no IR blaster."
+msgstr "इस डिवाइस में आईआर ब्लास्टर नहीं है।"
+
+msgid "Add a device"
+msgstr "डिवाइस जोड़ें"
+
+msgid "Add manually"
+msgstr "मैन्युअल रूप से जोड़ें"
+
+msgid "Linux laptop"
+msgstr "Linux लैपटॉप"
+
+msgid "Omarchy laptop"
+msgstr "Omarchy लैपटॉप"
+
+msgid "TVs, ACs, laptops on {}"
+msgstr "{} पर टीवी, AC, लैपटॉप"
+
+msgid "your network"
+msgstr "आपका नेटवर्क"
+
+msgid "Paired over Wi-Fi, approved on the laptop"
+msgstr "Wi-Fi पर पेयर, लैपटॉप पर स्वीकृत"
+
+msgid "On your network, or over infrared"
+msgstr "आपके नेटवर्क पर, या इन्फ्रारेड से"
+
+msgid "Codes built in, no pairing"
+msgstr "कोड शामिल, पेयरिंग नहीं"
+
+msgid "Over infrared, from this phone"
+msgstr "इन्फ्रारेड से, इस फ़ोन से"
+
+msgid "Fans, soundbars, anything with a remote"
+msgstr "पंखे, साउंडबार, रिमोट वाली हर चीज़"
+
+msgid "Add by address"
+msgstr "पते से जोड़ें"
+
+msgid "IP / URL · Auto-test · IR code"
+msgstr "IP / URL · ऑटो-टेस्ट · आईआर कोड"
+
+msgid "Search brands, devices, IP…"
+msgstr "ब्रांड, डिवाइस, IP खोजें…"
+
+msgid "Found nearby · {}"
+msgstr "आस-पास मिले · {}"
+
+msgid "scanning_"
+msgstr "स्कैन हो रहा है_"
+
+msgid "Looking for TVs and laptops…"
+msgstr "टीवी और लैपटॉप खोजे जा रहे हैं…"
+
+msgid "Nothing answered yet. Tap to scan again."
+msgstr "अभी तक किसी ने जवाब नहीं दिया। फिर से स्कैन करने के लिए टैप करें।"
+
+msgid "Categories"
+msgstr "श्रेणियाँ"
+
+msgid "Windows, Mac soon"
+msgstr "Windows, Mac जल्द"
+
+msgid "+ Flipper-IRDB"
+msgstr "+ Flipper-IRDB"
+
+msgid "needs an IR blaster"
+msgstr "आईआर ब्लास्टर चाहिए"
+
+msgid "fans, soundbars"
+msgstr "पंखे, साउंडबार"
+
+msgid "paste or scan codes"
+msgstr "कोड पेस्ट या स्कैन करें"
+
+msgid "lights · plugs"
+msgstr "लाइट · प्लग"
+
+msgid "IP / URL"
+msgstr "IP / URL"
+
+msgid "IR code"
+msgstr "आईआर कोड"
+
+msgid "TVs on your network show up by themselves after a scan. Pick a brand to add one by address."
+msgstr "आपके नेटवर्क के टीवी स्कैन के बाद अपने-आप दिखते हैं। पते से जोड़ने के लिए ब्रांड चुनें।"
+
+msgid "Not in OmaControl yet. They're listed so you know what's coming."
+msgstr "अभी OmaControl में नहीं। ये सूची में हैं ताकि आपको पता रहे कि क्या आ रहा है।"
+
+msgid "Air conditioners are driven over infrared: this needs a phone with an IR blaster."
+msgstr "एयर कंडीशनर इन्फ्रारेड से चलते हैं: इसके लिए आईआर ब्लास्टर वाला फ़ोन चाहिए।"
+
+msgid "Add by IP or hostname"
+msgstr "IP या होस्टनेम से जोड़ें"
+
+msgid "How to set up the laptop"
+msgstr "लैपटॉप कैसे सेट करें"
+
+msgid "Add {} by IP"
+msgstr "{} को IP से जोड़ें"
+
+msgid "Import this IR code"
+msgstr "यह आईआर कोड आयात करें"
+
+msgid "Start the AC auto-test"
+msgstr "AC ऑटो-टेस्ट शुरू करें"
+
+msgid "checking_"
+msgstr "जाँच हो रही है_"
+
+msgid "Can't reach it"
+msgstr "पहुँच नहीं सकते"
+
+msgid "Answers as {}"
+msgstr "{} के रूप में जवाब देता है"
+
+msgid "No supported device answered"
+msgstr "किसी समर्थित डिवाइस ने जवाब नहीं दिया"
+
+msgid "As a new air conditioner's power code"
+msgstr "नए एयर कंडीशनर के पावर कोड के रूप में"
+
+msgid "Nothing matches. Try a brand, a type (TV, AC) or an IP address."
+msgstr "कुछ नहीं मिला। कोई ब्रांड, प्रकार (टीवी, AC) या IP पता आज़माएँ।"
+
+msgid "{} · IP address"
+msgstr "{} · IP पता"
+
+msgid "IP, hostname or URL"
+msgstr "IP, होस्टनेम या URL"
+
+msgid "also: omarchy-x1.local or http://…:8765"
+msgstr "यह भी: omarchy-x1.local या http://…:8765"
+
+msgid "also: a hostname, host:port or a URL"
+msgstr "यह भी: होस्टनेम, host:port या URL"
+
+msgid "Checking {}_"
+msgstr "{} की जाँच हो रही है_"
+
+msgid "Can't reach {}"
+msgstr "{} तक नहीं पहुँच सकते"
+
+msgid "{} answered from {}"
+msgstr "{} ने {} से जवाब दिया"
+
+msgid "no answer"
+msgstr "कोई जवाब नहीं"
+
+msgid "Reach the laptop"
+msgstr "लैपटॉप तक पहुँचें"
+
+msgid "{} answered · OmaControl host"
+msgstr "{} ने जवाब दिया · OmaControl होस्ट"
+
+msgid "No OmaControl host on {}. Is it running on the laptop?"
+msgstr "{} पर कोई OmaControl होस्ट नहीं। क्या यह लैपटॉप पर चल रहा है?"
+
+msgid "Type the laptop's address"
+msgstr "लैपटॉप का पता लिखें"
+
+msgid "Approve on the laptop"
+msgstr "लैपटॉप पर स्वीकृत करें"
+
+msgid "A \"Pair request\" pops up on the laptop: press Approve"
+msgstr "लैपटॉप पर \"पेयर अनुरोध\" दिखेगा: स्वीकृत करें दबाएँ"
+
+msgid "Ready"
+msgstr "तैयार"
+
+msgid "trackpad, keys, audio, mic · screen view needs Hyprland"
+msgstr "ट्रैकपैड, कुंजियाँ, ऑडियो, माइक · स्क्रीन के लिए Hyprland चाहिए"
+
+msgid "live screen, trackpad, keys, audio, mic"
+msgstr "लाइव स्क्रीन, ट्रैकपैड, कुंजियाँ, ऑडियो, माइक"
+
+msgid "Nothing answered on that brand's ports. You can still add it: it is tried again on connect."
+msgstr "उस ब्रांड के पोर्ट पर किसी ने जवाब नहीं दिया। फिर भी आप इसे जोड़ सकते हैं: कनेक्ट करते समय फिर कोशिश होगी।"
+
+msgid "Waiting_"
+msgstr "प्रतीक्षा_"
+
+msgid "Add as {}"
+msgstr "{} के रूप में जोड़ें"
+
+msgid "Don't know your air conditioner's brand? OmaControl can find a code that works."
+msgstr "अपने एयर कंडीशनर का ब्रांड नहीं पता? OmaControl काम करने वाला कोड ढूँढ सकता है।"
+
+msgid "Paste a Pronto, raw, Flipper .ir or LIRC code. It becomes a new air conditioner's power code: test it, then tap It works."
+msgstr "Pronto, raw, Flipper .ir या LIRC कोड पेस्ट करें। यह नए एयर कंडीशनर का पावर कोड बनेगा: इसे टेस्ट करें, फिर काम करता है पर टैप करें।"
+
+msgid "Paste"
+msgstr "पेस्ट करें"
+
+msgid "Import IR code"
+msgstr "आईआर कोड आयात करें"
+
+msgid "That isn't an IR code OmaControl can read. Try Pronto, raw timings, a Flipper .ir file or LIRC."
+msgstr "यह ऐसा आईआर कोड नहीं है जिसे OmaControl पढ़ सके। Pronto, raw टाइमिंग, Flipper .ir फ़ाइल या LIRC आज़माएँ।"
+
+msgid "That isn't an address. Try 192.168.1.20, a hostname or a URL."
+msgstr "यह पता नहीं है। 192.168.1.20, होस्टनेम या URL आज़माएँ।"
+
+msgid "ACs"
+msgstr "AC"
+
+msgid "IR"
+msgstr "आईआर"

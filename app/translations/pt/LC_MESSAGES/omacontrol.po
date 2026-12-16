@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.12.1-beta\n"
+"Project-Id-Version: OmaControl 0.14.0\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Portuguese\n"
@@ -93,8 +93,6 @@ msgstr "Adicionar"
 msgid "Add a title"
 msgstr "Adicione um título"
 
-msgid "Air conditioner · IR"
-msgstr "Ar-condicionado · IR"
 
 msgid "An idea, or something broken? It goes straight to Abraham's inbox."
 msgstr "Tem uma ideia ou algo não funciona? A mensagem vai direto para Abraham."
@@ -168,14 +166,10 @@ msgstr "Aquecer"
 msgid "High"
 msgstr "Alta"
 
-msgid "IR"
-msgstr "IR"
 
 msgid "IR · tap to set up"
 msgstr "IR · toque para configurar"
 
-msgid "IR · {}"
-msgstr "IR · {}"
 
 msgid "Invalid infrared code: {}"
 msgstr "Código infravermelho inválido: {}"
@@ -342,8 +336,6 @@ msgstr "Ouvindo · toque no microfone para enviar"
 msgid "Move"
 msgstr "Mover"
 
-msgid "Move mode"
-msgstr "Modo de movimentação"
 
 msgid "No archived devices"
 msgstr "Nenhum dispositivo arquivado"
@@ -417,8 +409,6 @@ msgstr "oscilação"
 msgid "timer"
 msgstr "temporizador"
 
-msgid "Air conditioner"
-msgstr "Ar-condicionado"
 
 msgid "Find the magic key"
 msgstr "Encontrar a tecla mágica"
@@ -546,8 +536,6 @@ msgstr "Emparelhado"
 msgid "Omarchy host"
 msgstr "Host Omarchy"
 
-msgid "Omarchy Laptop"
-msgstr "Portátil Omarchy"
 
 msgid "IP address"
 msgstr "Endereço IP"
@@ -609,8 +597,6 @@ msgstr "Área de trabalho"
 msgid "Connecting…"
 msgstr "A ligar…"
 
-msgid "Type to the host…"
-msgstr "Digitar no anfitrião…"
 
 
 
@@ -823,3 +809,306 @@ msgstr "Paisagem"
 
 msgid "sideways, even with rotation lock"
 msgstr "de lado, mesmo com a rotação bloqueada"
+
+msgid "Nearby"
+msgstr "Por perto"
+
+msgid "Laptops"
+msgstr "Notebooks"
+
+msgid "TVs"
+msgstr "TVs"
+
+msgid "IR TVs"
+msgstr "TVs por infravermelho"
+
+msgid "Air conditioners"
+msgstr "Ares-condicionados"
+
+msgid "Any IR remote"
+msgstr "Qualquer controle IR"
+
+msgid "Smart home"
+msgstr "Casa inteligente"
+
+msgid "Media"
+msgstr "Mídia"
+
+msgid "All"
+msgstr "Tudo"
+
+msgid "OmaControl host (laptop)"
+msgstr "Host do OmaControl (notebook)"
+
+msgid "Other Linux"
+msgstr "Outro Linux"
+
+msgid "IR TV"
+msgstr "TV por infravermelho"
+
+msgid "Other TV"
+msgstr "Outra TV"
+
+msgid "Don't know the brand?"
+msgstr "Não sabe a marca?"
+
+msgid "Import an IR code"
+msgstr "Importar um código IR"
+
+msgid "Auto-test"
+msgstr "Teste auto"
+
+msgid "Hyprland · live screen, trackpad, keys"
+msgstr "Hyprland · tela ao vivo, trackpad, teclas"
+
+msgid "Screen view needs Hyprland"
+msgstr "A visualização da tela precisa do Hyprland"
+
+msgid "Coming soon"
+msgstr "Em breve"
+
+msgid "Samsung, LG, Sony codes built in"
+msgstr "Códigos Samsung, LG e Sony incluídos"
+
+msgid "By IP address or IR code"
+msgstr "Por endereço IP ou código IR"
+
+msgid "Infrared"
+msgstr "Infravermelho"
+
+msgid "Try the built-in codes until it beeps"
+msgstr "Testa os códigos incluídos até apitar"
+
+msgid "Built-in protocol"
+msgstr "Protocolo incluído"
+
+msgid "Search the online Flipper-IRDB codes"
+msgstr "Buscar nos códigos online do Flipper-IRDB"
+
+msgid "Pronto, raw, Flipper .ir or LIRC"
+msgstr "Pronto, raw, Flipper .ir ou LIRC"
+
+msgid "Send NEC codes until your AC reacts"
+msgstr "Envia códigos NEC até o ar-condicionado reagir"
+
+msgid "soon"
+msgstr "em breve"
+
+msgid "beta"
+msgstr "beta"
+
+msgid "Not here yet. We'll always do more 😜"
+msgstr "Ainda não. Sempre faremos mais 😜"
+
+msgid "This computer is an OmaControl host. Pair from your phone."
+msgstr "Este computador é um host do OmaControl. Pareie pelo seu telefone."
+
+msgid "This device has no IR blaster."
+msgstr "Este dispositivo não tem emissor IR."
+
+msgid "Add a device"
+msgstr "Adicionar um dispositivo"
+
+msgid "Add manually"
+msgstr "Adicionar manualmente"
+
+msgid "Linux laptop"
+msgstr "Notebook Linux"
+
+msgid "Omarchy laptop"
+msgstr "Notebook Omarchy"
+
+msgid "TVs, ACs, laptops on {}"
+msgstr "TVs, ares, notebooks em {}"
+
+msgid "your network"
+msgstr "sua rede"
+
+msgid "Paired over Wi-Fi, approved on the laptop"
+msgstr "Pareado por Wi-Fi, aprovado no notebook"
+
+msgid "On your network, or over infrared"
+msgstr "Na sua rede ou por infravermelho"
+
+msgid "Codes built in, no pairing"
+msgstr "Códigos incluídos, sem pareamento"
+
+msgid "Over infrared, from this phone"
+msgstr "Por infravermelho, deste telefone"
+
+msgid "Fans, soundbars, anything with a remote"
+msgstr "Ventiladores, soundbars, tudo que tem controle"
+
+msgid "Add by address"
+msgstr "Adicionar por endereço"
+
+msgid "IP / URL · Auto-test · IR code"
+msgstr "IP / URL · Teste auto · Código IR"
+
+msgid "Search brands, devices, IP…"
+msgstr "Buscar marcas, dispositivos, IP…"
+
+msgid "Found nearby · {}"
+msgstr "Encontrados por perto · {}"
+
+msgid "scanning_"
+msgstr "procurando_"
+
+msgid "Looking for TVs and laptops…"
+msgstr "Procurando TVs e notebooks…"
+
+msgid "Nothing answered yet. Tap to scan again."
+msgstr "Nada respondeu ainda. Toque para buscar de novo."
+
+msgid "Categories"
+msgstr "Categorias"
+
+msgid "Windows, Mac soon"
+msgstr "Windows, Mac em breve"
+
+msgid "+ Flipper-IRDB"
+msgstr "+ Flipper-IRDB"
+
+msgid "needs an IR blaster"
+msgstr "precisa de um emissor IR"
+
+msgid "fans, soundbars"
+msgstr "ventiladores, soundbars"
+
+msgid "paste or scan codes"
+msgstr "cole ou escaneie códigos"
+
+msgid "lights · plugs"
+msgstr "luzes · tomadas"
+
+msgid "IP / URL"
+msgstr "IP / URL"
+
+msgid "IR code"
+msgstr "Código IR"
+
+msgid "TVs on your network show up by themselves after a scan. Pick a brand to add one by address."
+msgstr "As TVs da sua rede aparecem sozinhas após uma busca. Escolha uma marca para adicionar uma por endereço."
+
+msgid "Not in OmaControl yet. They're listed so you know what's coming."
+msgstr "Ainda não estão no OmaControl. Estão listados para você saber o que vem aí."
+
+msgid "Air conditioners are driven over infrared: this needs a phone with an IR blaster."
+msgstr "Ares-condicionados são controlados por infravermelho: é preciso um telefone com emissor IR."
+
+msgid "Add by IP or hostname"
+msgstr "Adicionar por IP ou nome de host"
+
+msgid "How to set up the laptop"
+msgstr "Como configurar o notebook"
+
+msgid "Add {} by IP"
+msgstr "Adicionar {} por IP"
+
+msgid "Import this IR code"
+msgstr "Importar este código IR"
+
+msgid "Start the AC auto-test"
+msgstr "Iniciar o teste auto do ar"
+
+msgid "checking_"
+msgstr "verificando_"
+
+msgid "Can't reach it"
+msgstr "Inacessível"
+
+msgid "Answers as {}"
+msgstr "Responde como {}"
+
+msgid "No supported device answered"
+msgstr "Nenhum dispositivo compatível respondeu"
+
+msgid "As a new air conditioner's power code"
+msgstr "Como código de ligar de um ar novo"
+
+msgid "Nothing matches. Try a brand, a type (TV, AC) or an IP address."
+msgstr "Nada encontrado. Tente uma marca, um tipo (TV, ar) ou um endereço IP."
+
+msgid "{} · IP address"
+msgstr "{} · endereço IP"
+
+msgid "IP, hostname or URL"
+msgstr "IP, nome de host ou URL"
+
+msgid "also: omarchy-x1.local or http://…:8765"
+msgstr "também: omarchy-x1.local ou http://…:8765"
+
+msgid "also: a hostname, host:port or a URL"
+msgstr "também: um nome de host, host:porta ou uma URL"
+
+msgid "Checking {}_"
+msgstr "Verificando {}_"
+
+msgid "Can't reach {}"
+msgstr "Não foi possível alcançar {}"
+
+msgid "{} answered from {}"
+msgstr "{} respondeu de {}"
+
+msgid "no answer"
+msgstr "sem resposta"
+
+msgid "Reach the laptop"
+msgstr "Alcançar o notebook"
+
+msgid "{} answered · OmaControl host"
+msgstr "{} respondeu · host do OmaControl"
+
+msgid "No OmaControl host on {}. Is it running on the laptop?"
+msgstr "Nenhum host do OmaControl em {}. Ele está rodando no notebook?"
+
+msgid "Type the laptop's address"
+msgstr "Digite o endereço do notebook"
+
+msgid "Approve on the laptop"
+msgstr "Aprovar no notebook"
+
+msgid "A \"Pair request\" pops up on the laptop: press Approve"
+msgstr "Um \"Pedido de pareamento\" aparece no notebook: toque em Aprovar"
+
+msgid "Ready"
+msgstr "Pronto"
+
+msgid "trackpad, keys, audio, mic · screen view needs Hyprland"
+msgstr "trackpad, teclas, áudio, microfone · a tela precisa do Hyprland"
+
+msgid "live screen, trackpad, keys, audio, mic"
+msgstr "tela ao vivo, trackpad, teclas, áudio, microfone"
+
+msgid "Nothing answered on that brand's ports. You can still add it: it is tried again on connect."
+msgstr "Nada respondeu nas portas dessa marca. Você ainda pode adicioná-la: será tentado de novo ao conectar."
+
+msgid "Waiting_"
+msgstr "Aguardando_"
+
+msgid "Add as {}"
+msgstr "Adicionar como {}"
+
+msgid "Don't know your air conditioner's brand? OmaControl can find a code that works."
+msgstr "Não sabe a marca do seu ar-condicionado? O OmaControl encontra um código que funcione."
+
+msgid "Paste a Pronto, raw, Flipper .ir or LIRC code. It becomes a new air conditioner's power code: test it, then tap It works."
+msgstr "Cole um código Pronto, raw, Flipper .ir ou LIRC. Ele vira o código de ligar de um ar novo: teste e depois toque em Funciona."
+
+msgid "Paste"
+msgstr "Colar"
+
+msgid "Import IR code"
+msgstr "Importar código IR"
+
+msgid "That isn't an IR code OmaControl can read. Try Pronto, raw timings, a Flipper .ir file or LIRC."
+msgstr "Não é um código IR que o OmaControl consiga ler. Tente Pronto, tempos raw, um arquivo Flipper .ir ou LIRC."
+
+msgid "That isn't an address. Try 192.168.1.20, a hostname or a URL."
+msgstr "Não é um endereço. Tente 192.168.1.20, um nome de host ou uma URL."
+
+msgid "ACs"
+msgstr "Ares"
+
+msgid "IR"
+msgstr "IR"

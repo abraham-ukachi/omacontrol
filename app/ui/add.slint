@@ -1,0 +1,1244 @@
+// The Add devices drawer: one sheet for everything OmaControl can add.
+//
+// Found nearby (what the last scan saw), six category tiles, and "Add manually"
+// (an address with a live check, the AC auto-test, a pasted IR code). The search bar
+// finds brands and devices, and reads what is typed: an address is checked live, a pasted
+// IR code is offered for import, "auto" starts the AC auto-test.
+//
+// The lists come from `omacontrol_core::catalog` (Rust fills `items` for the open view);
+// titles and details starting with `@` are codes translated here.
+
+import { Theme, Feedback } from "theme.slint";
+import { Key, KeyKind, Divider } from "widgets.slint";
+
+// One catalog entry as a row or a tile.
+export struct AddItem {
+    id: string,
+    // Translated here when it starts with `@`; a search hit splits it around the match.
+    title: string,
+    pre: string,
+    hit: string,
+    post: string,
+    badge: string,
+    detail: string,
+    // "", "beta" or "soon".
+    status: string,
+    action: string,
+    // The category code the row is grouped under (search) and filtered by (chips).
+    group: string,
+    group-start: bool,
+    group-count: int,
+    // The keyword that found it (search), shown when the title did not match.
+    via: string,
+    // A device the last scan saw that this entry would add (the drill-in's dot).
+    nearby: bool,
+}
+
+// A device the last scan saw.
+export struct AddNearby {
+    id: string,
+    name: string,
+    detail: string,
+    // "host" or "tv".
+    kind: string,
+}
+
+// One filter chip of the search view: a category code ("all" first) and its hit count.
+export struct AddChip {
+    code: string,
+    count: int,
+}
+
+// One device type the live address check knocked on.
+export struct AddProbeRow {
+    // "androidtv", "samsung", "lg", "roku" or "host".
+    kind: string,
+    ports: string,
+    open: bool,
+}
+
+// The translated name of a category code.
+export global AddText {
+    public pure function group(code: string) -> string {
+        if code == "nearby" { return @tr("Nearby"); }
+        if code == "laptops" { return @tr("Laptops"); }
+        if code == "tvs" { return @tr("TVs"); }
+        if code == "irtv" { return @tr("IR TVs"); }
+        if code == "acs" { return @tr("Air conditioners"); }
+        if code == "ir" { return @tr("Any IR remote"); }
+        if code == "smart" { return @tr("Smart home"); }
+        if code == "media" { return @tr("Media"); }
+        if code == "all" { return @tr("All"); }
+        return code;
+    }
+    // A device type the live check knows.
+    public pure function kind(code: string) -> string {
+        if code == "androidtv" { return "Android / Google TV"; }
+        if code == "samsung" { return "Samsung Tizen"; }
+        if code == "lg" { return "LG webOS"; }
+        if code == "roku" { return "Roku"; }
+        if code == "host" { return @tr("OmaControl host (laptop)"); }
+        return code;
+    }
+    // The short name of a device type (buttons, chips).
+    public pure function short(code: string) -> string {
+        if code == "androidtv" { return "Google TV"; }
+        if code == "samsung" { return "Samsung"; }
+        if code == "lg" { return "LG"; }
+        if code == "roku" { return "Roku"; }
+        if code == "acs" { return @tr("ACs"); }
+        if code == "ir" { return @tr("IR"); }
+        if code == "host" { return @tr("Laptops"); }
+        return AddText.group(code);
+    }
+    // A catalog title or detail: proper nouns as they are, `@codes` translated.
+    public pure function text(code: string) -> string {
+        if code == "@other-linux" { return @tr("Other Linux"); }
+        if code == "@irtv" { return @tr("IR TV"); }
+        if code == "@other" { return @tr("Other TV"); }
+        if code == "@ac-wizard" { return @tr("Don't know the brand?"); }
+        if code == "@irdb" { return "Flipper-IRDB"; }
+        if code == "@ir-paste" { return @tr("Import an IR code"); }
+        if code == "@ir-auto" { return @tr("Auto-test"); }
+        if code == "@omarchy" { return @tr("Hyprland · live screen, trackpad, keys"); }
+        if code == "@linux" { return @tr("Screen view needs Hyprland"); }
+        if code == "@laptop-soon" { return @tr("Coming soon"); }
+        if code == "@tizen" { return "Tizen"; }
+        if code == "@webos" { return "webOS"; }
+        if code == "@roku" { return "Roku TV · ECP"; }
+        if code == "@chromecast" { return "Chromecast · Android TV"; }
+        if code == "@googletv" { return "Google TV"; }
+        if code == "@androidtv" { return "Android TV"; }
+        if code == "@hisense" { return "Hisense"; }
+        if code == "@soon" { return @tr("Coming soon"); }
+        if code == "@irtv-brands" { return @tr("Samsung, LG, Sony codes built in"); }
+        if code == "@ip-or-code" { return @tr("By IP address or IR code"); }
+        if code == "@infrared" { return @tr("Infrared"); }
+        if code == "@ac-wizard-detail" { return @tr("Try the built-in codes until it beeps"); }
+        if code == "@protocol" { return @tr("Built-in protocol"); }
+        if code == "@irdb-detail" { return @tr("Search the online Flipper-IRDB codes"); }
+        if code == "@ir-paste-detail" { return @tr("Pronto, raw, Flipper .ir or LIRC"); }
+        if code == "@ir-auto-detail" { return @tr("Send NEC codes until your AC reacts"); }
+        return code;
+    }
+}
+
+// The round badge of a row: a brand's letters, or an icon named after `#`.
+component Badge inherits Rectangle {
+    in property <string> badge;
+    in property <string> group;
+    in property <length> size: 44px;
+    width: root.size;
+    height: root.size;
+    border-radius: root.size / 2;
+    border-width: 1px;
+    border-color: Theme.key-border;
+    background: Theme.key;
+    property <string> icon-name: root.badge == "" ? (root.group == "acs" ? "ac" : root.group == "laptops" ? "laptop" : root.group == "ir" ? "ir" : "tv")
+        : root.badge;
+    if root.badge != "" && !root.badge.starts-with("#"): Text {
+        text: root.badge;
+        color: Theme.fg;
+        font-size: root.badge.character-count > 3 ? 10px : 12px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    if root.badge == "" || root.badge.starts-with("#"): Image {
+        width: root.size * 0.45;
+        height: root.size * 0.45;
+        colorize: Theme.fg;
+        source: root.icon-name == "#omarchy" ? @image-url("icons/omarchy.svg")
+            : root.icon-name == "#linux" ? @image-url("icons/linux.svg")
+            : root.icon-name == "#windows" ? @image-url("icons/windows.svg")
+            : root.icon-name == "#mac" ? @image-url("icons/mac.svg")
+            : root.icon-name == "#ir" || root.icon-name == "ir" ? @image-url("icons/ir.svg")
+            : root.icon-name == "#more" ? @image-url("icons/more.svg")
+            : root.icon-name == "#magic" ? @image-url("icons/magic.svg")
+            : root.icon-name == "#search" ? @image-url("icons/search.svg")
+            : root.icon-name == "#paste" ? @image-url("icons/paste.svg")
+            : root.icon-name == "ac" ? @image-url("icons/ac.svg")
+            : root.icon-name == "laptop" ? @image-url("icons/laptop.svg")
+            : @image-url("icons/tv.svg");
+    }
+}
+
+// "soon": a small tag drawn with a dashed outline.
+component SoonTag inherits Rectangle {
+    in property <string> label: @tr("soon");
+    width: label-text.preferred-width + 18px;
+    height: 22px;
+    property <int> across: Math.floor(root.width / 6px);
+    property <int> down: Math.floor(root.height / 6px);
+    for i in root.across: Rectangle { x: i * 6px + 1px; y: 0px; width: 3px; height: 1px; background: Theme.muted; }
+    for i in root.across: Rectangle { x: i * 6px + 1px; y: root.height - 1px; width: 3px; height: 1px; background: Theme.muted; }
+    for i in root.down: Rectangle { x: 0px; y: i * 6px + 2px; width: 1px; height: 3px; background: Theme.muted; }
+    for i in root.down: Rectangle { x: root.width - 1px; y: i * 6px + 2px; width: 1px; height: 3px; background: Theme.muted; }
+    label-text := Text {
+        text: root.label;
+        color: Theme.muted;
+        font-size: 11px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+component BetaTag inherits Rectangle {
+    width: t.preferred-width + 16px;
+    height: 22px;
+    border-radius: 11px;
+    border-width: 1px;
+    border-color: Theme.accent;
+    t := Text { text: @tr("beta"); color: Theme.accent; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; }
+}
+
+// A round icon button (back, close).
+component RoundButton inherits Rectangle {
+    in property <image> icon;
+    callback clicked;
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+    background: touch.pressed ? Theme.operator-pressed : Theme.operator;
+    Image { source: root.icon; colorize: Theme.fg; width: 18px; height: 18px; }
+    touch := TouchArea {
+        pointer-event(e) => { if e.kind == PointerEventKind.down { Feedback.tap(); } }
+        clicked => { root.clicked(); }
+    }
+}
+
+// A small upper-case section label.
+component Section inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> right;
+    in property <bool> dot;
+    height: 28px;
+    spacing: 8px;
+    if root.dot: VerticalLayout { alignment: center; Rectangle { width: 7px; height: 7px; border-radius: 3.5px; background: Theme.accent; } }
+    Text { text: root.label.to-uppercase(); color: Theme.muted; font-size: 12px; letter-spacing: 1.5px; vertical-alignment: center; overflow: elide; }
+    Rectangle { horizontal-stretch: 1; }
+    Text { text: root.right; color: Theme.muted; font-size: 12px; vertical-alignment: center; }
+}
+
+// One catalog row: badge, title (the search match in the accent), detail, tag, chevron.
+component ItemRow inherits Rectangle {
+    in property <AddItem> item;
+    in property <bool> searching;
+    callback tapped(AddItem);
+    height: 68px;
+    background: touch.pressed ? Theme.key-pressed : transparent;
+    border-radius: Theme.radius;
+    property <bool> soon: root.item.status == "soon";
+    HorizontalLayout {
+        padding-left: 4px;
+        padding-right: 6px;
+        spacing: 14px;
+        VerticalLayout { alignment: center; Badge { badge: root.item.badge; group: root.item.group; opacity: root.soon ? 0.6 : 1; } }
+        VerticalLayout {
+            alignment: center;
+            spacing: 4px;
+            horizontal-stretch: 1;
+            if !root.searching || root.item.hit == "": Text {
+                text: AddText.text(root.item.title);
+                color: root.soon ? Theme.muted : Theme.fg;
+                font-size: 16px;
+                overflow: elide;
+            }
+            if root.searching && root.item.hit != "": HorizontalLayout {
+                alignment: start;
+                if root.item.pre != "": Text { text: root.item.pre; color: Theme.fg; font-size: 16px; }
+                Text { text: root.item.hit; color: Theme.accent; font-size: 16px; }
+                if root.item.post != "": Text { text: root.item.post; color: Theme.fg; font-size: 16px; overflow: elide; horizontal-stretch: 1; }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            Text {
+                text: root.searching && root.item.group != "nearby"
+                    ? (AddText.group(root.item.group) + " › " + AddText.text(root.item.detail) + (root.item.via != "" ? " · " + root.item.via : ""))
+                    : AddText.text(root.item.detail);
+                color: Theme.muted;
+                font-size: 12px;
+                overflow: elide;
+            }
+        }
+        if root.item.nearby: VerticalLayout { alignment: center; Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.accent; } }
+        if root.item.status == "soon": VerticalLayout { alignment: center; SoonTag { } }
+        if root.item.status == "beta": VerticalLayout { alignment: center; BetaTag { } }
+        if root.item.status != "soon": Text { text: "›"; color: Theme.muted; font-size: 18px; vertical-alignment: center; }
+    }
+    touch := TouchArea {
+        pointer-event(e) => { if e.kind == PointerEventKind.down { Feedback.tap(); } }
+        clicked => { root.tapped(root.item); }
+    }
+}
+
+// A brand tile of the TVs grid.
+component BrandTile inherits Rectangle {
+    in property <AddItem> item;
+    callback tapped(AddItem);
+    height: 104px;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.key-border;
+    background: touch.pressed ? Theme.key-pressed : Theme.key;
+    property <bool> soon: root.item.status == "soon";
+    VerticalLayout {
+        padding: 10px;
+        spacing: 6px;
+        alignment: center;
+        HorizontalLayout { alignment: center; Badge { badge: root.item.badge; group: root.item.group; size: 40px; opacity: root.soon ? 0.6 : 1; } }
+        Text {
+            text: AddText.text(root.item.title);
+            color: root.soon ? Theme.muted : Theme.fg;
+            font-size: 13px;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+        if root.soon: HorizontalLayout { alignment: center; SoonTag { height: 18px; } }
+        if !root.soon: Text { text: AddText.text(root.item.detail); color: Theme.muted; font-size: 10px; horizontal-alignment: center; overflow: elide; }
+    }
+    if root.item.nearby: Rectangle { x: parent.width - 16px; y: 8px; width: 8px; height: 8px; border-radius: 4px; background: Theme.accent; }
+    touch := TouchArea {
+        pointer-event(e) => { if e.kind == PointerEventKind.down { Feedback.tap(); } }
+        clicked => { root.tapped(root.item); }
+    }
+}
+
+// A category tile of the drawer's grid.
+component CategoryTile inherits Rectangle {
+    in property <string> code;
+    in property <string> line1;
+    in property <string> line2;
+    in property <int> count;
+    in property <bool> soon;
+    in property <bool> dim;
+    callback tapped(string);
+    height: 132px;
+    preferred-width: 10px;
+    horizontal-stretch: 1;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.key-border;
+    background: touch.pressed ? Theme.key-pressed : Theme.key;
+    VerticalLayout {
+        padding: 14px;
+        spacing: 4px;
+        HorizontalLayout {
+            Rectangle {
+                width: 40px;
+                height: 40px;
+                border-radius: 20px;
+                border-width: 1px;
+                border-color: Theme.key-border;
+                Image {
+                    width: 18px;
+                    height: 18px;
+                    colorize: root.soon || root.dim ? Theme.muted : Theme.fg;
+                    source: root.code == "laptops" ? @image-url("icons/laptop.svg")
+                        : root.code == "tvs" ? @image-url("icons/tv.svg")
+                        : root.code == "acs" ? @image-url("icons/ac.svg")
+                        : root.code == "ir" ? @image-url("icons/ir.svg")
+                        : root.code == "smart" ? @image-url("icons/bulb.svg")
+                        : @image-url("icons/music.svg");
+                }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            if root.soon: SoonTag { }
+            if !root.soon && root.count > 0: HorizontalLayout {
+                spacing: 6px;
+                alignment: end;
+                VerticalLayout { alignment: center; Rectangle { width: 7px; height: 7px; border-radius: 3.5px; background: Theme.accent; } }
+                Text { text: root.count; color: Theme.accent; font-size: 13px; vertical-alignment: center; }
+            }
+        }
+        Rectangle { height: 4px; }
+        Text { text: AddText.group(root.code); color: root.soon ? Theme.muted : Theme.fg; font-size: 15px; overflow: elide; }
+        Text { text: root.line1; color: Theme.muted; font-size: 11px; overflow: elide; }
+        Text { text: root.line2; color: Theme.muted; font-size: 11px; overflow: elide; }
+    }
+    touch := TouchArea {
+        pointer-event(e) => { if e.kind == PointerEventKind.down { Feedback.tap(); } }
+        clicked => { root.tapped(root.code); }
+    }
+}
+
+// A small rounded button with an icon (the "Add manually" row, the manual tabs).
+component Pill inherits Rectangle {
+    in property <string> label;
+    in property <image> icon;
+    in property <bool> has-icon: true;
+    in property <bool> selected;
+    callback clicked;
+    height: 48px;
+    preferred-width: 10px;
+    horizontal-stretch: 1;
+    border-radius: Theme.radius;
+    border-width: root.selected ? 0px : 1px;
+    border-color: Theme.key-border;
+    background: root.selected ? Theme.fg : (touch.pressed ? Theme.key-pressed : Theme.key);
+    HorizontalLayout {
+        alignment: center;
+        spacing: 8px;
+        padding-left: 6px;
+        padding-right: 6px;
+        if root.has-icon: VerticalLayout { alignment: center; Image { source: root.icon; colorize: root.selected ? Theme.bg : Theme.fg; width: 16px; height: 16px; } }
+        Text { text: root.label; color: root.selected ? Theme.bg : Theme.fg; font-size: 13px; vertical-alignment: center; overflow: elide; }
+    }
+    touch := TouchArea {
+        pointer-event(e) => { if e.kind == PointerEventKind.down { Feedback.tap(); } }
+        clicked => { root.clicked(); }
+    }
+}
+
+// One step of the laptop's pairing: done (✓), current (ringed) or waiting.
+component Step inherits HorizontalLayout {
+    in property <int> number;
+    in property <string> title;
+    in property <string> detail;
+    // 0 waiting, 1 current, 2 done.
+    in property <int> state;
+    spacing: 14px;
+    VerticalLayout {
+        alignment: start;
+        Rectangle {
+            width: 32px;
+            height: 32px;
+            border-radius: 16px;
+            background: root.state == 2 ? Theme.fg : transparent;
+            border-width: root.state == 2 ? 0px : 1px;
+            border-color: root.state == 1 ? Theme.accent : Theme.key-border;
+            if root.state == 2: Image { source: @image-url("icons/check.svg"); colorize: Theme.bg; width: 16px; height: 16px; }
+            if root.state != 2: Text { text: root.number; color: root.state == 1 ? Theme.fg : Theme.muted; font-size: 13px; }
+        }
+    }
+    VerticalLayout {
+        spacing: 4px;
+        horizontal-stretch: 1;
+        Text { text: root.title; color: root.state == 0 ? Theme.muted : Theme.fg; font-size: 15px; wrap: word-wrap; }
+        if root.detail != "": Text { text: root.detail; color: Theme.muted; font-size: 12px; wrap: word-wrap; }
+    }
+}
+
+export component AddSheet inherits Rectangle {
+    // The sheet's own geometry is set by the window: it shrinks to the keyboard's top.
+    in property <length> sheet-top: 40px;
+    in property <length> sheet-bottom;
+    in property <length> kb-height;
+
+    in property <string> subnet;
+    in property <bool> scanning;
+    in property <bool> has-ir;
+    in property <bool> can-add-host;
+    in property <[AddNearby]> nearby;
+    in property <int> count-laptops;
+    in property <int> count-tvs;
+    // The open drill-in or search: Rust fills it for `view`.
+    in property <[AddItem]> items;
+    in property <[AddChip]> chips;
+    // What the search bar holds: "", "address", "ir" or "auto"; and the address read.
+    in property <string> smart;
+    in property <string> smart-target;
+    // The live address check: "", "checking", "done" or "unreachable".
+    in property <string> probe-state;
+    in property <string> probe-target;
+    in property <string> probe-address;
+    in property <[AddProbeRow]> probe-rows;
+    in property <string> probe-best;
+    // The laptop's pairing (the same codes as Settings › Laptop).
+    in property <string> host-status-code;
+    in property <string> host-status-detail;
+    // A message that has to go to the screen (a failed import, "added").
+    in-out property <string> notice;
+
+    // "", "laptops", "tvs", "irtv", "acs", "ir", "smart", "media", "search", "manual", "host".
+    in-out property <string> view;
+    // The manual screen's tab: "ip", "auto" or "code".
+    in-out property <string> manual-tab: "ip";
+    // A brand picked before its address (`tv:samsung`): the address screen adds it as that.
+    in-out property <string> manual-brand;
+    // "omarchy" or "linux" on the laptop address screen.
+    in-out property <string> host-flavor;
+    in-out property <string> query;
+    in-out property <string> filter: "all";
+    in-out property <string> address;
+    in-out property <string> code-text;
+
+    callback close();
+    callback show(string);
+    callback search(string);
+    callback probe(string);
+    callback action(string, string);
+    callback pick-nearby(AddNearby);
+    callback rescan();
+
+    property <string> toast;
+    property <bool> searching: root.view == "search";
+
+    function go(v: string) {
+        root.view = v;
+        root.filter = "all";
+        root.show(v);
+    }
+    function back() {
+        if root.view == "irtv" { root.go("tvs"); }
+        else if root.view == "host" { root.go("laptops"); }
+        else {
+            root.query = "";
+            root.manual-brand = "";
+            root.go("");
+        }
+    }
+    function say-soon() {
+        root.toast = @tr("Not here yet. We'll always do more 😜");
+    }
+    function open-manual(tab: string) {
+        root.manual-tab = tab;
+        root.view = "manual";
+        root.show("manual");
+        if tab == "ip" && root.address != "" { root.probe(root.address); }
+    }
+    // Routes a tap on a catalog entry: what the drawer can show itself stays here,
+    // the rest goes to Rust.
+    function tap(it: AddItem) {
+        if it.status == "soon" || it.action == "soon" {
+            root.say-soon();
+        } else if it.action == "open:irtv" {
+            root.go("irtv");
+        } else if it.action == "manual" {
+            root.manual-brand = "";
+            root.open-manual("ip");
+        } else if it.action == "ir:paste" {
+            root.open-manual("code");
+        } else if it.action.starts-with("host:") {
+            if !root.can-add-host {
+                root.toast = @tr("This computer is an OmaControl host. Pair from your phone.");
+            } else {
+                root.host-flavor = it.id;
+                root.view = "host";
+                root.show("host");
+                if root.address != "" { root.probe(root.address); }
+            }
+        } else if it.action.starts-with("tv:") {
+            root.manual-brand = it.action;
+            root.open-manual("ip");
+        } else if !root.has-ir && (it.action.starts-with("irtv:") || it.action.starts-with("ac:") || it.action == "ir:auto") {
+            root.toast = @tr("This device has no IR blaster.");
+        } else {
+            root.action(it.action, "");
+        }
+    }
+
+    // The dimmed page behind; a tap there closes the drawer.
+    background: Theme.bg.with-alpha(0.7);
+    TouchArea { clicked => { root.close(); } }
+
+    sheet := Rectangle {
+        x: 0px;
+        y: root.sheet-top;
+        width: root.width;
+        height: root.sheet-bottom - root.sheet-top;
+        background: Theme.bg;
+        border-top-left-radius: 24px;
+        border-top-right-radius: 24px;
+        border-width: 1px;
+        border-color: Theme.key-border;
+        clip: true;
+        TouchArea { }
+
+        VerticalLayout {
+            padding-left: 20px;
+            padding-right: 20px;
+            padding-top: 10px;
+            spacing: 14px;
+            HorizontalLayout { alignment: center; Rectangle { width: 40px; height: 4px; border-radius: 2px; background: Theme.muted; } }
+
+            // Header: back (in a drill-in), the title and its line, close.
+            HorizontalLayout {
+                spacing: 14px;
+                if root.view != "" && root.view != "search": VerticalLayout {
+                    alignment: center;
+                    RoundButton { icon: @image-url("icons/left.svg"); clicked => { root.back(); } }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 4px;
+                    horizontal-stretch: 1;
+                    Text {
+                        text: root.view == "" || root.view == "search" ? @tr("Add a device")
+                            : root.view == "manual" ? @tr("Add manually")
+                            : root.view == "host" ? (root.host-flavor == "linux" ? @tr("Linux laptop") : @tr("Omarchy laptop"))
+                            : AddText.group(root.view);
+                        color: Theme.fg;
+                        font-size: 22px;
+                        overflow: elide;
+                    }
+                    if root.view != "search": Text {
+                        text: root.view == "" ? @tr("TVs, ACs, laptops on {}", root.subnet == "your network" ? @tr("your network") : root.subnet)
+                            : root.view == "laptops" ? @tr("Paired over Wi-Fi, approved on the laptop")
+                            : root.view == "tvs" ? @tr("On your network, or over infrared")
+                            : root.view == "irtv" ? @tr("Codes built in, no pairing")
+                            : root.view == "acs" ? @tr("Over infrared, from this phone")
+                            : root.view == "ir" ? @tr("Fans, soundbars, anything with a remote")
+                            : root.view == "host" ? @tr("Add by address")
+                            : root.view == "manual" ? @tr("IP / URL · Auto-test · IR code")
+                            : @tr("Coming soon");
+                        color: Theme.muted;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    RoundButton { icon: @image-url("icons/close.svg"); clicked => { root.close(); } }
+                }
+            }
+
+            // The search bar, on the main view and while searching.
+            if root.view == "" || root.view == "search": Rectangle {
+                height: 52px;
+                border-radius: 26px;
+                background: Theme.key;
+                border-width: 1px;
+                border-color: search-field.has-focus ? Theme.accent : Theme.key-border;
+                HorizontalLayout {
+                    padding-left: 18px;
+                    padding-right: 14px;
+                    spacing: 12px;
+                    VerticalLayout { alignment: center; Image { source: @image-url("icons/search.svg"); colorize: Theme.muted; width: 18px; height: 18px; } }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        search-field := TextInput {
+                            width: parent.width;
+                            text <=> root.query;
+                            color: Theme.fg;
+                            font-size: 16px;
+                            vertical-alignment: center;
+                            single-line: true;
+                            edited => {
+                                if self.text == "" {
+                                    root.go("");
+                                } else {
+                                    root.view = "search";
+                                    root.filter = "all";
+                                    root.search(self.text);
+                                }
+                            }
+                            accepted => {
+                                if root.smart == "address" {
+                                    root.address = root.smart-target;
+                                    root.open-manual("ip");
+                                }
+                            }
+                        }
+                        if root.query == "": Text {
+                            width: parent.width;
+                            text: @tr("Search brands, devices, IP…");
+                            color: Theme.muted;
+                            font-size: 16px;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                    }
+                    if root.query != "": VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: @image-url("icons/close.svg");
+                            colorize: Theme.muted;
+                            width: 18px;
+                            height: 18px;
+                            TouchArea { clicked => { root.query = ""; root.go(""); } }
+                        }
+                    }
+                }
+            }
+
+            // ── The main view ───────────────────────────────────────────────────
+            if root.view == "": Flickable {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 12px;
+                    padding-bottom: 20px;
+                    Section {
+                        label: @tr("Found nearby · {}", root.nearby.length);
+                        dot: root.nearby.length > 0;
+                        right: root.scanning ? @tr("scanning_") : "";
+                    }
+                    if root.nearby.length == 0: Rectangle {
+                        height: 56px;
+                        border-radius: Theme.radius;
+                        border-width: 1px;
+                        border-color: Theme.key-border;
+                        Text {
+                            x: 16px;
+                            width: parent.width - 32px;
+                            text: root.scanning ? @tr("Looking for TVs and laptops…") : @tr("Nothing answered yet. Tap to scan again.");
+                            color: Theme.muted;
+                            font-size: 13px;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        TouchArea { enabled: !root.scanning; clicked => { root.rescan(); } }
+                    }
+                    if root.nearby.length > 0: Flickable {
+                        height: 64px;
+                        content-width: max(self.width, nearby-row.preferred-width);
+                        nearby-row := HorizontalLayout {
+                            alignment: start;
+                            spacing: 10px;
+                            for n in root.nearby: Rectangle {
+                                width: 186px;
+                                height: 64px;
+                                border-radius: Theme.radius;
+                                border-width: 1px;
+                                border-color: Theme.key-border;
+                                background: card-touch.pressed ? Theme.key-pressed : Theme.key;
+                                HorizontalLayout {
+                                    padding-left: 14px;
+                                    padding-right: 10px;
+                                    spacing: 12px;
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Image { source: n.kind == "host" ? @image-url("icons/laptop.svg") : @image-url("icons/tv.svg"); colorize: Theme.fg; width: 22px; height: 22px; }
+                                    }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        spacing: 3px;
+                                        Text { text: n.name; color: Theme.fg; font-size: 14px; overflow: elide; }
+                                        Text { text: n.detail; color: Theme.muted; font-size: 11px; overflow: elide; }
+                                    }
+                                }
+                                card-touch := TouchArea {
+                                    pointer-event(e) => { if e.kind == PointerEventKind.down { Feedback.tap(); } }
+                                    clicked => { root.pick-nearby(n); }
+                                }
+                            }
+                        }
+                    }
+                    Section { label: @tr("Categories"); }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        CategoryTile {
+                            code: "laptops";
+                            line1: "Omarchy · Linux";
+                            line2: @tr("Windows, Mac soon");
+                            count: root.count-laptops;
+                            tapped(c) => { root.go(c); }
+                        }
+                        CategoryTile {
+                            code: "tvs";
+                            line1: "Samsung · LG · Roku";
+                            line2: "Google TV · Freebox · IR";
+                            count: root.count-tvs;
+                            tapped(c) => { root.go(c); }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        CategoryTile {
+                            code: "acs";
+                            line1: "Midea · Gree · Daikin";
+                            line2: root.has-ir ? @tr("+ Flipper-IRDB") : @tr("needs an IR blaster");
+                            dim: !root.has-ir;
+                            tapped(c) => { root.go(c); }
+                        }
+                        CategoryTile {
+                            code: "ir";
+                            line1: @tr("fans, soundbars");
+                            line2: root.has-ir ? @tr("paste or scan codes") : @tr("needs an IR blaster");
+                            dim: !root.has-ir;
+                            tapped(c) => { root.go(c); }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        CategoryTile {
+                            code: "smart";
+                            line1: @tr("lights · plugs");
+                            line2: "Hue · Tuya · Matter";
+                            soon: true;
+                            tapped(c) => { root.go(c); }
+                        }
+                        CategoryTile {
+                            code: "media";
+                            line1: "Cast · Sonos";
+                            line2: "Kodi";
+                            soon: true;
+                            tapped(c) => { root.go(c); }
+                        }
+                    }
+                    Section { label: @tr("Add manually"); }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Pill { label: @tr("IP / URL"); icon: @image-url("icons/globe.svg"); clicked => { root.manual-brand = ""; root.open-manual("ip"); } }
+                        Pill { label: @tr("Auto-test"); icon: @image-url("icons/magic.svg"); clicked => { root.open-manual("auto"); } }
+                        Pill { label: @tr("IR code"); icon: @image-url("icons/paste.svg"); clicked => { root.open-manual("code"); } }
+                    }
+                }
+            }
+
+            // ── A drill-in: rows, or the TVs grid ───────────────────────────────
+            if root.view == "tvs" || root.view == "irtv": Flickable {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 10px;
+                    padding-bottom: 20px;
+                    if root.view == "tvs": Text {
+                        text: @tr("TVs on your network show up by themselves after a scan. Pick a brand to add one by address.");
+                        color: Theme.muted;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                    }
+                    for row[r] in Math.ceil(root.items.length / 3): HorizontalLayout {
+                        spacing: 10px;
+                        for c in 3: Rectangle {
+                            property <int> at: r * 3 + c;
+                            height: 104px;
+                            if self.at < root.items.length: BrandTile {
+                                width: parent.width;
+                                item: root.items[parent.at];
+                                tapped(it) => { root.tap(it); }
+                            }
+                        }
+                    }
+                }
+            }
+            if root.view == "laptops" || root.view == "acs" || root.view == "ir" || root.view == "smart" || root.view == "media": Flickable {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 6px;
+                    padding-bottom: 20px;
+                    if root.view == "smart" || root.view == "media": Text {
+                        text: @tr("Not in OmaControl yet. They're listed so you know what's coming.");
+                        color: Theme.muted;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                    }
+                    if root.view == "acs" && !root.has-ir: Text {
+                        text: @tr("Air conditioners are driven over infrared: this needs a phone with an IR blaster.");
+                        color: Theme.muted;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                    }
+                    for it in root.items: ItemRow { item: it; tapped(i) => { root.tap(i); } }
+                    if root.view == "laptops": VerticalLayout {
+                        spacing: 10px;
+                        padding-top: 8px;
+                        Divider { }
+                        Pill {
+                            label: @tr("Add by IP or hostname");
+                            icon: @image-url("icons/globe.svg");
+                            clicked => {
+                                if !root.can-add-host {
+                                    root.toast = @tr("This computer is an OmaControl host. Pair from your phone.");
+                                } else {
+                                    root.host-flavor = "omarchy";
+                                    root.view = "host";
+                                    root.show("host");
+                                }
+                            }
+                        }
+                        Pill {
+                            label: @tr("How to set up the laptop");
+                            icon: @image-url("icons/terminal.svg");
+                            clicked => { root.action("help:host", ""); }
+                        }
+                    }
+                }
+            }
+
+            // ── Search ──────────────────────────────────────────────────────────
+            if root.view == "search" && root.chips.length > 1: Flickable {
+                height: 40px;
+                content-width: max(self.width, chips-row.preferred-width);
+                chips-row := HorizontalLayout {
+                    alignment: start;
+                    spacing: 8px;
+                    for chip in root.chips: Rectangle {
+                        width: chip-label.preferred-width + 30px;
+                        height: 36px;
+                        border-radius: 18px;
+                        background: root.filter == chip.code ? Theme.fg : Theme.key;
+                        border-width: root.filter == chip.code ? 0px : 1px;
+                        border-color: Theme.key-border;
+                        chip-label := Text {
+                            text: AddText.short(chip.code) + " " + chip.count;
+                            color: root.filter == chip.code ? Theme.bg : Theme.fg;
+                            font-size: 13px;
+                        }
+                        TouchArea { clicked => { root.filter = chip.code; } }
+                    }
+                }
+            }
+            if root.view == "search": Flickable {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 4px;
+                    padding-bottom: 20px;
+                    // What was typed, read: an address to check, a code to import, the auto-test.
+                    if root.smart != "": Rectangle {
+                        height: 76px;
+                        border-radius: Theme.radius;
+                        border-width: 1px;
+                        border-color: Theme.accent;
+                        background: smart-touch.pressed ? Theme.key-pressed : Theme.key;
+                        HorizontalLayout {
+                            padding-left: 14px;
+                            padding-right: 14px;
+                            spacing: 14px;
+                            VerticalLayout {
+                                alignment: center;
+                                Image {
+                                    source: root.smart == "address" ? @image-url("icons/globe.svg") : root.smart == "ir" ? @image-url("icons/paste.svg") : @image-url("icons/magic.svg");
+                                    colorize: Theme.accent;
+                                    width: 22px;
+                                    height: 22px;
+                                }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 4px;
+                                horizontal-stretch: 1;
+                                Text {
+                                    text: root.smart == "address" ? @tr("Add {} by IP", root.smart-target)
+                                        : root.smart == "ir" ? @tr("Import this IR code")
+                                        : @tr("Start the AC auto-test");
+                                    color: Theme.fg;
+                                    font-size: 15px;
+                                    overflow: elide;
+                                }
+                                Text {
+                                    text: root.smart == "address"
+                                        ? (root.probe-target != root.smart-target || root.probe-state == "checking" ? @tr("checking_")
+                                            : root.probe-state == "unreachable" ? @tr("Can't reach it")
+                                            : root.probe-best != "" ? @tr("Answers as {}", AddText.kind(root.probe-best))
+                                            : @tr("No supported device answered"))
+                                        : root.smart == "ir" ? @tr("As a new air conditioner's power code")
+                                        : @tr("Send NEC codes until your AC reacts");
+                                    color: Theme.muted;
+                                    font-size: 12px;
+                                    overflow: elide;
+                                }
+                            }
+                            Text { text: "›"; color: Theme.muted; font-size: 18px; vertical-alignment: center; }
+                        }
+                        smart-touch := TouchArea {
+                            clicked => {
+                                if root.smart == "address" {
+                                    root.address = root.smart-target;
+                                    root.manual-brand = "";
+                                    root.open-manual("ip");
+                                } else if !root.has-ir {
+                                    root.toast = @tr("This device has no IR blaster.");
+                                } else if root.smart == "ir" {
+                                    root.action("ir:import", root.query);
+                                } else {
+                                    root.action("ir:auto", "");
+                                }
+                            }
+                        }
+                    }
+                    if root.items.length == 0 && root.smart == "": Text {
+                        text: @tr("Nothing matches. Try a brand, a type (TV, AC) or an IP address.");
+                        color: Theme.muted;
+                        font-size: 13px;
+                        wrap: word-wrap;
+                    }
+                    for it in root.items: VerticalLayout {
+                        if it.group-start && (root.filter == "all" || root.filter == it.group): VerticalLayout {
+                            padding-top: 10px;
+                            Section { label: AddText.group(it.group); right: it.group-count; }
+                        }
+                        if root.filter == "all" || root.filter == it.group: ItemRow {
+                            item: it;
+                            searching: true;
+                            tapped(i) => {
+                                if i.group == "nearby" {
+                                    root.action("nearby", i.id);
+                                } else {
+                                    root.tap(i);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── Add manually, and the laptop by address ─────────────────────────
+            if root.view == "manual": HorizontalLayout {
+                spacing: 8px;
+                Pill { label: @tr("IP / URL"); has-icon: false; selected: root.manual-tab == "ip"; clicked => { root.open-manual("ip"); } }
+                Pill { label: @tr("Auto-test"); has-icon: false; selected: root.manual-tab == "auto"; clicked => { root.manual-tab = "auto"; } }
+                Pill { label: @tr("IR code"); has-icon: false; selected: root.manual-tab == "code"; clicked => { root.manual-tab = "code"; } }
+            }
+            if (root.view == "manual" && root.manual-tab == "ip") || root.view == "host": Flickable {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 12px;
+                    padding-bottom: 20px;
+                    Section {
+                        label: root.manual-brand != "" && root.view == "manual"
+                            ? @tr("{} · IP address", AddText.kind(root.manual-brand == "tv:androidtv" ? "androidtv" : root.manual-brand == "tv:samsung" ? "samsung" : root.manual-brand == "tv:lg" ? "lg" : "roku"))
+                            : @tr("IP, hostname or URL");
+                    }
+                    Rectangle {
+                        height: 60px;
+                        border-radius: Theme.radius;
+                        background: Theme.key;
+                        border-width: 1px;
+                        border-color: address-field.has-focus ? Theme.accent : Theme.key-border;
+                        address-field := TextInput {
+                            x: 16px;
+                            width: parent.width - 32px;
+                            text <=> root.address;
+                            color: Theme.fg;
+                            font-size: 18px;
+                            vertical-alignment: center;
+                            single-line: true;
+                            input-type: text;
+                            edited => { root.probe(self.text); }
+                        }
+                        if root.address == "": Text {
+                            x: 16px;
+                            text: root.view == "host" ? "192.168.1.20" : "192.168.1.…";
+                            color: Theme.muted;
+                            font-size: 18px;
+                            vertical-alignment: center;
+                        }
+                    }
+                    Text {
+                        text: root.view == "host" ? @tr("also: omarchy-x1.local or http://…:8765") : @tr("also: a hostname, host:port or a URL");
+                        color: Theme.muted;
+                        font-size: 11px;
+                        overflow: elide;
+                    }
+                    // The live check: one line per device type.
+                    if root.view == "manual" && root.probe-state != "": VerticalLayout {
+                        spacing: 8px;
+                        Text {
+                            text: root.probe-state == "checking" ? @tr("Checking {}_", root.probe-target)
+                                : root.probe-state == "unreachable" ? @tr("Can't reach {}", root.probe-target)
+                                : root.probe-address != "" && root.probe-address != root.probe-target ? @tr("{} answered from {}", root.probe-target, root.probe-address)
+                                : root.probe-target;
+                            color: Theme.muted;
+                            font-size: 12px;
+                            overflow: elide;
+                        }
+                        for p in root.probe-rows: HorizontalLayout {
+                            height: 30px;
+                            spacing: 12px;
+                            VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 22px;
+                                    height: 22px;
+                                    border-radius: 11px;
+                                    background: p.open ? Theme.fg : transparent;
+                                    border-width: p.open ? 0px : 1px;
+                                    border-color: Theme.key-border;
+                                    if p.open: Image { source: @image-url("icons/check.svg"); colorize: Theme.bg; width: 12px; height: 12px; }
+                                }
+                            }
+                            Text { text: AddText.kind(p.kind); color: p.open ? Theme.fg : Theme.muted; font-size: 14px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                            Text {
+                                text: root.probe-state == "checking" ? "…" : p.open ? ":" + p.ports : @tr("no answer");
+                                color: Theme.muted;
+                                font-size: 12px;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                    // The laptop: reach it, approve on it, ready.
+                    if root.view == "host" || root.probe-best == "host": VerticalLayout {
+                        spacing: 18px;
+                        padding-top: 6px;
+                        Step {
+                            number: 1;
+                            title: @tr("Reach the laptop");
+                            state: root.probe-best == "host" ? 2 : 1;
+                            detail: root.probe-best == "host" ? @tr("{} answered · OmaControl host", root.probe-target)
+                                : root.probe-state == "checking" ? @tr("checking_")
+                                : root.probe-state != "" ? @tr("No OmaControl host on {}. Is it running on the laptop?", root.probe-target)
+                                : @tr("Type the laptop's address");
+                        }
+                        Step {
+                            number: 2;
+                            title: @tr("Approve on the laptop");
+                            state: root.host-status-code == "pairing" ? 1
+                                : root.host-status-code == "connected" || root.host-status-code == "paired" ? 2 : 0;
+                            detail: root.host-status-code == "error" ? root.host-status-detail
+                                : @tr("A \"Pair request\" pops up on the laptop: press Approve");
+                        }
+                        Step {
+                            number: 3;
+                            title: @tr("Ready");
+                            state: root.host-status-code == "connected" ? 2 : 0;
+                            detail: root.host-flavor == "linux" ? @tr("trackpad, keys, audio, mic · screen view needs Hyprland")
+                                : @tr("live screen, trackpad, keys, audio, mic");
+                        }
+                    }
+                    if root.manual-brand != "" && root.view == "manual" && root.probe-state == "done" && root.probe-best == "": Text {
+                        text: @tr("Nothing answered on that brand's ports. You can still add it: it is tried again on connect.");
+                        color: Theme.muted;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                    }
+                    HorizontalLayout {
+                        height: 56px;
+                        spacing: Theme.gap;
+                        Key {
+                            label: @tr("Cancel");
+                            kind: KeyKind.operator;
+                            font-size: 16px;
+                            clicked => { root.back(); }
+                        }
+                        Key {
+                            property <bool> host: root.view == "host" || root.probe-best == "host";
+                            property <bool> ready: root.address != "" && (root.manual-brand != "" || root.probe-best != "" || root.view == "host");
+                            label: self.host && root.host-status-code == "pairing" ? @tr("Waiting_")
+                                : self.host && root.host-status-code == "connected" ? @tr("Done")
+                                : self.host ? @tr("Pair")
+                                : root.manual-brand != "" ? @tr("Add")
+                                : root.probe-best != "" ? @tr("Add as {}", AddText.short(root.probe-best))
+                                : root.probe-state == "checking" ? @tr("checking_")
+                                : @tr("Add");
+                            kind: self.ready ? KeyKind.primary : KeyKind.number;
+                            font-size: 15px;
+                            clicked => {
+                                if !self.ready {
+                                    return;
+                                }
+                                if self.host && root.host-status-code == "connected" {
+                                    root.close();
+                                } else if self.host && root.host-status-code != "pairing" {
+                                    root.action("host:address", root.address);
+                                } else if !self.host && root.manual-brand != "" {
+                                    root.action("add:" + root.manual-brand, root.address);
+                                } else if !self.host {
+                                    root.action("add:tv:" + root.probe-best, root.address);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if root.view == "manual" && root.manual-tab == "auto": Flickable {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 14px;
+                    padding-bottom: 20px;
+                    Text {
+                        text: @tr("Don't know your air conditioner's brand? OmaControl can find a code that works.");
+                        color: Theme.fg;
+                        font-size: 15px;
+                        wrap: word-wrap;
+                    }
+                    ItemRow {
+                        item: { id: "ac-wizard", title: "@ac-wizard", badge: "#magic", detail: "@ac-wizard-detail", action: "ac:wizard", group: "acs" };
+                        tapped(i) => { root.tap(i); }
+                    }
+                    ItemRow {
+                        item: { id: "ir-auto", title: "@ir-auto", badge: "#magic", detail: "@ir-auto-detail", action: "ir:auto", group: "ir" };
+                        tapped(i) => { root.tap(i); }
+                    }
+                    ItemRow {
+                        item: { id: "ac-irdb", title: "@irdb", badge: "#search", detail: "@irdb-detail", action: "ac:irdb", group: "acs" };
+                        tapped(i) => { root.tap(i); }
+                    }
+                    if !root.has-ir: Text {
+                        text: @tr("This device has no IR blaster.");
+                        color: Theme.muted;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+            if root.view == "manual" && root.manual-tab == "code": VerticalLayout {
+                vertical-stretch: 1;
+                spacing: 12px;
+                padding-bottom: 20px;
+                Text {
+                    text: @tr("Paste a Pronto, raw, Flipper .ir or LIRC code. It becomes a new air conditioner's power code: test it, then tap It works.");
+                    color: Theme.muted;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+                Rectangle {
+                    vertical-stretch: 1;
+                    min-height: 96px;
+                    border-radius: Theme.radius;
+                    background: Theme.key;
+                    border-width: 1px;
+                    border-color: code-field.has-focus ? Theme.accent : Theme.key-border;
+                    clip: true;
+                    code-field := TextInput {
+                        x: 14px;
+                        y: 12px;
+                        width: parent.width - 28px;
+                        height: parent.height - 24px;
+                        text <=> root.code-text;
+                        color: Theme.fg;
+                        font-size: 13px;
+                        single-line: false;
+                        wrap: word-wrap;
+                    }
+                    if root.code-text == "": Text {
+                        x: 14px;
+                        y: 12px;
+                        width: parent.width - 28px;
+                        text: "0000 006D 0022 0002 0157 00AC …";
+                        color: Theme.muted;
+                        font-size: 13px;
+                    }
+                }
+                HorizontalLayout {
+                    height: 56px;
+                    spacing: Theme.gap;
+                    Key { label: @tr("Paste"); kind: KeyKind.operator; font-size: 16px; clicked => { code-field.focus(); code-field.paste(); } }
+                    Key {
+                        label: @tr("Import IR code");
+                        kind: root.code-text != "" ? KeyKind.primary : KeyKind.number;
+                        font-size: 15px;
+                        clicked => {
+                            if root.code-text == "" { return; }
+                            if !root.has-ir {
+                                root.toast = @tr("This device has no IR blaster.");
+                            } else {
+                                root.action("ir:import", root.code-text);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // A short message ("soon", no IR blaster…), over the bottom of the sheet.
+    if root.toast != "" || root.notice != "": Rectangle {
+        x: 24px;
+        width: root.width - 48px;
+        y: root.sheet-bottom - self.height - 24px;
+        height: toast-text.preferred-height + 28px;
+        border-radius: Theme.radius;
+        background: Theme.fg;
+        toast-text := Text {
+            x: 16px;
+            width: parent.width - 32px;
+            text: root.toast != "" ? root.toast
+                : root.notice == "bad-code" ? @tr("That isn't an IR code OmaControl can read. Try Pronto, raw timings, a Flipper .ir file or LIRC.")
+                : root.notice == "bad-address" ? @tr("That isn't an address. Try 192.168.1.20, a hostname or a URL.")
+                : root.notice == "host-here" ? @tr("This computer is an OmaControl host. Pair from your phone.")
+                : root.notice;
+            color: Theme.bg;
+            font-size: 14px;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        TouchArea { clicked => { root.toast = ""; root.notice = ""; } }
+        Timer { interval: 2600ms; running: true; triggered => { root.toast = ""; root.notice = ""; } }
+    }
+}
