@@ -4,6 +4,33 @@ All notable changes to this project will be documented in this file. Versions fo
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-16
+
+The first stable release since 0.5.0: the Stable update channel offers it. 0.12 and 0.13 rebuilt the laptop's desktop page; 0.14 brings one drawer to add everything.
+
+### Highlights since 0.11
+- :lipstick: **A calmer desktop page** (0.12): the laptop's live screen on top, five toggles (Type, Audio, Mic, Air, More), a big trackpad with every gesture, and a Controls sheet for brightness (kept in sync with the laptop), monitors and Disconnect.
+- :iphone: **Landscape fullscreen and the rotate button** (0.12, 0.13): fullscreen, turning the phone sideways or the rotate button (Android, even with the rotation lock on) fills the phone with the laptop's screen.
+- :zap: **A snappier link** (0.13): a 10 fps screen stream on its own connection, so taps never wait behind a frame; drags land where you aim on high-resolution monitors; a dropped link shows within ~2 s and redials.
+
+### Added
+- :heavy_plus_sign: **The Add a device drawer.** **Add** on the Devices screen opens a sheet over the whole window that ends at the keyboard's top: the subnet, a search bar, **Found nearby** (TVs and Omarchy laptops the last scan saw, as cards: tap a TV to open it, a laptop to pair with it), six category tiles with a dot for what was found (**Laptops**, **TVs**, **Air conditioners**, **Any IR remote**, and *Smart home* and *Media* marked *soon*), and a fixed **Add manually** row (**IP / URL** · **Auto-test** · **IR code**).
+  - **Laptops**: Omarchy, *Other Linux* (beta: the screen view needs Hyprland), Windows and Mac (*soon*), add by IP or hostname, and a link to the set-up steps. The laptop screen walks through *Reach the laptop* → *Approve on the laptop* → *Ready*, checking the address live.
+  - **TVs**: a grid of brands (Samsung, LG, Roku, Google TV, Sony, Philips, TCL, Hisense, Xiaomi, Freebox; Fire TV, Panasonic, Vizio, VIDAA *soon*), **IR TV** (Samsung, LG, Sony codes built in) and *Other TV*. A network brand asks for its address and is added as that brand.
+  - **Air conditioners**: *Don't know the brand?* (the code wizard), each of the 10 built-in protocols (opens setup on that protocol), and **Flipper-IRDB** (search, then the picked code is tested in setup).
+  - **Any IR remote**: import a code, the NEC auto-test, IR TVs, Flipper-IRDB.
+  - **Search** finds brands, protocols, aliases (Beko → Coolix, Freebox → Android TV) and nearby devices, grouped by category with filter chips, the match highlighted. It also reads what you type: an address (IPv4, a hostname, `host:port` or a URL) gets an *Add by IP* card with a live check, a pasted Pronto/raw/Flipper/LIRC code an *Import* card, and `auto` starts the AC auto-test.
+  - **Add manually › IP / URL** knocks on every supported port at once (Android TV `6466/6467`, Samsung `8001/8002`, LG `3000/3001`, Roku `8060`, the laptop `8765` or the port you typed), resolves `.local` names over mDNS, shows ✓ or *no answer* per type, and offers **Add as** the best match. Checks start 350 ms after the last keystroke and only the newest one shows.
+  - *Soon* items carry a dashed tag; tapping one says so instead of pretending.
+- :mag: The Devices scan also looks for laptops (`_omacontrol-host._tcp`) at the same time, for the drawer's nearby cards.
+- :computer: A laptop can be paired by address, not only through discovery; a laptop already paired is found again by its address.
+- :globe_with_meridians: Every new screen string in all ten languages.
+
+### Changed
+- :wastebasket: The old Add footer (IP field, Omarchy Laptop, IR brands, Air conditioner) is gone: all of it lives in the drawer.
+- :snowflake: A new air conditioner from the drawer is still only saved once a code works (the wizard's *It works*, a found NEC code, or a Flipper-IRDB or pasted code you tested); closing setup forgets it. A pasted code arrives prefilled in setup, and `auto` opens the sweep's warning.
+- :white_check_mark: Tests: core (`probe`: address and URL parsing, the smart input, port plan, best match, a concurrent loopback check, mDNS `A` query and answer; `catalog`: soon items, views, grouped and translated search) and app (search groups and chips, drill-ins, check rows).
+
 ## [0.13.0-beta] - 2026-12-16
 
 ### Added
