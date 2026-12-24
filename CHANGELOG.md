@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file. Versions fo
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-24
+
+### Added
+- :computer: **Laptops on the Devices screen.** Paired and nearby Omarchy laptops appear in a **Laptops** section at the top of Devices, with discovery on launch: tap a paired laptop to open its desktop right away, or a nearby one to pair, without going through Settings.
+- :repeat: **Hold-to-repeat on the remote.** Holding the VOL/CH rockers, the D-pad arrows, rewind/forward and the keypad's CH/VOL keys repeats the press after ~400 ms and keeps repeating every 130–180 ms, like a real remote; OK and one-shot keys stay single presses.
+
+### Fixed
+- :bug: A custom host port typed by address is used even when another host answers on the default port.
+
 ## [0.14.0] - 2026-12-16
 
 The first stable release since 0.5.0: the Stable update channel offers it. 0.12 and 0.13 rebuilt the laptop's desktop page; 0.14 brings one drawer to add everything.
