@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.14.0\n"
+"Project-Id-Version: OmaControl 0.14.1\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: German\n"
@@ -1112,3 +1112,12 @@ msgstr "Klimas"
 
 msgid "IR"
 msgstr "IR"
+
+msgid "Connected · open desktop"
+msgstr "Verbunden · Desktop öffnen"
+
+msgid "Paired · open desktop"
+msgstr "Gekoppelt · Desktop öffnen"
+
+msgid "Nearby · tap to pair"
+msgstr "In der Nähe · tippen zum Koppeln"

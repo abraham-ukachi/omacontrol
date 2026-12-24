@@ -1,6 +1,6 @@
 import "fonts/iAWriterMonoS-Regular.ttf";
 import { Theme, Feedback } from "theme.slint";
-import { DevicesPage, DeviceRow } from "devices.slint";
+import { DevicesPage, DeviceRow, LaptopRow } from "devices.slint";
 import { RemotePage } from "remote.slint";
 import { KeypadPage, ChannelRow } from "keypad.slint";
 import { MenuPage } from "menu.slint";
@@ -11,7 +11,7 @@ import { DesktopPage } from "desktop.slint";
 import { PairRequestWindow } from "pair.slint";
 import { Confirm } from "widgets.slint";
 
-export { Theme, Feedback, DeviceRow, ChannelRow, AcLearned, PairRequestWindow, PairedPhoneRow, AddItem, AddNearby, AddChip, AddProbeRow }
+export { Theme, Feedback, DeviceRow, LaptopRow, ChannelRow, AcLearned, PairRequestWindow, PairedPhoneRow, AddItem, AddNearby, AddChip, AddProbeRow }
 
 // Pages: 0 Devices · 1 Remote · 2 Channels & apps · 3 Menu · 4 AC · 5 AC setup · 6 Settings · 7 Host desktop
 export component AppWindow inherits Window {
@@ -28,6 +28,7 @@ export component AppWindow inherits Window {
     in property <length> inset-bottom: 0px;
 
     in property <[DeviceRow]> devices;
+    in property <[LaptopRow]> laptop-devices;
     in property <bool> scanning;
     in property <string> subnet: "your network";
     in property <string> tv-name: @tr("No TV");
@@ -216,6 +217,7 @@ export component AppWindow inherits Window {
 
     callback rescan;
     callback pick(string);
+    callback open-laptop(string);
     callback add-ip(string);
     callback add-ir(string);
     callback press(string);
@@ -292,6 +294,7 @@ export component AppWindow inherits Window {
 
         if root.page == 0: DevicesPage {
             devices: root.devices;
+            laptops: root.laptop-devices;
             scanning: root.scanning;
             subnet: root.subnet;
             ip-address: root.ip-address;
@@ -300,6 +303,7 @@ export component AppWindow inherits Window {
             kb-height: root.virtual-keyboard-size.height;
             menu => { root.open-menu(); }
             pick(i) => { root.pick(i); }
+            open-laptop(id) => { root.open-laptop(id); }
             rescan => { root.rescan(); }
             add => {
                 root.add-view = "";

@@ -231,8 +231,13 @@ impl Report {
         Kind::PRIORITY.into_iter().find(|&k| self.answered(k))
     }
 
-    /// The host's pairing port: the one typed, else the default.
+    /// The host's pairing port: the one typed, else the first open, else the default.
     pub fn host_port(&self) -> u16 {
+        if let Some(port) = self.target.port {
+            if self.answers.iter().any(|a| a.port == port && a.kind == Kind::Host && a.open) {
+                return port;
+            }
+        }
         self.open_ports(Kind::Host).first().copied().unwrap_or(crate::host::DEFAULT_PORT)
     }
 }

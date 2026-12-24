@@ -43,13 +43,16 @@ export component Key inherits Rectangle {
     in property <length> font-size: 20px;
     in property <length> icon-size: 26px;
     in property <bool> long-press-enabled: false;
+    in property <bool> repeat: false;
     callback clicked;
     callback long-pressed;
+    callback repeated;
     callback pressed;
     callback released;
     property <bool> pulsing;
     property <duration> pulse-start;
     property <bool> long-press-fired;
+    property <bool> repeating;
 
     clip: true;
     border-radius: Theme.radius;
@@ -78,20 +81,26 @@ export component Key inherits Rectangle {
         pointer-event(e) => {
             if e.kind == PointerEventKind.down {
                 root.long-press-fired = false;
+                root.repeating = false;
                 Feedback.tap();
                 root.pressed();
                 if Feedback.ir {
                     root.pulse-start = animation-tick();
                     root.pulsing = true;
                 }
-            } else if e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel {
+            } else if e.kind == PointerEventKind.up {
                 root.released();
+            } else if e.kind == PointerEventKind.cancel {
+                root.released();
+                root.long-press-fired = false;
+                root.repeating = false;
             }
         }
         clicked => {
-            if root.long-press-fired {
-                root.long-press-fired = false;
-            } else {
+            let held = root.long-press-fired || root.repeating;
+            root.long-press-fired = false;
+            root.repeating = false;
+            if !held {
                 root.clicked();
             }
         }
@@ -102,6 +111,14 @@ export component Key inherits Rectangle {
         triggered => {
             root.long-press-fired = true;
             root.long-pressed();
+        }
+    }
+    Timer {
+        interval: root.repeating ? 130ms : 380ms;
+        running: root.repeat && touch.pressed;
+        triggered => {
+            root.repeating = true;
+            root.repeated();
         }
     }
     Timer { interval: 420ms; running: root.pulsing; triggered => { root.pulsing = false; } }
@@ -117,6 +134,8 @@ export component Rocker inherits Rectangle {
     property <duration> pulse-start;
     property <length> px;
     property <length> py;
+    property <int> held-half;
+    property <bool> repeating;
 
     clip: true;
     border-radius: Theme.radius;
@@ -129,8 +148,23 @@ export component Rocker inherits Rectangle {
         background: top.pressed ? Theme.operator-pressed : transparent;
         Text { y: 16px; text: "+"; color: Theme.fg; font-size: 22px; }
         top := TouchArea {
-            pointer-event(e) => { if e.kind == PointerEventKind.down { root.tapped(self.mouse-x, self.mouse-y); } }
-            clicked => { root.up(); }
+            pointer-event(e) => {
+                if e.kind == PointerEventKind.down {
+                    root.held-half = 1;
+                    root.repeating = false;
+                    root.tapped(self.mouse-x, self.mouse-y);
+                } else if e.kind == PointerEventKind.up {
+                    root.held-half = 0;
+                } else if e.kind == PointerEventKind.cancel {
+                    root.held-half = 0;
+                    root.repeating = false;
+                }
+            }
+            clicked => {
+                let repeated = root.repeating;
+                root.repeating = false;
+                if !repeated { root.up(); }
+            }
         }
     }
     Rectangle {
@@ -140,11 +174,34 @@ export component Rocker inherits Rectangle {
         background: bottom.pressed ? Theme.operator-pressed : transparent;
         Text { y: parent.height - self.height - 16px; text: "−"; color: Theme.fg; font-size: 22px; }
         bottom := TouchArea {
-            pointer-event(e) => { if e.kind == PointerEventKind.down { root.tapped(self.mouse-x, parent.height + self.mouse-y); } }
-            clicked => { root.down(); }
+            pointer-event(e) => {
+                if e.kind == PointerEventKind.down {
+                    root.held-half = 2;
+                    root.repeating = false;
+                    root.tapped(self.mouse-x, parent.height + self.mouse-y);
+                } else if e.kind == PointerEventKind.up {
+                    root.held-half = 0;
+                } else if e.kind == PointerEventKind.cancel {
+                    root.held-half = 0;
+                    root.repeating = false;
+                }
+            }
+            clicked => {
+                let repeated = root.repeating;
+                root.repeating = false;
+                if !repeated { root.down(); }
+            }
         }
     }
     Pulse { pulsing: root.pulsing; start: root.pulse-start; px: root.px; py: root.py; }
+    Timer {
+        interval: root.repeating ? 130ms : 380ms;
+        running: root.held-half != 0;
+        triggered => {
+            root.repeating = true;
+            if root.held-half == 1 { root.up(); } else { root.down(); }
+        }
+    }
     Timer { interval: 420ms; running: root.pulsing; triggered => { root.pulsing = false; } }
 
     function tapped(x: length, y: length) {
@@ -317,6 +374,7 @@ export component DPad inherits Rectangle {
     // The part under the finger ("" outside every key), and whether the finger is swiping.
     property <string> part;
     property <bool> swiping;
+    property <bool> repeating;
     property <bool> pulsing;
     property <duration> pulse-start;
 
@@ -376,6 +434,7 @@ export component DPad inherits Rectangle {
         pointer-event(e) => {
             if e.kind == PointerEventKind.down {
                 root.swiping = false;
+                root.repeating = false;
                 root.part = root.part-at(self.mouse-x, self.mouse-y);
                 if root.part != "" {
                     Feedback.tap();
@@ -394,14 +453,16 @@ export component DPad inherits Rectangle {
                         root.round = false;
                         root.style-changed(false);
                     }
-                } else if root.part != "" && root.part == root.part-at(self.mouse-x, self.mouse-y) {
+                } else if !root.repeating && root.part != "" && root.part == root.part-at(self.mouse-x, self.mouse-y) {
                     root.press(root.part);
                 }
                 root.part = "";
                 root.swiping = false;
+                root.repeating = false;
             } else if e.kind == PointerEventKind.cancel {
                 root.part = "";
                 root.swiping = false;
+                root.repeating = false;
             }
         }
         moved => {
@@ -409,6 +470,14 @@ export component DPad inherits Rectangle {
                 root.swiping = true;
                 root.part = "";
             }
+        }
+    }
+    Timer {
+        interval: root.repeating ? 180ms : 450ms;
+        running: touch.pressed && !root.swiping && root.part != "" && root.part != "ok";
+        triggered => {
+            root.repeating = true;
+            root.press(root.part);
         }
     }
 

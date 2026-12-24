@@ -365,9 +365,9 @@ export component RemotePage inherits Rectangle {
                 spacing: Theme.gap;
                 HorizontalLayout {
                     spacing: Theme.gap;
-                    Key { has-icon: true; icon-size: 22px; icon: @image-url("icons/rew.svg"); clicked => { root.press("rew"); } }
+                    Key { has-icon: true; icon-size: 22px; icon: @image-url("icons/rew.svg"); repeat: true; clicked => { root.press("rew"); } repeated => { root.press("rew"); } }
                     Key { has-icon: true; icon-size: 22px; icon: @image-url("icons/play.svg"); clicked => { root.press("play"); } }
-                    Key { has-icon: true; icon-size: 22px; icon: @image-url("icons/ff.svg"); clicked => { root.press("ff"); } }
+                    Key { has-icon: true; icon-size: 22px; icon: @image-url("icons/ff.svg"); repeat: true; clicked => { root.press("ff"); } repeated => { root.press("ff"); } }
                 }
                 HorizontalLayout {
                     spacing: Theme.gap;

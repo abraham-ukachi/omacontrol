@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.14.0\n"
+"Project-Id-Version: OmaControl 0.14.1\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Hindi\n"
@@ -1112,3 +1112,12 @@ msgstr "AC"
 
 msgid "IR"
 msgstr "आईआर"
+
+msgid "Connected · open desktop"
+msgstr "कनेक्टेड · डेस्कटॉप खोलें"
+
+msgid "Paired · open desktop"
+msgstr "पेयर किया गया · डेस्कटॉप खोलें"
+
+msgid "Nearby · tap to pair"
+msgstr "आसपास · पेयर करने के लिए टैप करें"

@@ -366,9 +366,63 @@ fn update_host_status(weak: &slint::Weak<AppWindow>, code: &str, detail: &str) {
     // A tool's stderr can run for dozens of lines; the status row shows one short line.
     let detail = status_line(detail);
     let _ = weak.upgrade_in_event_loop(move |ui| {
-        ui.set_host_status_code(code.into());
+        ui.set_host_status_code(code.clone().into());
         ui.set_host_status_detail(detail.into());
+        refresh_laptop_rows(&ui, &code);
     });
+}
+
+fn laptop_rows(
+    store: Option<&Store>,
+    status: &str,
+    discovered: &[HostAnnouncement],
+) -> ModelRc<LaptopRow> {
+    let mut rows = Vec::new();
+    let paired = store.and_then(|s| s.paired_host.as_ref());
+    if let Some(pairing) = paired {
+        let state = if status == "open" || status == "connected" {
+            "connected"
+        } else {
+            "paired"
+        };
+        rows.push(LaptopRow {
+            id: format!("paired:{}", pairing.announcement.host).into(),
+            name: pairing.accepted.host_name.clone().into(),
+            state: state.into(),
+            ip: pairing.announcement.host.clone().into(),
+        });
+    }
+    for (index, host) in discovered.iter().enumerate() {
+        let same = paired.is_some_and(|p| {
+            p.announcement.host == host.host
+                || (!host.id.is_empty() && p.accepted.host_id == host.id)
+        });
+        if same {
+            continue;
+        }
+        rows.push(LaptopRow {
+            id: format!("nearby:{index}").into(),
+            name: if host.name.is_empty() {
+                host.host.clone()
+            } else {
+                host.name.clone()
+            }
+            .into(),
+            state: "nearby".into(),
+            ip: host.host.clone().into(),
+        });
+    }
+    ModelRc::from(Rc::new(VecModel::from(rows)))
+}
+
+fn refresh_laptop_rows(ui: &AppWindow, status: &str) {
+    let rows = {
+        let app_store = APP_STORE.lock().unwrap();
+        let store = app_store.as_ref().map(|s| s.lock().unwrap());
+        let discovered = DISCOVERED_HOSTS.lock().unwrap();
+        laptop_rows(store.as_deref(), status, &discovered)
+    };
+    ui.set_laptop_devices(rows);
 }
 
 /// The host refused this phone (it revoked the pairing, or no longer knows the phone's
@@ -649,6 +703,9 @@ enum DesktopJob {
 /// Where the desktop session thread listens for controls; the air mouse's pointer
 /// moves arrive on the UI thread from the gyroscope, so they need this to reach it.
 static DESKTOP_JOBS: Mutex<Option<Sender<DesktopJob>>> = Mutex::new(None);
+
+static APP_STORE: Mutex<Option<Arc<Mutex<Store>>>> = Mutex::new(None);
+static DISCOVERED_HOSTS: Mutex<Vec<HostAnnouncement>> = Mutex::new(Vec::new());
 
 /// Whether the phone should be playing the host's audio, and the flag that ends
 /// the player thread when the toggle goes off or the session closes. The sensors
@@ -1101,6 +1158,7 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
     #[cfg(target_os = "linux")]
     let host_server = start_linux_host_server(host_approval_tx);
     let store = Arc::new(Mutex::new(Store::load(&data_dir)));
+    *APP_STORE.lock().unwrap() = Some(store.clone());
     let selected_language = store
         .lock()
         .unwrap()
@@ -1141,6 +1199,7 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
         ui.set_dpad_round(s.dpad_round);
         ui.set_voice_supported(false);
         ui.set_devices(rows(&s, ui.get_archived_view()));
+        ui.set_laptop_devices(laptop_rows(Some(&s), "paired", &DISCOVERED_HOSTS.lock().unwrap()));
         ui.set_channels(channel_rows(&s));
         if let Some(host) = s.paired_host.as_ref() {
             ui.set_host_status_code("paired".into());
@@ -1299,6 +1358,7 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
         let _ = jobs.send(Job::Connect(d));
     }
     let _ = jobs.send(Job::Scan);
+    let _ = jobs.send(Job::HostDiscover);
 
     let tx = jobs.clone();
     ui.on_rescan(move || {
@@ -1353,6 +1413,19 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
                 }
             }
             let _ = tx.send(Job::Connect(d));
+        }
+    });
+
+    let tx = jobs.clone();
+    ui.on_open_laptop(move |id| {
+        let id = id.to_string();
+        if id.starts_with("paired:") {
+            let _ = tx.send(Job::HostDesktop(DesktopJob::Open));
+        } else if let Some(index) = id.strip_prefix("nearby:").and_then(|i| i.parse::<usize>().ok()) {
+            let host = DISCOVERED_HOSTS.lock().unwrap().get(index).cloned();
+            if let Some(host) = host {
+                let _ = tx.send(Job::HostPair(host));
+            }
         }
     });
 
@@ -2503,13 +2576,11 @@ fn spawn_worker(
         let mut voice_error = false;
         // An Android TV showing its pairing code, waiting for the user to type it.
         let mut pending: Option<(Device, Pairing)> = None;
-        let discovered_hosts = Arc::new(Mutex::new(Vec::<HostAnnouncement>::new()));
         for job in rx {
             match job {
                 Job::HostDiscover => {
                     update_host_status(&weak, "discovering", "Looking for an OmaControl host…");
                     let weak = weak.clone();
-                    let discovered_hosts = discovered_hosts.clone();
                     let cancel = host_discovery_cancel.clone();
                     thread::spawn(move || {
                         let hosts =
@@ -2520,7 +2591,7 @@ fn spawn_worker(
                             ) {
                             Ok(hosts) => hosts,
                             Err(error) => {
-                                discovered_hosts.lock().unwrap().clear();
+                                DISCOVERED_HOSTS.lock().unwrap().clear();
                                 let _ = weak.upgrade_in_event_loop(|ui| {
                                     ui.set_hosts(ModelRc::default())
                                 });
@@ -2528,8 +2599,8 @@ fn spawn_worker(
                                 return;
                             }
                         };
-                        *discovered_hosts.lock().unwrap() = hosts;
-                        let host_rows = discovered_hosts
+                        *DISCOVERED_HOSTS.lock().unwrap() = hosts;
+                        let host_rows = DISCOVERED_HOSTS
                             .lock()
                             .unwrap()
                             .iter()
@@ -2539,6 +2610,7 @@ fn spawn_worker(
                         let cancelled = cancel.load(Ordering::Relaxed);
                         let _ = weak.upgrade_in_event_loop(move |ui| {
                             ui.set_hosts(ModelRc::from(Rc::new(VecModel::from(host_rows))));
+                            refresh_laptop_rows(&ui, &ui.get_host_status_code());
                         });
                         if !has_hosts && cancelled {
                             update_host_status(&weak, "unpaired", "");
@@ -2554,7 +2626,7 @@ fn spawn_worker(
                         update_host_status(&weak, "error", "Invalid host selection.");
                         continue;
                     };
-                    let Some(host) = discovered_hosts.lock().unwrap().get(index).cloned() else {
+                    let Some(host) = DISCOVERED_HOSTS.lock().unwrap().get(index).cloned() else {
                         update_host_status(
                             &weak,
                             "error",

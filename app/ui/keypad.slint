@@ -215,25 +215,25 @@ export component KeypadPage inherits Rectangle {
             Key { label: "1"; font-size: 26px; clicked => { root.digit("1"); } }
             Key { label: "2"; font-size: 26px; clicked => { root.digit("2"); } }
             Key { label: "3"; font-size: 26px; clicked => { root.digit("3"); } }
-            Key { label: "CH+"; kind: KeyKind.operator; font-size: 16px; clicked => { root.press("ch+"); } }
+            Key { label: "CH+"; kind: KeyKind.operator; font-size: 16px; repeat: true; clicked => { root.press("ch+"); } repeated => { root.press("ch+"); } }
         }
         Row {
             Key { label: "4"; font-size: 26px; clicked => { root.digit("4"); } }
             Key { label: "5"; font-size: 26px; clicked => { root.digit("5"); } }
             Key { label: "6"; font-size: 26px; clicked => { root.digit("6"); } }
-            Key { label: "CH−"; kind: KeyKind.operator; font-size: 16px; clicked => { root.press("ch-"); } }
+            Key { label: "CH−"; kind: KeyKind.operator; font-size: 16px; repeat: true; clicked => { root.press("ch-"); } repeated => { root.press("ch-"); } }
         }
         Row {
             Key { label: "7"; font-size: 26px; clicked => { root.digit("7"); } }
             Key { label: "8"; font-size: 26px; clicked => { root.digit("8"); } }
             Key { label: "9"; font-size: 26px; clicked => { root.digit("9"); } }
-            Key { label: "VOL+"; kind: KeyKind.operator; font-size: 16px; clicked => { root.press("vol+"); } }
+            Key { label: "VOL+"; kind: KeyKind.operator; font-size: 16px; repeat: true; clicked => { root.press("vol+"); } repeated => { root.press("vol+"); } }
         }
         Row {
             Key { label: "—"; font-size: 26px; clicked => { root.digit("dash"); } }
             Key { label: "0"; font-size: 26px; clicked => { root.digit("0"); } }
             Key { has-icon: true; icon: @image-url("icons/bksp.svg"); icon-size: 28px; clicked => { root.channel = ""; } }
-            Key { label: "VOL−"; kind: KeyKind.operator; font-size: 16px; clicked => { root.press("vol-"); } }
+            Key { label: "VOL−"; kind: KeyKind.operator; font-size: 16px; repeat: true; clicked => { root.press("vol-"); } repeated => { root.press("vol-"); } }
         }
     }
     slot := Rectangle { height: 72px; }

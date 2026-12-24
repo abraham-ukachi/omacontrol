@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.14.0\n"
+"Project-Id-Version: OmaControl 0.14.1\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Japanese\n"
@@ -1112,3 +1112,12 @@ msgstr "エアコン"
 
 msgid "IR"
 msgstr "赤外線"
+
+msgid "Connected · open desktop"
+msgstr "接続済み · デスクトップを開く"
+
+msgid "Paired · open desktop"
+msgstr "ペアリング済み · デスクトップを開く"
+
+msgid "Nearby · tap to pair"
+msgstr "近く · タップしてペアリング"

@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { Theme, Feedback } from "theme.slint";
 import { Key, KeyKind, Header, Divider, Confirm } from "widgets.slint";
 import { AsciiScan } from "scanner.slint";
 
@@ -9,6 +9,67 @@ export struct DeviceRow {
     ip: string,
     current: bool,
     ac: bool,
+}
+
+export struct LaptopRow {
+    id: string,
+    name: string,
+    state: string,
+    ip: string,
+}
+
+component LaptopItem inherits Rectangle {
+    in property <LaptopRow> laptop;
+    callback picked(string);
+
+    height: 72px;
+    Rectangle {
+        border-radius: Theme.radius;
+        background: touch.pressed ? Theme.key-pressed : Theme.key;
+        border-width: 1px;
+        border-color: Theme.key-border;
+        HorizontalLayout {
+            padding-left: 14px;
+            padding-right: 18px;
+            spacing: 14px;
+            VerticalLayout {
+                alignment: center;
+                Image {
+                    source: @image-url("icons/laptop.svg");
+                    colorize: Theme.fg;
+                    width: 28px;
+                    height: 28px;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 5px;
+                Text { text: root.laptop.name; color: Theme.fg; font-size: 17px; overflow: elide; }
+                Text {
+                    text: root.laptop.state == "connected" || root.laptop.state == "open" ? @tr("Connected · open desktop")
+                        : root.laptop.state == "paired" ? @tr("Paired · open desktop")
+                        : @tr("Nearby · tap to pair");
+                    color: Theme.muted;
+                    font-size: 13px;
+                    overflow: elide;
+                }
+            }
+            if root.laptop.state != "nearby": VerticalLayout {
+                alignment: center;
+                Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.accent; }
+            }
+            Text {
+                text: root.laptop.ip;
+                color: Theme.muted;
+                font-size: 12px;
+                vertical-alignment: center;
+            }
+        }
+    }
+    touch := TouchArea {
+        pointer-event(e) => { if e.kind == PointerEventKind.down { Feedback.tap(); } }
+        clicked => { root.picked(root.laptop.id); }
+    }
 }
 
 component DeviceItem inherits Rectangle {
@@ -157,6 +218,7 @@ component DeviceItem inherits Rectangle {
 // 01 · Devices: the TVs and air conditioners we know about.
 export component DevicesPage inherits Rectangle {
     in property <[DeviceRow]> devices;
+    in property <[LaptopRow]> laptops;
     in property <bool> scanning;
     in property <string> subnet;
     in property <bool> archived-view;
@@ -165,6 +227,7 @@ export component DevicesPage inherits Rectangle {
     in property <length> kb-height;
     callback menu;
     callback pick(string);
+    callback open-laptop(string);
     callback rescan;
     // Opens the Add devices drawer (add.slint, over the whole window).
     callback add();
@@ -248,7 +311,21 @@ export component DevicesPage inherits Rectangle {
                 spacing: Theme.gap;
                 // Room under the last row, so the floating buttons never cover it.
                 padding-bottom: root.footer-height + Theme.gap;
-                if root.devices.length == 0: Text {
+                if !root.archived-view: VerticalLayout {
+                    alignment: start;
+                    spacing: Theme.gap;
+                    if root.laptops.length > 0: Text {
+                        x: 8px;
+                        text: @tr("Laptops");
+                        color: Theme.muted;
+                        font-size: 19px;
+                    }
+                    for l in root.laptops: LaptopItem {
+                        laptop: l;
+                        picked(id) => { root.open-laptop(id); }
+                    }
+                }
+                if root.devices.length == 0 && (root.archived-view || root.laptops.length == 0): Text {
                     text: root.archived-view ? @tr("No archived devices") : @tr("No devices found");
                     color: Theme.muted;
                     font-size: 15px;
