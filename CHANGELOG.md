@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file. Versions fo
 
 ## [Unreleased]
 
+## [0.14.2] - 2026-12-26
+
+### Fixed
+- :bug: **Remote key ripple.** The tap ripple stays inside the key (no more bleed-out) and now shows on every remote key, including the VOL/CH rockers, D-pad and trackpad.
+- :bug: **Hold-to-repeat responds right away.** Repeatable remote keys and rockers fire on press, then keep repeating while held.
+- :bug: **Paired laptop status stays put.** Background laptop discovery no longer overwrites a paired/connected host status with a "no host found" or "select a host" message.
+
 ## [0.14.1] - 2026-12-24
 
 ### Added

@@ -122,12 +122,10 @@ component Trackpad inherits Rectangle {
 
     function send(key: string) {
         Feedback.tap();
-        if Feedback.ir {
-            root.px = touch.mouse-x;
-            root.py = touch.mouse-y;
-            root.pulse-start = animation-tick();
-            root.pulsing = true;
-        }
+        root.px = touch.mouse-x;
+        root.py = touch.mouse-y;
+        root.pulse-start = animation-tick();
+        root.pulsing = true;
         root.press(key);
     }
 

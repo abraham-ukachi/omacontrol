@@ -2579,7 +2579,10 @@ fn spawn_worker(
         for job in rx {
             match job {
                 Job::HostDiscover => {
-                    update_host_status(&weak, "discovering", "Looking for an OmaControl host…");
+                    let keep_status = store.lock().unwrap().paired_host.is_some();
+                    if !keep_status {
+                        update_host_status(&weak, "discovering", "Looking for an OmaControl host…");
+                    }
                     let weak = weak.clone();
                     let cancel = host_discovery_cancel.clone();
                     thread::spawn(move || {
@@ -2593,9 +2596,12 @@ fn spawn_worker(
                             Err(error) => {
                                 DISCOVERED_HOSTS.lock().unwrap().clear();
                                 let _ = weak.upgrade_in_event_loop(|ui| {
-                                    ui.set_hosts(ModelRc::default())
+                                    ui.set_hosts(ModelRc::default());
+                                    refresh_laptop_rows(&ui, &ui.get_host_status_code());
                                 });
-                                update_host_status(&weak, "error", &error.to_string());
+                                if !keep_status {
+                                    update_host_status(&weak, "error", &error.to_string());
+                                }
                                 return;
                             }
                         };
@@ -2612,6 +2618,9 @@ fn spawn_worker(
                             ui.set_hosts(ModelRc::from(Rc::new(VecModel::from(host_rows))));
                             refresh_laptop_rows(&ui, &ui.get_host_status_code());
                         });
+                        if keep_status {
+                            return;
+                        }
                         if !has_hosts && cancelled {
                             update_host_status(&weak, "unpaired", "");
                         } else if !has_hosts {

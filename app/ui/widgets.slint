@@ -2,7 +2,7 @@ import { Theme, Feedback } from "theme.slint";
 
 export enum KeyKind { number, operator, primary }
 
-// The IR pulse: an accent ripple from the finger and a fading accent ring, ~400 ms.
+// The tap ripple: an accent ripple from the finger and a fading accent ring.
 export component Pulse inherits Rectangle {
     in property <bool> pulsing;
     in property <duration> start;
@@ -11,9 +11,10 @@ export component Pulse inherits Rectangle {
     in property <length> radius: Theme.radius;
     // The fading ring around the whole element (off for shapes that aren't one rectangle).
     in property <bool> ring: true;
-    property <float> t: root.pulsing ? clamp((animation-tick() - root.start) / 380ms, 0, 1) : 1;
-    property <float> e: 1 - (1 - root.t) * (1 - root.t);
-    property <length> d: (root.width + root.height) * 1.25 * root.e;
+    clip: true;
+    property <float> t: root.pulsing ? clamp((animation-tick() - root.start) / 520ms, 0, 1) : 1;
+    property <float> e: 1 - (1 - root.t) * (1 - root.t) * (1 - root.t);
+    property <length> d: (root.width + root.height) * 1.35 * root.e;
 
     if root.pulsing: Rectangle {
         x: root.px - root.d / 2;
@@ -22,13 +23,13 @@ export component Pulse inherits Rectangle {
         height: root.d;
         border-radius: root.d / 2;
         background: Theme.accent;
-        opacity: (1 - root.t) * 0.38;
+        opacity: (1 - root.e) * 0.28;
     }
     if root.pulsing && root.ring: Rectangle {
         border-radius: root.radius;
-        border-width: 2px;
+        border-width: 1.5px;
         border-color: Theme.accent;
-        opacity: 1 - root.t;
+        opacity: (1 - root.t) * 0.7;
     }
 }
 
@@ -53,6 +54,7 @@ export component Key inherits Rectangle {
     property <duration> pulse-start;
     property <bool> long-press-fired;
     property <bool> repeating;
+    property <bool> fired-on-down;
 
     clip: true;
     border-radius: Theme.radius;
@@ -82,11 +84,14 @@ export component Key inherits Rectangle {
             if e.kind == PointerEventKind.down {
                 root.long-press-fired = false;
                 root.repeating = false;
+                root.fired-on-down = false;
                 Feedback.tap();
                 root.pressed();
-                if Feedback.ir {
-                    root.pulse-start = animation-tick();
-                    root.pulsing = true;
+                root.pulse-start = animation-tick();
+                root.pulsing = true;
+                if root.repeat && !root.long-press-enabled {
+                    root.fired-on-down = true;
+                    root.clicked();
                 }
             } else if e.kind == PointerEventKind.up {
                 root.released();
@@ -97,9 +102,10 @@ export component Key inherits Rectangle {
             }
         }
         clicked => {
-            let held = root.long-press-fired || root.repeating;
+            let held = root.long-press-fired || root.repeating || root.fired-on-down;
             root.long-press-fired = false;
             root.repeating = false;
+            root.fired-on-down = false;
             if !held {
                 root.clicked();
             }
@@ -136,6 +142,7 @@ export component Rocker inherits Rectangle {
     property <length> py;
     property <int> held-half;
     property <bool> repeating;
+    property <bool> fired-on-down;
 
     clip: true;
     border-radius: Theme.radius;
@@ -152,17 +159,21 @@ export component Rocker inherits Rectangle {
                 if e.kind == PointerEventKind.down {
                     root.held-half = 1;
                     root.repeating = false;
+                    root.fired-on-down = true;
                     root.tapped(self.mouse-x, self.mouse-y);
+                    root.up();
                 } else if e.kind == PointerEventKind.up {
                     root.held-half = 0;
                 } else if e.kind == PointerEventKind.cancel {
                     root.held-half = 0;
                     root.repeating = false;
+                    root.fired-on-down = false;
                 }
             }
             clicked => {
-                let repeated = root.repeating;
+                let repeated = root.repeating || root.fired-on-down;
                 root.repeating = false;
+                root.fired-on-down = false;
                 if !repeated { root.up(); }
             }
         }
@@ -178,17 +189,21 @@ export component Rocker inherits Rectangle {
                 if e.kind == PointerEventKind.down {
                     root.held-half = 2;
                     root.repeating = false;
+                    root.fired-on-down = true;
                     root.tapped(self.mouse-x, parent.height + self.mouse-y);
+                    root.down();
                 } else if e.kind == PointerEventKind.up {
                     root.held-half = 0;
                 } else if e.kind == PointerEventKind.cancel {
                     root.held-half = 0;
                     root.repeating = false;
+                    root.fired-on-down = false;
                 }
             }
             clicked => {
-                let repeated = root.repeating;
+                let repeated = root.repeating || root.fired-on-down;
                 root.repeating = false;
+                root.fired-on-down = false;
                 if !repeated { root.down(); }
             }
         }
@@ -206,12 +221,10 @@ export component Rocker inherits Rectangle {
 
     function tapped(x: length, y: length) {
         Feedback.tap();
-        if Feedback.ir {
-            root.px = x;
-            root.py = y;
-            root.pulse-start = animation-tick();
-            root.pulsing = true;
-        }
+        root.px = x;
+        root.py = y;
+        root.pulse-start = animation-tick();
+        root.pulsing = true;
     }
     Text { text: root.label; color: Theme.muted; font-size: 13px; }
 }
@@ -366,6 +379,7 @@ export component DPad inherits Rectangle {
     callback press(string);
     callback style-changed(bool);
 
+    clip: true;
     property <length> gap: Theme.gap;
     property <length> cell-w: (root.width - 2 * self.gap) / 3;
     property <length> cell-h: (root.height - 2 * self.gap) / 3;
@@ -438,10 +452,8 @@ export component DPad inherits Rectangle {
                 root.part = root.part-at(self.mouse-x, self.mouse-y);
                 if root.part != "" {
                     Feedback.tap();
-                    if Feedback.ir {
-                        root.pulse-start = animation-tick();
-                        root.pulsing = true;
-                    }
+                    root.pulse-start = animation-tick();
+                    root.pulsing = true;
                 }
             } else if e.kind == PointerEventKind.up {
                 let dx = self.mouse-x - self.pressed-x;

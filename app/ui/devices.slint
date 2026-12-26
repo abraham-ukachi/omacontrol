@@ -311,10 +311,10 @@ export component DevicesPage inherits Rectangle {
                 spacing: Theme.gap;
                 // Room under the last row, so the floating buttons never cover it.
                 padding-bottom: root.footer-height + Theme.gap;
-                if !root.archived-view: VerticalLayout {
+                if !root.archived-view && root.laptops.length > 0: VerticalLayout {
                     alignment: start;
                     spacing: Theme.gap;
-                    if root.laptops.length > 0: Text {
+                    Text {
                         x: 8px;
                         text: @tr("Laptops");
                         color: Theme.muted;
