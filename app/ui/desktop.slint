@@ -585,7 +585,8 @@ export component DesktopPage inherits Rectangle {
             title: root.host-name == "" ? @tr("Desktop") : root.host-name;
             subtitle: root.subtitle;
             online: root.open;
-            menu => { root.close(); }
+            show-back: true;
+            back => { root.close(); }
         }
         Divider { }
 

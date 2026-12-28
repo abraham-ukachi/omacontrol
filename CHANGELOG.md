@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file. Versions fo
 
 ## [Unreleased]
 
+## [0.14.3] - 2026-12-28
+
+### Added
+- :lipstick: **Bottom tabs and a desktop sidebar.** Devices, Remote, Channels and Settings are one tap away, with the TV-guide icon for Channels. On wider windows the tabs move to a left sidebar automatically.
+- :arrow_left: **Header Back with a real back stack.** Subpages (AC, AC setup and the laptop) show a Back button in the header, and closing the laptop returns to Devices.
+
+### Fixed
+- :bug: **Tap ripples stay inside their own key.** Ripples are clipped to the rounded key, each half of the VOL/CH rockers, every D-pad arrow and OK, and the trackpad.
+
 ## [0.14.2] - 2026-12-26
 
 ### Fixed

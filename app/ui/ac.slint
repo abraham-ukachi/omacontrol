@@ -496,9 +496,8 @@ export component AcPage inherits Rectangle {
     callback database-back();
     callback database-close();
     property <bool> timer-open;
-    callback menu;
+    callback back;
     callback action(string);
-    callback devices;
 
     function key-label(k: string) -> string {
         return k == "power" ? @tr("power")
@@ -518,9 +517,8 @@ export component AcPage inherits Rectangle {
             title: root.name;
             subtitle: root.status-error ? @tr("Error: {}", root.status) : root.status == "not set up yet" ? @tr("Not set up yet") : root.status == "code · IR" ? @tr("Code · IR") : root.status;
             online: root.power;
-            tappable: true;
-            title-clicked => { root.devices(); }
-            menu => { root.menu(); }
+            show-back: true;
+            back => { root.back(); }
         }
         if root.power-only: VerticalLayout {
             vertical-stretch: 1;
@@ -679,7 +677,7 @@ export component AcSetupPage inherits Rectangle {
     in-out property <bool> scan-review;
     in property <string> scan-code;
     in property <string> scan-result;
-    callback menu;
+    callback back;
     callback setup(string);
     callback scan-cancel();
     callback scan-navigate(int);
@@ -695,7 +693,7 @@ export component AcSetupPage inherits Rectangle {
 
     VerticalLayout {
         spacing: Theme.gap;
-        Header { title: @tr("New air conditioner"); subtitle: @tr("Point your phone at it"); menu => { root.menu(); } }
+        Header { title: @tr("New air conditioner"); subtitle: @tr("Point your phone at it"); show-back: true; back => { root.back(); } }
         VerticalLayout {
             padding-left: 8px;
             padding-right: 8px;

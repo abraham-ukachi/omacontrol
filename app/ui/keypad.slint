@@ -101,7 +101,6 @@ export component KeypadPage inherits Rectangle {
     callback tune(string);
     callback save-channel(string, string);
     callback remove-channel(string);
-    callback devices;
     property <bool> naming: false;
     // The channel being renamed after a long-press ("" while saving a new one).
     property <string> editing: "";
@@ -112,7 +111,6 @@ export component KeypadPage inherits Rectangle {
     in property <[string]> apps;
     in-out property <string> channel;
     in property <bool> focus-text: false;
-    callback menu;
     callback press(string);
     callback launch(string);
     callback send-text(string);
@@ -125,7 +123,7 @@ export component KeypadPage inherits Rectangle {
 
     VerticalLayout {
     spacing: Theme.gap;
-    Header { title: root.tv-name; tappable: true; title-clicked => { root.devices(); } menu => { root.menu(); } }
+    Header { title: root.tv-name; }
     VerticalLayout {
         padding-left: 8px;
         padding-right: 8px;

@@ -190,7 +190,6 @@ export component SettingsPage inherits Rectangle {
     in-out property <int> tab: 0;
     // The bottom drawer: "", "theme", "language" or "channel".
     property <string> picker;
-    callback menu;
     callback pick-theme(string);
     callback pick-language(string);
     callback open-url(string);
@@ -298,9 +297,10 @@ export component SettingsPage inherits Rectangle {
         Header {
             title: root.tab == 0 ? @tr("Settings") : root.tab == 1 ? @tr("About") : root.tab == 2 ? @tr("Feedback") : root.tab == 4 ? @tr("Updates") : @tr("Omarchy host");
             subtitle: root.tab == 0 ? "v" + root.version : @tr("Settings");
+            show-back: root.tab != 0;
+            back => { root.tab = 0; }
             tappable: root.tab != 0;
             title-clicked => { root.tab = 0; }
-            menu => { root.menu(); }
         }
         Divider { }
 

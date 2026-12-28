@@ -2706,8 +2706,7 @@ fn spawn_worker(
                         ui.set_host_air_mouse(false);
                         ui.set_host_fullscreen(false);
                         ui.set_host_landscape(false);
-                        ui.set_page(6);
-                        ui.set_settings_tab(3);
+                        ui.set_page(0);
                     });
                 }
                 Job::HostDesktop(job) => {
@@ -3503,8 +3502,7 @@ fn run_desktop_session(
         ui.set_host_air_mouse(false);
         ui.set_host_fullscreen(false);
         ui.set_host_landscape(false);
-        ui.set_page(6);
-        ui.set_settings_tab(3);
+        ui.set_page(0);
         ui.set_host_frame(slint::Image::default());
     });
 }
@@ -4028,7 +4026,6 @@ mod localization_tests {
             include_str!("../ui/app.slint"),
             include_str!("../ui/devices.slint"),
             include_str!("../ui/keypad.slint"),
-            include_str!("../ui/menu.slint"),
             include_str!("../ui/remote.slint"),
             include_str!("../ui/scanner.slint"),
             include_str!("../ui/settings.slint"),

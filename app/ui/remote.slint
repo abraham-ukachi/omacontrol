@@ -117,7 +117,7 @@ component Trackpad inherits Rectangle {
         border-width: 1px;
         border-color: Theme.accent;
     }
-    Pulse { pulsing: root.pulsing; start: root.pulse-start; px: root.px; py: root.py; }
+    Pulse { corner-radius: Theme.radius; pulsing: root.pulsing; start: root.pulse-start; px: root.px; py: root.py; }
     Timer { interval: 420ms; running: root.pulsing; triggered => { root.pulsing = false; } }
 
     function send(key: string) {
@@ -181,12 +181,10 @@ export component RemotePage inherits Rectangle {
     in property <bool> voice-active;
     in property <string> voice-status-code;
     in property <string> voice-status-detail;
-    callback menu;
     callback press(string);
     callback keypad;
     callback voice-start;
     callback voice-stop;
-    callback devices;
     callback send-text(string);
     // Saved channels, one tap away in the number pad.
     in property <[ChannelRow]> channels;
@@ -273,7 +271,7 @@ export component RemotePage inherits Rectangle {
 
     if root.pairing: VerticalLayout {
         spacing: Theme.gap;
-        Header { title: root.tv-name; subtitle: root.localized-status(); online: root.online; tappable: true; title-clicked => { root.devices(); } menu => { root.menu(); } }
+        Header { title: root.tv-name; subtitle: root.localized-status(); online: root.online; }
         Divider { }
         VerticalLayout {
             spacing: Theme.gap;
@@ -316,7 +314,7 @@ export component RemotePage inherits Rectangle {
     VerticalLayout {
         visible: !root.pairing;
         spacing: Theme.gap;
-        Header { title: root.tv-name; subtitle: root.localized-status(); online: root.online; tappable: true; title-clicked => { root.devices(); } menu => { root.menu(); } }
+        Header { title: root.tv-name; subtitle: root.localized-status(); online: root.online; }
         Divider { }
         HorizontalLayout {
             height: 58px;

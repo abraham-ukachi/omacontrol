@@ -225,7 +225,6 @@ export component DevicesPage inherits Rectangle {
     in property <string> ip-address;
     in property <length> kb-top;
     in property <length> kb-height;
-    callback menu;
     callback pick(string);
     callback open-laptop(string);
     callback rescan;
@@ -255,7 +254,7 @@ export component DevicesPage inherits Rectangle {
 
     VerticalLayout {
         spacing: Theme.gap;
-        Header { title: @tr("Devices"); subtitle: root.ip-address; menu => { root.menu(); } }
+        Header { title: @tr("Devices"); subtitle: root.ip-address; }
         if !root.scanning && !root.archived-view: VerticalLayout {
             padding: 8px;
             padding-top: 22px;

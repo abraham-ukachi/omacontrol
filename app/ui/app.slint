@@ -3,7 +3,6 @@ import { Theme, Feedback } from "theme.slint";
 import { DevicesPage, DeviceRow, LaptopRow } from "devices.slint";
 import { RemotePage } from "remote.slint";
 import { KeypadPage, ChannelRow } from "keypad.slint";
-import { MenuPage } from "menu.slint";
 import { AcPage, AcSetupPage, AcLearned, NecScanOverlay, DatabaseSheet } from "ac.slint";
 import { AddSheet, AddItem, AddNearby, AddChip, AddProbeRow } from "add.slint";
 import { SettingsPage, PairedPhoneRow } from "settings.slint";
@@ -13,7 +12,61 @@ import { Confirm } from "widgets.slint";
 
 export { Theme, Feedback, DeviceRow, LaptopRow, ChannelRow, AcLearned, PairRequestWindow, PairedPhoneRow, AddItem, AddNearby, AddChip, AddProbeRow }
 
-// Pages: 0 Devices · 1 Remote · 2 Channels & apps · 3 Menu · 4 AC · 5 AC setup · 6 Settings · 7 Host desktop
+// One navigation tab: icon over label, accent dot when current.
+component NavTab inherits Rectangle {
+    in property <string> label;
+    in property <image> icon;
+    in property <bool> active: false;
+    in property <bool> sidebar: false;
+    callback clicked;
+
+    height: 60px;
+    border-radius: Theme.radius;
+    background: root.sidebar
+        ? (root.active ? Theme.operator : (touch.pressed ? Theme.key-pressed : transparent))
+        : transparent;
+    animate background { duration: 90ms; }
+
+    VerticalLayout {
+        alignment: center;
+        spacing: 5px;
+        Image {
+            source: root.icon;
+            colorize: root.active ? Theme.accent : Theme.muted;
+            width: 23px;
+            height: 23px;
+        }
+        Text {
+            text: root.label;
+            color: root.active ? Theme.accent : Theme.muted;
+            font-size: 11px;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+    if root.active && root.sidebar: Rectangle {
+        x: 0px;
+        y: (parent.height - self.height) / 2;
+        width: 3px;
+        height: 26px;
+        border-radius: 1.5px;
+        background: Theme.accent;
+    }
+    if root.active && !root.sidebar: Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: parent.height - 5px;
+        width: 4px;
+        height: 4px;
+        border-radius: 2px;
+        background: Theme.accent;
+    }
+    touch := TouchArea {
+        pointer-event(e) => { if e.kind == PointerEventKind.down { Feedback.tap(); } }
+        clicked => { root.clicked(); }
+    }
+}
+
+// Pages: 0 Devices · 1 Remote · 2 Channels · 4 AC · 5 AC setup · 6 Settings · 7 Host desktop
 export component AppWindow inherits Window {
     title: "OmaControl";
     preferred-width: 400px;
@@ -22,10 +75,41 @@ export component AppWindow inherits Window {
     default-font-family: "iA Writer Mono S";
 
     in-out property <int> page: 0;
-    property <int> back-page: 0;
+    property <[int]> history;
+    property <int> last-page: 0;
+    property <bool> navigating-back: false;
     in-out property <bool> archived-view: false;
     in property <length> inset-top: 0px;
     in property <length> inset-bottom: 0px;
+    property <length> safe-top: max(root.inset-top, root.safe-area-insets.top);
+    property <length> safe-bottom: max(root.inset-bottom, root.safe-area-insets.bottom);
+    property <bool> wide: root.width >= 720px;
+    property <bool> show-tabs: root.page == 0 || root.page == 1 || root.page == 2 || root.page == 6;
+    property <bool> sidebar: root.show-tabs && root.wide;
+    property <bool> bottom-tabs: root.show-tabs && !root.wide;
+    property <int> active-tab: root.page == 0 ? 0 : root.page == 1 ? 1 : root.page == 2 ? 2 : 3;
+    property <length> side-width: root.sidebar ? 112px : 0px;
+    property <length> tabs-height: root.bottom-tabs ? 64px : 0px;
+
+    changed page => {
+        if (root.navigating-back) {
+            root.navigating-back = false;
+        } else {
+            let previous = root.last-page;
+            let next = root.page;
+            if (next == 0 || next == 1 || next == 2 || next == 6) {
+                root.history = [];
+            } else if (previous == 5 && next == 4) {
+                let n = root.history.length;
+                if (n > 0 && root.history[n - 1] == 4) {
+                    root.history.remove(n - 1);
+                }
+            } else if (root.history.length == 0 || root.history[root.history.length - 1] != previous) {
+                root.history.push(previous);
+            }
+        }
+        root.last-page = root.page;
+    }
 
     in property <[DeviceRow]> devices;
     in property <[LaptopRow]> laptop-devices;
@@ -279,18 +363,40 @@ export component AppWindow inherits Window {
     callback host-set-brightness(float);
     callback host-focus-monitor(int);
 
-    function open-menu() {
-        root.back-page = root.page;
-        root.page = 3;
+    function go-tab(tab: int) {
+        root.history = [];
+        if (tab == 0) {
+            root.page = 0;
+        } else if (tab == 1) {
+            root.page = root.current-is-ac ? 4 : 1;
+        } else if (tab == 2) {
+            root.page = 2;
+        } else {
+            root.settings-tab = 0;
+            root.page = 6;
+        }
+    }
+
+    function go-back() {
+        let n = root.history.length;
+        let target = n > 0 ? root.history[n - 1] : 0;
+        if (target == root.page) {
+            return;
+        }
+        if (n > 0) {
+            root.history.remove(n - 1);
+        }
+        root.navigating-back = true;
+        root.page = target;
     }
 
     Rectangle {
-        x: 20px;
-        property <length> top: max(root.inset-top, root.safe-area-insets.top);
-        property <length> bottom: max(root.inset-bottom, root.safe-area-insets.bottom);
+        x: 20px + root.side-width;
+        property <length> top: root.safe-top;
+        property <length> bottom: root.safe-bottom;
         y: self.top + 8px;
-        width: root.width - 40px;
-        height: root.height - self.top - self.bottom - 28px;
+        width: root.width - 40px - root.side-width;
+        height: root.height - self.top - self.bottom - 28px - root.tabs-height;
 
         if root.page == 0: DevicesPage {
             devices: root.devices;
@@ -301,7 +407,6 @@ export component AppWindow inherits Window {
             archived-view <=> root.archived-view;
             kb-top: root.virtual-keyboard-position.y;
             kb-height: root.virtual-keyboard-size.height;
-            menu => { root.open-menu(); }
             pick(i) => { root.pick(i); }
             open-laptop(id) => { root.open-laptop(id); }
             rescan => { root.rescan(); }
@@ -328,12 +433,10 @@ export component AppWindow inherits Window {
             voice-active: root.voice-active;
             voice-status-code: root.voice-status-code;
             voice-status-detail: root.voice-status-detail;
-            menu => { root.open-menu(); }
             press(k) => { root.press(k); }
-            keypad => { root.page = 2; }
+            keypad => { root.go-tab(2); }
             voice-start => { root.voice-start(); }
             voice-stop => { root.voice-stop(); }
-            devices => { root.page = 0; }
             send-text(t) => { root.send-text(t); }
             channels: root.channels;
             tune(n) => { root.tune(n); }
@@ -369,11 +472,9 @@ export component AppWindow inherits Window {
         if root.page == 2: KeypadPage {
             tv-name: root.tv-name;
             apps: root.apps;
-            menu => { root.open-menu(); }
             press(k) => { root.press(k); }
             launch(a) => { root.launch(a); }
             send-text(t) => { root.send-text(t); }
-            devices => { root.page = 0; }
             channels: root.channels;
             tune(n) => { root.tune(n); }
             save-channel(n, name) => { root.save-channel(n, name); }
@@ -428,9 +529,8 @@ export component AppWindow inherits Window {
             database-query-changed(text) => { root.ac-database-query-changed(text); }
             database-back => { root.ac-database-back(); }
             database-close => { root.ac-database-close(); }
-            menu => { root.open-menu(); }
+            back => { root.go-back(); }
             action(a) => { root.ac-action(a); }
-            devices => { root.page = 0; }
         }
         if root.page == 5: AcSetupPage {
             protocol: root.ac-setup-protocol;
@@ -447,7 +547,7 @@ export component AppWindow inherits Window {
             scan-review <=> root.ac-scan-review;
             scan-code: root.ac-scan-code;
             scan-result: root.ac-scan-result;
-            menu => { root.open-menu(); }
+            back => { root.go-back(); }
             setup(s) => { root.ac-setup(s); }
             scan-cancel => { root.ac-scan-cancel(); }
             scan-navigate(i) => { root.ac-scan-navigate(i); }
@@ -472,14 +572,6 @@ export component AppWindow inherits Window {
             back => { root.ac-database-back(); }
             close => { root.ac-database-close(); }
         }
-        if root.page == 3: MenuPage {
-            version: root.version;
-            close => { root.page = root.back-page; }
-            goto(i) => {
-                if i == 6 { root.settings-tab = 0; }
-                root.page = i == 1 && root.current-is-ac ? 4 : i;
-            }
-        }
         if root.page == 6: SettingsPage {
             themes: root.themes;
             languages: root.languages;
@@ -487,7 +579,6 @@ export component AppWindow inherits Window {
             version: root.version;
             ip-address: root.ip-address;
             tab <=> root.settings-tab;
-            menu => { root.open-menu(); }
             pick-theme(t) => { root.pick-theme(t); }
             pick-language(l) => { root.pick-language(l); }
             open-url(u) => { root.open-url(u); }
@@ -523,6 +614,107 @@ export component AppWindow inherits Window {
             update-check => { root.update-check(); }
             update-now => { root.update-now(); }
             kb-height: root.virtual-keyboard-size.height;
+        }
+    }
+
+    if root.sidebar: Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 112px;
+        height: root.height;
+        background: Theme.bg;
+        Rectangle {
+            x: parent.width - 1px;
+            y: root.safe-top;
+            width: 1px;
+            height: root.height - root.safe-top - root.safe-bottom;
+            background: Theme.divider;
+        }
+        VerticalLayout {
+            x: 10px;
+            y: root.safe-top + 16px;
+            width: parent.width - 21px;
+            height: parent.height - root.safe-top - root.safe-bottom - 32px;
+            spacing: 6px;
+            alignment: start;
+            NavTab {
+                sidebar: true;
+                label: @tr("Devices");
+                icon: @image-url("icons/devices.svg");
+                active: root.active-tab == 0;
+                clicked => { root.go-tab(0); }
+            }
+            NavTab {
+                sidebar: true;
+                label: @tr("Remote");
+                icon: @image-url("icons/remote.svg");
+                active: root.active-tab == 1;
+                clicked => { root.go-tab(1); }
+            }
+            NavTab {
+                sidebar: true;
+                label: @tr("Channels");
+                icon: @image-url("icons/channels.svg");
+                active: root.active-tab == 2;
+                clicked => { root.go-tab(2); }
+            }
+            NavTab {
+                sidebar: true;
+                label: @tr("Settings");
+                icon: @image-url("icons/sliders.svg");
+                active: root.active-tab == 3;
+                clicked => { root.go-tab(3); }
+            }
+        }
+    }
+
+    if root.bottom-tabs: Rectangle {
+        x: 0px;
+        y: root.height - root.safe-bottom - 64px;
+        width: root.width;
+        height: 64px + root.safe-bottom;
+        background: Theme.bg;
+        Rectangle {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: 1px;
+            background: Theme.divider;
+        }
+        HorizontalLayout {
+            x: 8px;
+            y: 4px;
+            width: parent.width - 16px;
+            height: 60px;
+            spacing: 4px;
+            NavTab {
+                horizontal-stretch: 1;
+                label: @tr("Devices");
+                icon: @image-url("icons/devices.svg");
+                active: root.active-tab == 0;
+                clicked => { root.go-tab(0); }
+            }
+            NavTab {
+                horizontal-stretch: 1;
+                label: @tr("Remote");
+                icon: @image-url("icons/remote.svg");
+                active: root.active-tab == 1;
+                clicked => { root.go-tab(1); }
+            }
+            NavTab {
+                horizontal-stretch: 1;
+                label: @tr("Channels");
+                icon: @image-url("icons/channels.svg");
+                active: root.active-tab == 2;
+                clicked => { root.go-tab(2); }
+            }
+            NavTab {
+                horizontal-stretch: 1;
+                label: @tr("Settings");
+                icon: @image-url("icons/sliders.svg");
+                active: root.active-tab == 3;
+                clicked => { root.go-tab(3); }
+            }
         }
     }
 

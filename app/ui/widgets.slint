@@ -11,7 +11,16 @@ export component Pulse inherits Rectangle {
     in property <length> radius: Theme.radius;
     // The fading ring around the whole element (off for shapes that aren't one rectangle).
     in property <bool> ring: true;
+    in property <length> corner-radius: 0px;
+    in property <length> top-left-radius: root.corner-radius;
+    in property <length> top-right-radius: root.corner-radius;
+    in property <length> bottom-left-radius: root.corner-radius;
+    in property <length> bottom-right-radius: root.corner-radius;
     clip: true;
+    border-top-left-radius: root.top-left-radius;
+    border-top-right-radius: root.top-right-radius;
+    border-bottom-left-radius: root.bottom-left-radius;
+    border-bottom-right-radius: root.bottom-right-radius;
     property <float> t: root.pulsing ? clamp((animation-tick() - root.start) / 520ms, 0, 1) : 1;
     property <float> e: 1 - (1 - root.t) * (1 - root.t) * (1 - root.t);
     property <length> d: (root.width + root.height) * 1.35 * root.e;
@@ -65,7 +74,7 @@ export component Key inherits Rectangle {
         : (touch.pressed ? Theme.key-pressed : Theme.key);
     animate background { duration: 90ms; }
 
-    Pulse { pulsing: root.pulsing; start: root.pulse-start; px: touch.pressed-x; py: touch.pressed-y; }
+    Pulse { corner-radius: Theme.radius; pulsing: root.pulsing; start: root.pulse-start; px: touch.pressed-x; py: touch.pressed-y; }
     if !root.has-icon: Text {
         text: root.label;
         color: root.kind == KeyKind.primary ? Theme.bg : Theme.fg;
@@ -141,6 +150,7 @@ export component Rocker inherits Rectangle {
     property <length> px;
     property <length> py;
     property <int> held-half;
+    property <int> pulse-half;
     property <bool> repeating;
     property <bool> fired-on-down;
 
@@ -208,7 +218,28 @@ export component Rocker inherits Rectangle {
             }
         }
     }
-    Pulse { pulsing: root.pulsing; start: root.pulse-start; px: root.px; py: root.py; }
+    Pulse {
+        y: 0;
+        height: parent.height / 2;
+        top-left-radius: Theme.radius;
+        top-right-radius: Theme.radius;
+        ring: false;
+        pulsing: root.pulsing && root.pulse-half == 1;
+        start: root.pulse-start;
+        px: root.px;
+        py: root.py;
+    }
+    Pulse {
+        y: parent.height / 2;
+        height: parent.height / 2;
+        bottom-left-radius: Theme.radius;
+        bottom-right-radius: Theme.radius;
+        ring: false;
+        pulsing: root.pulsing && root.pulse-half == 2;
+        start: root.pulse-start;
+        px: root.px;
+        py: root.py - parent.height / 2;
+    }
     Timer {
         interval: root.repeating ? 130ms : 380ms;
         running: root.held-half != 0;
@@ -223,29 +254,11 @@ export component Rocker inherits Rectangle {
         Feedback.tap();
         root.px = x;
         root.py = y;
+        root.pulse-half = y < root.height / 2 ? 1 : 2;
         root.pulse-start = animation-tick();
         root.pulsing = true;
     }
     Text { text: root.label; color: Theme.muted; font-size: 13px; }
-}
-
-// Three offset lines, top right, like Omacalc's menu button.
-export component Hamburger inherits Rectangle {
-    callback clicked;
-    width: 44px;
-    height: 44px;
-    VerticalLayout {
-        alignment: center;
-        spacing: 6px;
-        for w in [30px, 22px, 30px]: HorizontalLayout {
-            alignment: end;
-            Rectangle { width: w; height: 2px; border-radius: 1px; background: Theme.fg; opacity: 0.55; }
-        }
-    }
-    TouchArea {
-        pointer-event(e) => { if e.kind == PointerEventKind.down { Feedback.tap(); } }
-        clicked => { root.clicked(); }
-    }
 }
 
 export component Divider inherits Rectangle {
@@ -253,21 +266,43 @@ export component Divider inherits Rectangle {
     background: Theme.divider;
 }
 
-// The page title, an optional subtitle with the accent dot, and the menu button.
-// With `tappable`, a tap on the title (a device's name) goes back to the devices list.
+// The page title, an optional subtitle with the accent dot, and the back button on subpages.
+// With `tappable`, a tap on the title (a Settings tab's title) goes back to the Settings list.
 export component Header inherits HorizontalLayout {
     in property <string> title;
     in property <string> subtitle;
     in property <bool> online: false;
     in property <bool> tappable: false;
-    callback menu;
+    in property <bool> show-back: false;
+    callback back;
     callback title-clicked;
 
     padding-left: 8px;
     padding-right: 8px;
     padding-top: 18px;
     padding-bottom: 6px;
+    spacing: 8px;
+    if root.show-back: VerticalLayout {
+        alignment: center;
+        Rectangle {
+            width: 40px;
+            height: 40px;
+            border-radius: 20px;
+            background: back-touch.pressed ? Theme.operator-pressed : Theme.operator;
+            Image {
+                source: @image-url("icons/left.svg");
+                colorize: Theme.fg;
+                width: 18px;
+                height: 18px;
+            }
+            back-touch := TouchArea {
+                pointer-event(e) => { if e.kind == PointerEventKind.down { Feedback.tap(); } }
+                clicked => { root.back(); }
+            }
+        }
+    }
     VerticalLayout {
+        horizontal-stretch: 1;
         spacing: 6px;
         alignment: center;
         HorizontalLayout {
@@ -292,7 +327,6 @@ export component Header inherits HorizontalLayout {
             Text { text: root.subtitle; color: Theme.muted; font-size: 14px; overflow: elide; wrap: no-wrap; }
         }
     }
-    Hamburger { clicked => { root.menu(); } }
 }
 
 // "Are you sure?" over the whole page: a dimmed backdrop and a card with Cancel and a primary action.
@@ -338,11 +372,21 @@ component RingSegment inherits Rectangle {
     in property <length> inner;
     in property <bool> down;
     in property <image> icon;
+    in property <bool> pulsing;
+    in property <duration> start;
+    in property <length> px;
+    in property <length> py;
     property <angle> half: 45deg - 4deg;
     property <float> cx: root.width / 2px;
     property <float> cy: root.height / 2px;
     property <float> ro: root.outer / 1px;
     property <float> ri: root.inner / 1px;
+    property <float> t: root.pulsing ? clamp((animation-tick() - root.start) / 520ms, 0, 1) : 1;
+    property <float> e: 1 - (1 - root.t) * (1 - root.t) * (1 - root.t);
+    // Distance of the tap from the D-pad centre, in pixels.
+    property <float> pr: sqrt(pow(root.px / 1px - root.cx, 2) + pow(root.py / 1px - root.cy, 2));
+    property <float> pulse-ri: max(root.ri, min(root.pr, root.ro) - (root.ro - root.ri) * 0.42 * root.e);
+    property <float> pulse-ro: min(root.ro, max(root.pr, root.ri) + (root.ro - root.ri) * 0.85 * root.e);
 
     Path {
         width: root.width;
@@ -356,6 +400,20 @@ component RingSegment inherits Rectangle {
         ArcTo { x: root.cx + root.ro * cos(root.angle + root.half); y: root.cy + root.ro * sin(root.angle + root.half); radius-x: root.ro; radius-y: root.ro; sweep: true; }
         LineTo { x: root.cx + root.ri * cos(root.angle + root.half); y: root.cy + root.ri * sin(root.angle + root.half); }
         ArcTo { x: root.cx + root.ri * cos(root.angle - root.half); y: root.cy + root.ri * sin(root.angle - root.half); radius-x: root.ri; radius-y: root.ri; sweep: false; }
+        Close { }
+    }
+    // The ripple is itself an annular sector, so it cannot cross into OK or a neighbour.
+    if root.pulsing: Path {
+        width: root.width;
+        height: root.height;
+        viewbox-width: root.width / 1px;
+        viewbox-height: root.height / 1px;
+        fill: Theme.accent;
+        opacity: (1 - root.e) * 0.34;
+        MoveTo { x: root.cx + root.pulse-ro * cos(root.angle - root.half); y: root.cy + root.pulse-ro * sin(root.angle - root.half); }
+        ArcTo { x: root.cx + root.pulse-ro * cos(root.angle + root.half); y: root.cy + root.pulse-ro * sin(root.angle + root.half); radius-x: root.pulse-ro; radius-y: root.pulse-ro; sweep: true; }
+        LineTo { x: root.cx + root.pulse-ri * cos(root.angle + root.half); y: root.cy + root.pulse-ri * sin(root.angle + root.half); }
+        ArcTo { x: root.cx + root.pulse-ri * cos(root.angle - root.half); y: root.cy + root.pulse-ri * sin(root.angle - root.half); radius-x: root.pulse-ri; radius-y: root.pulse-ri; sweep: false; }
         Close { }
     }
     Image {
@@ -387,6 +445,7 @@ export component DPad inherits Rectangle {
     property <length> inner: self.outer * 0.42;
     // The part under the finger ("" outside every key), and whether the finger is swiping.
     property <string> part;
+    property <string> pulse-part;
     property <bool> swiping;
     property <bool> repeating;
     property <bool> pulsing;
@@ -412,6 +471,15 @@ export component DPad inherits Rectangle {
                 ? (root.part == "ok" ? Theme.primary-pressed : Theme.fg)
                 : (root.part == k.id ? Theme.key-pressed : Theme.key);
             animate background { duration: 90ms; }
+            // Each key clips its own ripple so a tap never bleeds into a neighbour.
+            Pulse {
+                corner-radius: Theme.radius;
+                ring: false;
+                pulsing: root.pulsing && root.pulse-part == k.id && !root.round;
+                start: root.pulse-start;
+                px: touch.pressed-x - k.col * (root.cell-w + root.gap);
+                py: touch.pressed-y - k.row * (root.cell-h + root.gap);
+            }
             if k.id == "ok": Text { text: @tr("OK"); color: Theme.bg; font-size: 22px; }
             if k.id != "ok": Image {
                 width: 30px;
@@ -427,22 +495,58 @@ export component DPad inherits Rectangle {
 
     // Round: a ring of four arcs around a round OK.
     if root.round: Rectangle {
-        RingSegment { angle: 270deg; outer: root.outer; inner: root.inner + root.gap / 2; down: root.part == "up"; icon: @image-url("icons/up.svg"); }
-        RingSegment { angle: 0deg; outer: root.outer; inner: root.inner + root.gap / 2; down: root.part == "right"; icon: @image-url("icons/right.svg"); }
-        RingSegment { angle: 90deg; outer: root.outer; inner: root.inner + root.gap / 2; down: root.part == "down"; icon: @image-url("icons/down.svg"); }
-        RingSegment { angle: 180deg; outer: root.outer; inner: root.inner + root.gap / 2; down: root.part == "left"; icon: @image-url("icons/left.svg"); }
+        RingSegment {
+            angle: 270deg; outer: root.outer; inner: root.inner + root.gap / 2;
+            down: root.part == "up"; icon: @image-url("icons/up.svg");
+            pulsing: root.pulsing && root.pulse-part == "up"; start: root.pulse-start;
+            px: touch.pressed-x; py: touch.pressed-y;
+        }
+        RingSegment {
+            angle: 0deg; outer: root.outer; inner: root.inner + root.gap / 2;
+            down: root.part == "right"; icon: @image-url("icons/right.svg");
+            pulsing: root.pulsing && root.pulse-part == "right"; start: root.pulse-start;
+            px: touch.pressed-x; py: touch.pressed-y;
+        }
+        RingSegment {
+            angle: 90deg; outer: root.outer; inner: root.inner + root.gap / 2;
+            down: root.part == "down"; icon: @image-url("icons/down.svg");
+            pulsing: root.pulsing && root.pulse-part == "down"; start: root.pulse-start;
+            px: touch.pressed-x; py: touch.pressed-y;
+        }
+        RingSegment {
+            angle: 180deg; outer: root.outer; inner: root.inner + root.gap / 2;
+            down: root.part == "left"; icon: @image-url("icons/left.svg");
+            pulsing: root.pulsing && root.pulse-part == "left"; start: root.pulse-start;
+            px: touch.pressed-x; py: touch.pressed-y;
+        }
         Rectangle {
+            x: (parent.width - (root.inner * 2 - root.gap / 2)) / 2;
+            y: (parent.height - (root.inner * 2 - root.gap / 2)) / 2;
             width: root.inner * 2 - root.gap / 2;
             height: self.width;
             border-radius: self.width / 2;
             background: root.part == "ok" ? Theme.primary-pressed : Theme.fg;
             animate background { duration: 90ms; }
+            Pulse {
+                corner-radius: parent.width / 2;
+                ring: false;
+                pulsing: root.pulsing && root.pulse-part == "ok";
+                start: root.pulse-start;
+                px: touch.pressed-x - parent.x;
+                py: touch.pressed-y - parent.y;
+            }
             Text { text: @tr("OK"); color: Theme.bg; font-size: 22px; }
         }
     }
 
-    Pulse { ring: false; pulsing: root.pulsing; start: root.pulse-start; px: touch.pressed-x; py: touch.pressed-y; }
-    Timer { interval: 420ms; running: root.pulsing; triggered => { root.pulsing = false; } }
+    Timer {
+        interval: 420ms;
+        running: root.pulsing;
+        triggered => {
+            root.pulsing = false;
+            root.pulse-part = "";
+        }
+    }
 
     touch := TouchArea {
         pointer-event(e) => {
@@ -450,6 +554,7 @@ export component DPad inherits Rectangle {
                 root.swiping = false;
                 root.repeating = false;
                 root.part = root.part-at(self.mouse-x, self.mouse-y);
+                root.pulse-part = root.part;
                 if root.part != "" {
                     Feedback.tap();
                     root.pulse-start = animation-tick();

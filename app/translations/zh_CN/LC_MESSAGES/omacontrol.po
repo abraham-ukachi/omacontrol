@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.14.2\n"
+"Project-Id-Version: OmaControl 0.14.3\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Simplified Chinese\n"
@@ -115,8 +115,8 @@ msgstr "频道"
 msgid "Channel {} won't be saved anymore. You can always save it again."
 msgstr "频道 {} 将不再保存。您随时可以重新保存。"
 
-msgid "Channels & apps"
-msgstr "频道和应用"
+msgid "Channels"
+msgstr "频道"
 
 msgid "Code {} of {}"
 msgstr "代码 {} / {}"
