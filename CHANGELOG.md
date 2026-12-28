@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file. Versions fo
 
 ## [Unreleased]
 
+## [0.14.4] - 2026-12-28
+
+### Fixed
+- :bug: **Navigation tabs span the full width.** Fixed a layout constraint where the 23px tab icon squeezed all four tabs to the left in both the bottom bar and the desktop sidebar. Bottom tabs now share four equal-width slots with cleaner active-dot spacing.
+
 ## [0.14.3] - 2026-12-28
 
 ### Added

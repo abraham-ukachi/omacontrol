@@ -21,6 +21,7 @@ component NavTab inherits Rectangle {
     callback clicked;
 
     height: 60px;
+    min-width: 0px;
     border-radius: Theme.radius;
     background: root.sidebar
         ? (root.active ? Theme.operator : (touch.pressed ? Theme.key-pressed : transparent))
@@ -28,13 +29,22 @@ component NavTab inherits Rectangle {
     animate background { duration: 90ms; }
 
     VerticalLayout {
+        width: parent.width;
+        height: parent.height;
         alignment: center;
-        spacing: 5px;
-        Image {
-            source: root.icon;
-            colorize: root.active ? Theme.accent : Theme.muted;
-            width: 23px;
+        spacing: 4px;
+        padding-top: root.sidebar ? 0px : 2px;
+        padding-bottom: root.sidebar ? 0px : 6px;
+        padding-left: 2px;
+        padding-right: 2px;
+        Rectangle {
             height: 23px;
+            Image {
+                source: root.icon;
+                colorize: root.active ? Theme.accent : Theme.muted;
+                width: 23px;
+                height: 23px;
+            }
         }
         Text {
             text: root.label;
@@ -54,7 +64,7 @@ component NavTab inherits Rectangle {
     }
     if root.active && !root.sidebar: Rectangle {
         x: (parent.width - self.width) / 2;
-        y: parent.height - 5px;
+        y: parent.height - 6px;
         width: 4px;
         height: 4px;
         border-radius: 2px;
@@ -681,35 +691,39 @@ export component AppWindow inherits Window {
             height: 1px;
             background: Theme.divider;
         }
-        HorizontalLayout {
+        Rectangle {
             x: 8px;
             y: 4px;
             width: parent.width - 16px;
             height: 60px;
-            spacing: 4px;
+            property <length> tab-w: (self.width - 12px) / 4;
             NavTab {
-                horizontal-stretch: 1;
+                x: 0px;
+                width: parent.tab-w;
                 label: @tr("Devices");
                 icon: @image-url("icons/devices.svg");
                 active: root.active-tab == 0;
                 clicked => { root.go-tab(0); }
             }
             NavTab {
-                horizontal-stretch: 1;
+                x: parent.tab-w + 4px;
+                width: parent.tab-w;
                 label: @tr("Remote");
                 icon: @image-url("icons/remote.svg");
                 active: root.active-tab == 1;
                 clicked => { root.go-tab(1); }
             }
             NavTab {
-                horizontal-stretch: 1;
+                x: 2 * (parent.tab-w + 4px);
+                width: parent.tab-w;
                 label: @tr("Channels");
                 icon: @image-url("icons/channels.svg");
                 active: root.active-tab == 2;
                 clicked => { root.go-tab(2); }
             }
             NavTab {
-                horizontal-stretch: 1;
+                x: 3 * (parent.tab-w + 4px);
+                width: parent.tab-w;
                 label: @tr("Settings");
                 icon: @image-url("icons/sliders.svg");
                 active: root.active-tab == 3;
