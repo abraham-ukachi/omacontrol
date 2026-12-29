@@ -1,0 +1,1005 @@
+/// Console shell, devices page, TV remote page and channels page.
+namespace omacontrol_island
+
+fn page_key(mode: Mode) -> str {
+    match mode {
+        .Devices => "devices",
+        .Remote => "remote",
+        .Channels => "channels",
+        .Ac => "ac",
+        .Laptop => "laptop",
+        .Account => "account",
+        .Settings => "settings",
+        _ => "",
+    }
+}
+
+fn nav_link(active: str, page: str, href: str, label: str, ic: str, mut v: web.View<Msg>) {
+    v.a(href, { v =>
+        v.data("page", page)
+        if active == page { v.attr("aria-current", "page") }
+        v.span { v =>
+            v.aria_hidden()
+            icon(mut v, ic)
+        }
+        v.text(label)
+    })
+}
+
+fn tab_link(active: str, page: str, href: str, label: str, ic: str, mut v: web.View<Msg>) {
+    v.a(href, { v =>
+        v.data("page", page)
+        if active == page { v.attr("aria-current", "page") }
+        v.span { v =>
+            v.aria_hidden()
+            icon(mut v, ic)
+        }
+        v.span { v => v.text(label) }
+    })
+}
+
+fn app_side(s: State, info: oc_core.LicenseInfo, active: str, mut v: web.View<Msg>) {
+    v.aside { v =>
+        v.class("app-side")
+        v.a("../index.html", { v =>
+            v.class("brand app-brand")
+            v.aria_label("OmaControl — home")
+            v.img(s.icon_url.clone(), "", { v =>
+                v.class("brand__icon")
+                v.width_attr("28")
+                v.height_attr("28")
+            })
+            v.span { v => v.class("brand__name"); v.text("OmaControl") }
+        })
+        v.nav { v =>
+            v.class("app-nav")
+            v.aria_label("Console")
+            nav_link(active, "devices", "devices.html", "Devices", "devices", mut v)
+            nav_link(active, "remote", "remote.html", "TV remote", "remote", mut v)
+            nav_link(active, "channels", "channels.html", "Channels", "channels", mut v)
+            nav_link(active, "ac", "ac.html", "Air conditioner", "ac", mut v)
+            nav_link(active, "laptop", "laptop.html", "Oomarchy laptop", "laptop", mut v)
+            nav_link(active, "account", "account.html", "Account & license", "account", mut v)
+            nav_link(active, "settings", "settings.html", "Settings", "settings", mut v)
+        }
+        v.div { v =>
+            v.class("app-side__foot")
+            v.div { v =>
+                v.class("plan-mini")
+                v.p { v => v.class("plan-mini__label"); v.text("Your license") }
+                v.p { v => v.class("plan-mini__name"); v.text(info.label.clone()) }
+                if info.status == "monthly" {
+                    v.div { v =>
+                        v.class("meter")
+                        v.span { v => v.style_attr("width: ${info.percent}%") }
+                    }
+                    v.p { v =>
+                        v.class("plan-mini__sub")
+                        v.text("${oc_core.euro(info.paid)} of €24 paid · ${oc_core.euro(info.remaining)} left")
+                    }
+                } else if info.status == "trial" {
+                    v.div { v =>
+                        v.class("meter")
+                        v.span { v => v.style_attr("width: ${info.percent}%") }
+                    }
+                    v.p { v => v.class("plan-mini__sub"); v.text("${info.days_left} days left") }
+                } else if info.status == "lifetime" {
+                    v.p { v => v.class("plan-mini__sub"); v.text("Lifetime license · no ads") }
+                } else {
+                    v.p { v => v.class("plan-mini__sub"); v.text("Ads are on") }
+                }
+            }
+            if s.demo.account is .Some(a) {
+                v.div { v =>
+                    v.class("user-mini")
+                    v.span { v =>
+                        v.class("avatar")
+                        v.aria_hidden()
+                        v.text(oc_core.initials(a.name.clone()))
+                    }
+                    v.span { v =>
+                        v.class("user-mini__id")
+                        v.strong { v => v.text(a.name.clone()) }
+                        v.small { v => v.text(a.email.clone()) }
+                    }
+                    v.a("../signin.html", { v =>
+                        v.class("icon-btn")
+                        v.aria_label("Sign out")
+                        v.title_attr("Sign out")
+                        v.on_click(.SignOut)
+                        icon(mut v, "signout")
+                    })
+                }
+            } else {
+                v.a("../signin.html", { v =>
+                    v.class("user-mini")
+                    v.text("Sign in →")
+                })
+            }
+            v.a("../index.html", { v =>
+                v.class("app-back")
+                v.text("← Back to site")
+            })
+        }
+    }
+}
+
+fn mobile_head(icon_url: str, mut v: web.View<Msg>) {
+    v.div { v =>
+        v.class("app-mobile-head")
+        brand("../index.html", icon_url, 26u64, mut v)
+        v.a("settings.html", { v =>
+            v.aria_label("Settings")
+            v.span { v =>
+                v.aria_hidden()
+                icon(mut v, "settings")
+            }
+        })
+    }
+}
+
+fn app_tabs(active: str, mut v: web.View<Msg>) {
+    v.nav { v =>
+        v.class("app-tabs")
+        v.aria_label("App")
+        tab_link(active, "devices", "devices.html", "Devices", "devices", mut v)
+        tab_link(active, "remote", "remote.html", "Remote", "remote", mut v)
+        tab_link(active, "channels", "channels.html", "Channels", "channels", mut v)
+        tab_link(active, "settings", "settings.html", "Settings", "settings", mut v)
+    }
+}
+
+fn body_guest(mut v: web.View<Msg>) {
+    v.header { v =>
+        v.class("app-top")
+        v.div { v =>
+            v.class("app-top__inner")
+            v.div { v =>
+                v.p { v => v.class("app-eyebrow"); v.text("Console") }
+                v.h1 { v => v.text("Sign in") }
+            }
+        }
+    }
+    v.main_el { v =>
+        v.class("app-main")
+        v.div { v =>
+            v.class("empty-state")
+            v.h3 { v => v.text("Sign in to open your console") }
+            v.p { v => v.text("Your devices, remotes and license live behind your account.") }
+            v.a("../signin.html", { v =>
+                v.class("btn btn--primary")
+                v.text("Sign in")
+            })
+        }
+    }
+}
+
+pub fn draw_console(s: State, mut v: web.View<Msg>) {
+    let today = today_of(s)
+    let info = oc_core.license_info(s.demo.license, today)
+    let active = page_key(s.mode)
+    let authed = s.demo.account is .Some(_)
+
+    v.div { v =>
+        v.class("app")
+        app_side(s, info, active, mut v)
+        v.div { v =>
+            v.class("app-body")
+            if authed {
+                match s.mode {
+                    .Devices => body_devices(s, mut v),
+                    .Remote => body_remote(s, mut v),
+                    .Channels => body_channels(s, mut v),
+                    .Ac => body_ac(s, mut v),
+                    .Laptop => body_laptop(s, mut v),
+                    .Account => body_account(s, info, mut v),
+                    .Settings => body_settings(s, mut v),
+                    _ => body_guest(mut v),
+                }
+            } else {
+                body_guest(mut v)
+            }
+        }
+        if s.mode != .Ac && s.mode != .Laptop {
+            app_tabs(active, mut v)
+        }
+    }
+    if s.mode == .Devices { add_dialog(s, mut v) }
+    toast_view(s, mut v)
+}
+
+// ── Devices ────────────────────────────────────────────────────────────────
+
+fn href_for(kind: str, id: str) -> str {
+    if kind == "ac" { "ac.html?id=$id" }
+    else if kind == "laptop" { "laptop.html?id=$id" }
+    else { "remote.html?id=$id" }
+}
+
+fn kind_btn(label: str, index: u64, current: str, kind: str, mut v: web.View<Msg>) {
+    v.button { v =>
+        v.type_attr("button")
+        v.data("kind", kind)
+        v.attr("aria-pressed", if current == kind { "true" } else { "false" })
+        v.on_click(.AddKind(index))
+        v.text(label)
+    }
+}
+
+fn cat_btn(title: str, note: str, ic: str, kind: str, index: u64, current: str, n: u64, available: bool, mut v: web.View<Msg>) {
+    let cls = "cat"
+    v.button { v =>
+        v.class(cls)
+        v.type_attr("button")
+        if available {
+            v.data("kind", kind)
+            v.attr("aria-pressed", if current == kind { "true" } else { "false" })
+            v.on_click(.AddKind(index))
+        } else {
+            v.bool_attr("disabled", true)
+        }
+        v.span { v =>
+            v.class("cat__icon")
+            icon(mut v, ic)
+        }
+        if n > 0u64 {
+            v.span { v =>
+                v.class("cat__n")
+                v.span { v => v.class("dot") }
+                v.text("$n")
+            }
+        } else if !available {
+            v.span { v => v.class("cat__soon"); v.text("soon") }
+        }
+        v.strong { v => v.text(title) }
+        v.small { v => v.text(note) }
+    }
+}
+
+fn near_present(s: State, id: str) -> bool {
+    for i in 0..s.demo.devices.len() {
+        let x = s.demo.devices[i]
+        if x.id == id && !oc_core.in_archived(s.demo.archived.clone(), x.id.clone()) { return true }
+    }
+    false
+}
+
+fn near_match(q: str, text: str) -> bool {
+    let query = oc_core.lower_text(q)
+    if query.is_empty() { return true }
+    let hay = oc_core.lower_text(text)
+    let hn = hay.len()
+    let qn = query.len()
+    if qn > hn { return false }
+    if qn == 0u64 { return true }
+    for i in 0..(hn - qn + 1u64) {
+        let same = true
+        for j in 0..qn {
+            if hay.byte(i + j) != query.byte(j) { same = false; break }
+        }
+        if same { return true }
+    }
+    false
+}
+
+fn near_chip(s: State, idx: u64, name: str, brand: str, tail: str, ic: str, present: bool, mut v: web.View<Msg>) {
+    v.button { v =>
+        v.class("near-chip")
+        v.type_attr("button")
+        v.data("near", "$idx")
+        v.bool_attr("disabled", present)
+        v.on_click(.AddNear(idx))
+        v.span { v =>
+            v.aria_hidden()
+            icon(mut v, ic)
+        }
+        v.span { v =>
+            v.strong { v => v.text(name) }
+            v.small { v => v.text("$brand · $tail") }
+        }
+    }
+}
+
+fn add_dialog(s: State, mut v: web.View<Msg>) {
+    let q = s.add_search.clone()
+    let m0 = near_match(q.clone(), "Oomarchy Omarchy 192.168.1.110 .110 laptop")
+    let m1 = near_match(q.clone(), "Freebox Player POP Google TV Android TV .180 tv")
+    let near_n: u64 = 0u64
+    if m0 { near_n += 1u64 }
+    if m1 { near_n += 1u64 }
+    let p0 = near_present(s, "laptop")
+    let p1 = near_present(s, "tv-freebox")
+
+    v.dialog { v =>
+        v.class("sheet")
+        v.id("addDialog")
+        v.aria("labelledby", "addTitle")
+        v.div { v =>
+            v.class("sheet__panel")
+            v.div { v => v.class("sheet__grip"); v.aria_hidden() }
+            v.div { v =>
+                v.class("sheet__head")
+                v.div { v =>
+                    v.h2 { v => v.id("addTitle"); v.text("Add a device") }
+                    v.p { v => v.text("TVs, ACs, laptops on your network") }
+                }
+                v.button { v =>
+                    v.class("round-btn")
+                    v.type_attr("button")
+                    v.id("addClose")
+                    v.aria_label("Close")
+                    v.data("bw-dialog-close", "addDialog")
+                    v.on_click(.AddCancel)
+                    v.text("×")
+                }
+            }
+            v.label { v =>
+                v.class("search")
+                v.span { v =>
+                    v.aria_hidden()
+                    icon(mut v, "search")
+                }
+                v.input { v =>
+                    v.id("addSearch")
+                    v.type_attr("search")
+                    v.attr("placeholder", "Search brands, devices, IP…")
+                    v.attr("autocomplete", "off")
+                    v.aria_label("Search brands, devices, IP")
+                    v.value_prop(q.clone())
+                    v.on_input(.AddSearch)
+                }
+            }
+            v.p { v =>
+                v.class("scan-line")
+                v.span { v => v.class("scan-line__dot") }
+                v.text(" FOUND NEARBY · ")
+                v.span { v => v.id("nearCount"); v.text("$near_n") }
+                v.text(" ")
+                v.span { v => v.class("scan-line__state"); v.text("scanning_") }
+            }
+            v.div { v =>
+                v.class("near")
+                v.id("nearList")
+                if m0 { near_chip(s, 0u64, "Oomarchy", "Omarchy", ".110", "laptop", p0, mut v) }
+                if m1 { near_chip(s, 1u64, "Freebox Player POP", "Google TV", ".180", "tv", p1, mut v) }
+                if !m0 && !m1 {
+                    v.p { v => v.style_attr("grid-column: 1 / -1; margin: 0.2rem; color: var(--t-text-muted); font-size: 12px;"); v.text("No nearby device matches that search.") }
+                }
+            }
+            v.p { v => v.class("cat-label"); v.text("CATEGORIES") }
+            v.div { v =>
+                v.class("cat-grid")
+                v.id("catGrid")
+                v.attr("role", "group")
+                v.aria_label("Device category")
+                cat_btn("Laptops", "Oomarchy · Linux\nWindows, Mac soon", "laptop", "laptop", 2u64, s.add_kind.clone(), 1u64, true, mut v)
+                cat_btn("TVs", "Samsung · LG · Roku\nGoogle TV · Freebox", "tv", "tv", 0u64, s.add_kind.clone(), 1u64, true, mut v)
+                cat_btn("Air conditioners", "Midea · Gree · Daikin\n+ Flipper-IRDB", "ac", "ac", 1u64, s.add_kind.clone(), 0u64, true, mut v)
+                cat_btn("Any IR remote", "fans, soundbars\npaste or scan codes", "ir", "ir", 3u64, s.add_kind.clone(), 0u64, true, mut v)
+                cat_btn("Smart home", "lights · plugs\nHue · Tuya · Matter", "sun", "", 9u64, s.add_kind.clone(), 0u64, false, mut v)
+                cat_btn("Media", "Cast · Sonos\nKodi", "speaker", "", 9u64, s.add_kind.clone(), 0u64, false, mut v)
+            }
+            v.p { v => v.class("cat-label"); v.text("ADD MANUALLY") }
+            v.form { v =>
+                v.class("manual")
+                v.id("addForm")
+                v.attr("method", "dialog")
+                v.attr("novalidate", "")
+                v.input { v =>
+                    v.id("addName")
+                    v.attr("maxlength", "40")
+                    v.attr("placeholder", "Device name")
+                    v.attr("autocomplete", "off")
+                    v.aria_label("Device name")
+                    v.value_prop(s.add_name.clone())
+                    v.on_input(.AddName)
+                }
+                v.input { v =>
+                    v.id("addBrand")
+                    v.attr("maxlength", "30")
+                    v.attr("placeholder", "Brand (optional)")
+                    v.attr("autocomplete", "off")
+                    v.aria_label("Brand (optional)")
+                    v.value_prop(s.add_brand.clone())
+                    v.on_input(.AddBrand)
+                }
+                v.input { v =>
+                    v.id("addDetail")
+                    v.attr("maxlength", "60")
+                    v.attr("placeholder", "IP address or IR code (optional)")
+                    v.attr("autocomplete", "off")
+                    v.aria_label("IP address or IR code (optional)")
+                    v.value_prop(s.add_detail.clone())
+                    v.on_input(.AddDetail)
+                }
+                v.p { v =>
+                    v.class("form-error")
+                    v.id("addError")
+                    v.attr("role", "alert")
+                    v.text(s.add_error.clone())
+                }
+                v.button { v =>
+                    v.class("abtn abtn--cream")
+                    v.type_attr("submit")
+                    v.on_click(.AddSubmit)
+                    v.text("Add device")
+                }
+            }
+        }
+    }
+}
+
+fn dev_row(s: State, idx: u64, arch: bool, mut v: web.View<Msg>) {
+    let dev = s.demo.devices[idx]
+    let sub = oc_core.dev_sub(dev.clone())
+    let hint = oc_core.dev_hint(dev.clone())
+    let ic = oc_core.kind_icon(dev.kind.clone())
+    let live = dev.status != "offline"
+    let link = href_for(dev.kind.clone(), dev.id.clone())
+
+    v.article { v =>
+        v.class("dev-row")
+        v.key(dev.id.clone())
+        v.data("id", dev.id.clone())
+        if arch {
+            v.div { v =>
+                v.class("dev-row__main")
+                v.span { v =>
+                    v.class("dev-row__icon")
+                    v.aria_hidden()
+                    icon(mut v, ic)
+                }
+                v.span { v =>
+                    v.class("dev-row__text")
+                    v.strong { v => v.text(dev.name.clone()) }
+                    v.small { v => v.text(sub.clone()) }
+                }
+                v.span { v =>
+                    v.class("dev-row__end")
+                    if !hint.is_empty() { v.span { v => v.text(hint.clone()) } }
+                    if live && dev.kind != "ac" { v.span { v => v.class("dot") } }
+                }
+            }
+            v.button { v =>
+                v.class("dev-row__more")
+                v.type_attr("button")
+                v.data("restore", dev.id.clone())
+                v.aria_label("Restore ${dev.name}")
+                v.title_attr("Restore")
+                v.on_click(.Restore(idx))
+                icon(mut v, "restore")
+            }
+        } else {
+            v.a(link, { v =>
+                v.class("dev-row__main")
+                v.span { v =>
+                    v.class("dev-row__icon")
+                    v.aria_hidden()
+                    icon(mut v, ic)
+                }
+                v.span { v =>
+                    v.class("dev-row__text")
+                    v.strong { v => v.text(dev.name.clone()) }
+                    v.small { v => v.text(sub.clone()) }
+                }
+                v.span { v =>
+                    v.class("dev-row__end")
+                    if !hint.is_empty() { v.span { v => v.text(hint.clone()) } }
+                    if live && dev.kind != "ac" { v.span { v => v.class("dot") } }
+                }
+            })
+            v.button { v =>
+                v.class("dev-row__more")
+                v.type_attr("button")
+                v.data("archive", dev.id.clone())
+                v.aria_label("Archive ${dev.name}")
+                v.title_attr("Archive")
+                v.on_click(.Archive(idx))
+                icon(mut v, "archive")
+            }
+        }
+    }
+}
+
+fn dev_group_list(s: State, arch: bool, mut v: web.View<Msg>) {
+    let kinds = ["laptop", "tv", "ac", "ir"]
+    let shown: u64 = 0u64
+    for k in 0..4u64 {
+        let kind = kinds[k]
+        let has = false
+        for i in 0..s.demo.devices.len() {
+            let d = s.demo.devices[i]
+            if (d.kind.clone() == kind || (kind == "tv" && d.kind.is_empty())) && oc_core.in_archived(s.demo.archived.clone(), d.id.clone()) == arch {
+                has = true
+            }
+        }
+        if has {
+            v.h2 { v => v.class("dev-group"); v.text(oc_core.dev_group(kind)) }
+            for i in 0..s.demo.devices.len() {
+                let d = s.demo.devices[i]
+                if (d.kind.clone() == kind || (kind == "tv" && d.kind.is_empty())) && oc_core.in_archived(s.demo.archived.clone(), d.id.clone()) == arch {
+                    dev_row(s, i, arch, mut v)
+                    shown += 1u64
+                }
+            }
+        }
+    }
+    if shown == 0u64 {
+        let msg = if arch {
+            "Nothing archived yet. Archive a device to hide it here.".clone()
+        } else {
+            "No devices yet. Tap Add to find a TV, an AC or your Oomarchy laptop.".clone()
+        }
+        v.div { v =>
+            v.class("dev-empty")
+            v.text(msg)
+        }
+    }
+}
+
+fn body_devices(s: State, mut v: web.View<Msg>) {
+    let count: u64 = 0u64
+    for i in 0..s.demo.devices.len() {
+        if !oc_core.in_archived(s.demo.archived.clone(), s.demo.devices[i].id.clone()) { count += 1u64 }
+    }
+    let scanning = s.scanning
+
+    v.main_el { v =>
+        v.class("app-main")
+        v.div { v =>
+            v.class("scr scr--wide")
+            v.header { v =>
+                v.class("scr-head")
+                v.h1 { v => v.text("Devices") }
+                v.p { v => v.class("scr-sub"); v.text("192.168.1.147") }
+            }
+            v.section { v =>
+                v.class("net")
+                v.aria_label("Devices on your network")
+                v.p { v => v.class("net__label"); v.text("Your network") }
+                v.p { v =>
+                    v.class("net__found")
+                    v.strong { v => v.id("statDevices"); v.text("$count") }
+                    v.text(" ")
+                    v.span { v => v.text("found") }
+                }
+            }
+            v.div { v =>
+                v.class("seg-bar")
+                v.attr("role", "tablist")
+                v.aria_label("Device lists")
+                v.button { v =>
+                    v.type_attr("button")
+                    v.attr("role", "tab")
+                    v.id("tabDevices")
+                    v.data("bw-tab", "devtab:devices")
+                    v.attr("aria-selected", "true")
+                    v.text("Devices")
+                }
+                v.button { v =>
+                    v.type_attr("button")
+                    v.attr("role", "tab")
+                    v.id("tabArchived")
+                    v.data("bw-tab", "devtab:archived")
+                    v.attr("aria-selected", "false")
+                    v.text("Archived")
+                }
+            }
+            v.div { v =>
+                v.class("dev-list")
+                v.id("devGrid")
+                v.attr("role", "tabpanel")
+                v.data("bw-panel", "devtab:devices")
+                v.attr("aria-live", "polite")
+                dev_group_list(s, false, mut v)
+            }
+            v.div { v =>
+                v.class("dev-list")
+                v.attr("role", "tabpanel")
+                v.data("bw-panel", "devtab:archived")
+                v.hidden(true)
+                dev_group_list(s, true, mut v)
+            }
+            v.div { v =>
+                v.class("dev-actions")
+                v.button { v =>
+                    v.class("abtn abtn--ghost")
+                    v.type_attr("button")
+                    v.id("addDeviceBtn")
+                    v.data("bw-dialog-open", "addDialog")
+                    v.on_click(.AddOpen)
+                    v.text("Add")
+                }
+                v.button { v =>
+                    v.class("abtn abtn--cream")
+                    v.type_attr("button")
+                    v.id("rescanBtn")
+                    v.on_click(.Rescan)
+                    v.text(if scanning { "Scanning…" } else { "Rescan" })
+                }
+            }
+        }
+    }
+}
+
+// ── TV remote ──────────────────────────────────────────────────────────────
+
+fn pick_device(d: oc_core.Demo, id: str) -> oc_core.Device {
+    match find_device(d, id) {
+        .Some(x) => x,
+        .None => oc_core.Device { id: "".clone(), name: "".clone(), kind: "".clone(), brand: "".clone(), detail: "".clone(), status: "".clone() },
+    }
+}
+
+fn tv_options(s: State, mut v: web.View<Msg>) {
+    v.select { v =>
+        v.class("scr-switch")
+        v.id("tvSelect")
+        v.aria_label("Choose TV")
+        v.on_change(.TvSelect)
+        for i in 0..s.demo.devices.len() {
+            let x = s.demo.devices[i]
+            if (x.kind == "tv" || x.kind == "ir") && !oc_core.in_archived(s.demo.archived.clone(), x.id.clone()) {
+                v.option { v =>
+                    v.value_prop(x.id.clone())
+                    v.prop_bool("selected", x.id == s.selected_id)
+                    v.text(x.name.clone())
+                }
+            }
+        }
+    }
+}
+
+fn rc_btn(ic: str, act: str, code: u64, aria: str, extra: str, mut v: web.View<Msg>) {
+    let cls = if extra.is_empty() { "rc-btn".clone() } else { "rc-btn $extra".clone() }
+    v.button { v =>
+        v.class(cls)
+        v.type_attr("button")
+        v.data("act", act)
+        v.aria_label(aria)
+        v.on_click(.TvAct(code))
+        v.span { v =>
+            v.aria_hidden()
+            icon(mut v, ic)
+        }
+    }
+}
+
+fn latest_hint(s: State, fallback: str) -> str {
+    if s.tv_logs.len() > 0u64 { s.tv_logs[0u64].msg.clone() } else { fallback.clone() }
+}
+
+fn body_remote(s: State, mut v: web.View<Msg>) {
+    let dev = pick_device(s.demo, s.selected_id.clone())
+    let has_tv = !dev.id.is_empty()
+    let t = oc_core.clone_tv(s.tv)
+    let brand_txt = if dev.brand.is_empty() { "TV".clone() } else { dev.brand.clone() }
+    let proto_txt = oc_core.dev_proto(dev.clone())
+    let status_txt = if t.power { "Connected".clone() } else { "Standby".clone() }
+    let dot_cls = if t.power { "dot".clone() } else { "dot dot--off".clone() }
+    let hint_txt = latest_hint(s, "Arrow keys, Enter, + and − drive the remote.")
+    let ch_url = "channels.html?id=${s.selected_id}"
+
+    v.main_el { v =>
+        v.class("app-main")
+        v.div { v =>
+            v.class("scr")
+            v.header { v =>
+                v.class("scr-head")
+                v.div { v =>
+                    v.class("scr-head__top")
+                    v.h1 { v => v.id("tvTitle"); v.text(if has_tv { dev.name.clone() } else { "No TV".clone() }) }
+                    if has_tv {
+                        v.span { v =>
+                            v.class("select-wrap")
+                            tv_options(s, mut v)
+                        }
+                    }
+                }
+                v.p { v =>
+                    v.class("scr-status")
+                    v.span { v => v.class(dot_cls.clone()); v.id("tvDot") }
+                    v.span { v => v.id("tvStatus"); v.text(status_txt.clone()) }
+                    v.text(" · ")
+                    v.span { v => v.id("tvBrand"); v.text(brand_txt.clone()) }
+                    v.text(" · ")
+                    v.span { v => v.id("tvProto"); v.text(proto_txt.clone()) }
+                }
+            }
+            if !has_tv {
+                v.div { v =>
+                    v.class("dev-empty")
+                    v.p { v => v.text("No TV paired yet. Add a TV on the Devices screen, then come back here.") }
+                    v.a("devices.html", { v => v.class("abtn abtn--cream"); v.text("Go to devices") })
+                }
+            } else {
+                v.div { v =>
+                    v.class("rc")
+                    v.id("remoteCard")
+                    v.attr("role", "group")
+                    v.aria_label("Remote control")
+                    v.div { v =>
+                        v.class("rc-row rc-row--4")
+                        rc_btn("power", "power", 0u64, "Power", "", mut v)
+                        rc_btn("input", "source", 1u64, "Source", "", mut v)
+                        rc_btn("mute", "mute", 2u64, "Mute", "", mut v)
+                        v.a(ch_url.clone(), { v =>
+                            v.class("rc-btn rc-btn--on")
+                            v.aria_label("Apps")
+                            v.span { v =>
+                                v.aria_hidden()
+                                icon(mut v, "apps")
+                            }
+                        })
+                    }
+                    v.div { v =>
+                        v.class("dpad-ring")
+                        v.attr("role", "group")
+                        v.aria_label("Navigation")
+                        v.button { v =>
+                            v.class("dpad-seg dpad-seg--up")
+                            v.type_attr("button")
+                            v.data("act", "up")
+                            v.aria_label("Up")
+                            v.on_click(.TvAct(7u64))
+                            v.span { v => v.aria_hidden(); icon(mut v, "chevron-up") }
+                        }
+                        v.button { v =>
+                            v.class("dpad-seg dpad-seg--right")
+                            v.type_attr("button")
+                            v.data("act", "right")
+                            v.aria_label("Right")
+                            v.on_click(.TvAct(10u64))
+                            v.span { v => v.aria_hidden(); icon(mut v, "chevron-right") }
+                        }
+                        v.button { v =>
+                            v.class("dpad-seg dpad-seg--down")
+                            v.type_attr("button")
+                            v.data("act", "down")
+                            v.aria_label("Down")
+                            v.on_click(.TvAct(8u64))
+                            v.span { v => v.aria_hidden(); icon(mut v, "chevron-down") }
+                        }
+                        v.button { v =>
+                            v.class("dpad-seg dpad-seg--left")
+                            v.type_attr("button")
+                            v.data("act", "left")
+                            v.aria_label("Left")
+                            v.on_click(.TvAct(9u64))
+                            v.span { v => v.aria_hidden(); icon(mut v, "chevron-left") }
+                        }
+                        v.button { v =>
+                            v.class("dpad-ok")
+                            v.type_attr("button")
+                            v.data("act", "ok")
+                            v.on_click(.TvAct(11u64))
+                            v.text("OK")
+                        }
+                    }
+                    v.div { v =>
+                        v.class("rc-row rc-row--3")
+                        rc_btn("back", "back", 12u64, "Back", "", mut v)
+                        rc_btn("home", "home", 13u64, "Home", "", mut v)
+                        rc_btn("menu", "menu", 14u64, "Menu", "", mut v)
+                    }
+                    v.div { v =>
+                        v.class("rc-pad")
+                        v.div { v =>
+                            v.class("rc-rocker")
+                            v.attr("role", "group")
+                            v.aria_label("Volume")
+                            v.button { v => v.type_attr("button"); v.data("act", "vol-up"); v.aria_label("Volume up"); v.on_click(.TvAct(3u64)); v.text("+") }
+                            v.span { v => v.text("VOL") }
+                            v.button { v => v.type_attr("button"); v.data("act", "vol-dn"); v.aria_label("Volume down"); v.on_click(.TvAct(4u64)); v.text("−") }
+                        }
+                        v.div { v =>
+                            v.class("rc-mid")
+                            v.div { v =>
+                                v.class("rc-row rc-row--3")
+                                rc_btn("prev", "prev", 15u64, "Previous", "", mut v)
+                                rc_btn("play", "play", 16u64, "Play or pause", "", mut v)
+                                rc_btn("next", "next", 17u64, "Next", "", mut v)
+                            }
+                            v.div { v =>
+                                v.class("rc-row rc-row--3")
+                                rc_btn("subs", "sub", 18u64, "Subtitles", "", mut v)
+                                rc_btn("wand", "wand", 19u64, "Magic remote", "", mut v)
+                                v.a(ch_url.clone(), { v =>
+                                    v.class("rc-btn rc-btn--num")
+                                    v.aria_label("Open channels and number pad")
+                                    v.text("123")
+                                })
+                            }
+                        }
+                        v.div { v =>
+                            v.class("rc-rocker")
+                            v.attr("role", "group")
+                            v.aria_label("Channel")
+                            v.button { v => v.type_attr("button"); v.data("act", "ch-up"); v.aria_label("Channel up"); v.on_click(.TvAct(5u64)); v.text("+") }
+                            v.span { v => v.text("CH") }
+                            v.button { v => v.type_attr("button"); v.data("act", "ch-dn"); v.aria_label("Channel down"); v.on_click(.TvAct(6u64)); v.text("−") }
+                        }
+                    }
+                }
+                v.p { v =>
+                    v.class("rc-hint")
+                    v.id("rcHint")
+                    v.attr("role", "status")
+                    v.attr("aria-live", "polite")
+                    v.text(hint_txt)
+                }
+            }
+        }
+    }
+}
+
+// ── Channels ───────────────────────────────────────────────────────────────
+
+fn ch_app_name(i: u64) -> str {
+    if i == 1u64 { "YouTube" } else if i == 2u64 { "Prime" } else if i == 3u64 { "Disney+" } else if i == 4u64 { "Canal+" } else if i == 5u64 { "Spotify" } else { "Netflix" }
+}
+
+fn ch_key(label: str, code: u64, extra: str, mut v: web.View<Msg>) {
+    let cls = if extra.is_empty() { "ch-key".clone() } else { "ch-key $extra".clone() }
+    v.button { v =>
+        v.class(cls)
+        v.type_attr("button")
+        v.data("digit", label.clone())
+        v.on_click(.ChDigit(code))
+        v.text(label)
+    }
+}
+
+fn ch_side_btn(label: str, aria: str, code: u64, mut v: web.View<Msg>) {
+    v.button { v =>
+        v.type_attr("button")
+        v.aria_label(aria)
+        v.on_click(.TvAct(code))
+        v.text(label)
+    }
+}
+
+fn body_channels(s: State, mut v: web.View<Msg>) {
+    let dev = pick_device(s.demo, s.selected_id.clone())
+    let has_tv = !dev.id.is_empty()
+    let t = oc_core.clone_tv(s.tv)
+    let typing = !s.ch_entry.is_empty()
+    let entry = s.ch_entry.clone()
+    let now_txt = if typing { entry.clone() } else { oc_core.pad3(t.channel) }
+    let now_cls = if typing { "ch-now is-typing".clone() } else { "ch-now".clone() }
+    let chip_txt = if typing {
+        "Press GO for channel $entry".clone()
+    } else if !t.app.is_empty() {
+        "Playing · ${t.app}".clone()
+    } else {
+        "Channel ${t.channel}".clone()
+    }
+    let first_word = dev.name.split(" ")[0u64].clone()
+    let placeholder = "Type to $first_word…"
+    let hint_txt = latest_hint(s, "Enter a channel, pick an app, or type to $first_word TV.")
+
+    v.main_el { v =>
+        v.class("app-main")
+        v.div { v =>
+            v.class("scr")
+            v.header { v =>
+                v.class("scr-head")
+                v.div { v =>
+                    v.class("scr-head__top")
+                    v.h1 { v => v.id("chTitle"); v.text(if has_tv { dev.name.clone() } else { "No TV".clone() }) }
+                    if has_tv {
+                        v.span { v =>
+                            v.class("select-wrap")
+                            tv_options(s, mut v)
+                        }
+                    }
+                }
+                v.p { v => v.class("scr-sub"); v.text("Channel") }
+            }
+            if !has_tv {
+                v.div { v =>
+                    v.class("dev-empty")
+                    v.p { v => v.text("No TV paired yet. Add a TV on the Devices screen, then come back here.") }
+                    v.a("devices.html", { v => v.class("abtn abtn--cream"); v.text("Go to devices") })
+                }
+            } else {
+                v.p { v =>
+                    v.class(now_cls.clone())
+                    v.id("chNow")
+                    v.attr("aria-live", "polite")
+                    v.text(now_txt.clone())
+                }
+                v.div { v =>
+                    v.class("ch-app")
+                    v.span { v => v.class("ch-chip"); v.id("chChip"); v.text(chip_txt.clone()) }
+                }
+                v.div { v => v.class("ch-divider"); v.aria_hidden() }
+                v.div { v =>
+                    v.class("ch-apps")
+                    v.attr("role", "group")
+                    v.aria_label("Apps")
+                    for i in 0..6u64 {
+                        let app = ch_app_name(i)
+                        v.button { v =>
+                            v.class("ch-appbtn")
+                            v.type_attr("button")
+                            v.data("app", app.clone())
+                            v.attr("aria-pressed", if t.app == app { "true" } else { "false" })
+                            v.on_click(.ChApp(i))
+                            v.text(app.clone())
+                        }
+                    }
+                }
+                v.div { v =>
+                    v.class("ch-pad")
+                    v.div { v =>
+                        v.class("ch-numpad")
+                        v.attr("role", "group")
+                        v.aria_label("Number pad")
+                        ch_key("1", 1u64, "", mut v)
+                        ch_key("2", 2u64, "", mut v)
+                        ch_key("3", 3u64, "", mut v)
+                        ch_key("4", 4u64, "", mut v)
+                        ch_key("5", 5u64, "", mut v)
+                        ch_key("6", 6u64, "", mut v)
+                        ch_key("7", 7u64, "", mut v)
+                        ch_key("8", 8u64, "", mut v)
+                        ch_key("9", 9u64, "", mut v)
+                        v.button { v =>
+                            v.class("ch-key ch-key--sm")
+                            v.type_attr("button")
+                            v.data("digit", "clear")
+                            v.aria_label("Clear")
+                            v.on_click(.ChClear)
+                            v.text("—")
+                        }
+                        ch_key("0", 0u64, "", mut v)
+                        v.button { v =>
+                            v.class("ch-key ch-key--sm")
+                            v.type_attr("button")
+                            v.data("digit", "back")
+                            v.aria_label("Backspace")
+                            v.on_click(.ChBack)
+                            v.span { v => v.aria_hidden(); icon(mut v, "backspace") }
+                        }
+                    }
+                    v.div { v =>
+                        v.class("ch-side")
+                        v.attr("role", "group")
+                        v.aria_label("Channel and volume")
+                        ch_side_btn("CH+", "Channel up", 5u64, mut v)
+                        ch_side_btn("CH−", "Channel down", 6u64, mut v)
+                        ch_side_btn("VOL+", "Volume up", 3u64, mut v)
+                        ch_side_btn("VOL−", "Volume down", 4u64, mut v)
+                    }
+                }
+                v.form { v =>
+                    v.class("ch-type")
+                    v.id("typeForm")
+                    v.attr("autocomplete", "off")
+                    v.on_submit(.ChGo)
+                    v.input { v =>
+                        v.id("typeInput")
+                        v.attr("placeholder", placeholder.clone())
+                        v.attr("autocomplete", "off")
+                        v.aria_label("Type to TV")
+                        v.value_prop(s.ch_text.clone())
+                        v.on_input(.ChInput)
+                    }
+                    v.button { v =>
+                        v.class("abtn abtn--cream")
+                        v.type_attr("submit")
+                        v.text("GO")
+                    }
+                }
+                v.p { v =>
+                    v.class("rc-hint")
+                    v.id("chHint")
+                    v.attr("role", "status")
+                    v.attr("aria-live", "polite")
+                    v.text(hint_txt)
+                }
+            }
+        }
+    }
+}

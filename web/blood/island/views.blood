@@ -1,0 +1,73 @@
+/// Small view helpers shared by the island screens.
+namespace omacontrol_island
+
+
+pub fn icon(mut v: web.View<Msg>, name: str) {
+    v.raw_html(web.SafeHtml.raw_trusted(oc_core.icon_svg(name)))
+}
+
+pub fn github_icon(mut v: web.View<Msg>) {
+    v.raw_html(web.SafeHtml.raw_trusted(oc_core.github_svg()))
+}
+
+pub fn tick(mut v: web.View<Msg>) {
+    v.span { v =>
+        v.class("tick")
+        v.aria_hidden()
+        v.text("✓")
+    }
+}
+
+pub fn tick_item(text: str, mut v: web.View<Msg>) {
+    v.li { v =>
+        tick(mut v)
+        v.text(" $text")
+    }
+}
+
+pub fn brand(href: str, icon_url: str, size: u64, mut v: web.View<Msg>) {
+    v.a(href, { v =>
+        v.class("brand")
+        v.aria_label("OmaControl — home")
+        v.img(icon_url, "", { v =>
+            v.class("brand__icon")
+            v.width_attr("$size")
+            v.height_attr("$size")
+        })
+        v.span { v =>
+            v.class("brand__name")
+            v.text("OmaControl")
+        }
+    })
+}
+
+pub fn toast_view(s: State, mut v: web.View<Msg>) {
+    let cls = if s.toast.is_empty() { "toast" } else { "toast is-on" }
+    v.div { v =>
+        v.class(cls)
+        v.attr("role", "status")
+        v.attr("aria-live", "polite")
+        v.text(s.toast)
+    }
+}
+
+pub fn faq_item(open: bool, q: str, a: str, mut v: web.View<Msg>) {
+    v.details { v =>
+        v.bool_attr("open", open)
+        v.summary { v => v.text(q) }
+        v.div { v =>
+            v.class("faq__body")
+            v.p { v => v.text(a) }
+        }
+    }
+}
+
+pub fn terminal_dots(mut v: web.View<Msg>) {
+    v.span { v =>
+        v.class("terminal__dots")
+        v.aria_hidden()
+        v.span { v => () }
+        v.span { v => () }
+        v.span { v => () }
+    }
+}

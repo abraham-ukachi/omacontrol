@@ -1,0 +1,142 @@
+/// Small civil-date helpers for the license schedule and the account page.
+namespace oc_core
+
+@derive(Copy, Eq, Show)
+pub struct DateParts {
+    pub year: i64
+    pub month: i64
+    pub day: i64
+}
+
+pub fn date_parts(year: i64, month: i64, day: i64) -> DateParts { DateParts { year, month, day } }
+
+pub fn fallback_date() -> DateParts { DateParts { year: 1970i64, month: 1i64, day: 1i64 } }
+
+pub fn floor_div(a: i64, b: i64) -> i64 {
+    let q = a / b
+    let r = a % b
+    if r != 0i64 && ((r < 0i64) != (b < 0i64)) { q - 1i64 } else { q }
+}
+
+pub fn is_leap(year: i64) -> bool {
+    (year % 4i64 == 0i64 && year % 100i64 != 0i64) || year % 400i64 == 0i64
+}
+
+pub fn days_in_month(year: i64, month: i64) -> i64 {
+    match month {
+        1i64 | 3i64 | 5i64 | 7i64 | 8i64 | 10i64 | 12i64 => 31i64,
+        4i64 | 6i64 | 9i64 | 11i64 => 30i64,
+        2i64 => if is_leap(year) { 29i64 } else { 28i64 },
+        _ => 30i64,
+    }
+}
+
+pub fn civil_from_days(z0: i64) -> DateParts {
+    let z = z0 + 719468i64
+    let era = floor_div(z, 146097i64)
+    let doe = z - era * 146097i64
+    let yoe = (doe - doe / 1460i64 + doe / 36524i64 - doe / 146096i64) / 365i64
+    let y = yoe + era * 400i64
+    let doy = doe - (365i64 * yoe + yoe / 4i64 - yoe / 100i64)
+    let mp = (5i64 * doy + 2i64) / 153i64
+    let d = doy - (153i64 * mp + 2i64) / 5i64 + 1i64
+    let m = if mp < 10i64 { mp + 3i64 } else { mp - 9i64 }
+    let year = if m <= 2i64 { y + 1i64 } else { y }
+    DateParts { year, month: m, day: d }
+}
+
+pub fn days_from_civil(y0: i64, m: i64, d: i64) -> i64 {
+    let y = if m <= 2i64 { y0 - 1i64 } else { y0 }
+    let era = floor_div(y, 400i64)
+    let yoe = y - era * 400i64
+    let mp = if m > 2i64 { m - 3i64 } else { m + 9i64 }
+    let doy = (153i64 * mp + 2i64) / 5i64 + d - 1i64
+    let doe = yoe * 365i64 + yoe / 4i64 - yoe / 100i64 + doy
+    era * 146097i64 + doe - 719468i64
+}
+
+pub fn days_of(d: DateParts) -> i64 { days_from_civil(d.year, d.month, d.day) }
+
+pub fn add_days(d: DateParts, n: i64) -> DateParts { civil_from_days(days_of(d) + n) }
+
+pub fn add_months(d: DateParts, n: i64) -> DateParts {
+    let m0 = d.month - 1i64 + n
+    let mf = floor_div(m0, 12i64)
+    let month = m0 - mf * 12i64 + 1i64
+    let year = d.year + mf
+    let dim = days_in_month(year, month)
+    let day = if d.day > dim { dim } else { d.day }
+    DateParts { year, month, day }
+}
+
+/// Local civil date for a JS epoch-millisecond stamp and `Date.getTimezoneOffset()`.
+pub fn local_date(epoch_ms: i64, tz_offset_min: i64) -> DateParts {
+    let local_ms = epoch_ms - tz_offset_min * 60000i64
+    civil_from_days(floor_div(local_ms, 86400000i64))
+}
+
+pub fn month_short(month: i64) -> str {
+    match month {
+        1i64 => "Jan", 2i64 => "Feb", 3i64 => "Mar", 4i64 => "Apr",
+        5i64 => "May", 6i64 => "Jun", 7i64 => "Jul", 8i64 => "Aug",
+        9i64 => "Sep", 10i64 => "Oct", 11i64 => "Nov", 12i64 => "Dec",
+        _ => "Jan",
+    }
+}
+
+pub fn pad2(n: u64) -> str {
+    let b = std.bytes.Bytes.with_capacity(2u64)
+    if n < 10u64 { b.push_byte('0') }
+    b.push_u64(n)
+    std.text.from_utf8_lossy(b.view_of())
+}
+
+pub fn pad3(n: u64) -> str {
+    if n < 10u64 { "00$n" } else if n < 100u64 { "0$n" } else { "$n" }
+}
+
+pub fn pad4(n: i64) -> str {
+    let b = std.bytes.Bytes.with_capacity(4u64)
+    if n < 1000i64 { b.push_byte('0') }
+    if n < 100i64 { b.push_byte('0') }
+    if n < 10i64 { b.push_byte('0') }
+    b.push_i64(n)
+    std.text.from_utf8_lossy(b.view_of())
+}
+
+/// `29 Dec 2026`, like the site's en-GB short date.
+pub fn format_date(d: DateParts) -> str { "${d.day} ${month_short(d.month)} ${d.year}" }
+
+/// `2026-12-29`, the first ten characters of an ISO stamp.
+pub fn iso_date(d: DateParts) -> str { "${pad4(d.year)}-${pad2(d.month.to_u64())}-${pad2(d.day.to_u64())}" }
+
+pub fn parse_iso_date(s: str) -> DateParts {
+    if s.len() < 10u64 { return fallback_date() }
+    let year = std.num.parse_i64(s[0..4]) ?? 1970i64
+    let month = std.num.parse_i64(s[5..7]) ?? 1i64
+    let day = std.num.parse_i64(s[8..10]) ?? 1i64
+    DateParts { year, month, day }
+}
+
+/// UTC ISO timestamp `2026-12-29T13:45:00.000Z` from epoch milliseconds.
+pub fn iso_now_utc(epoch_ms: i64) -> str {
+    let days = floor_div(epoch_ms, 86400000i64)
+    let rem = epoch_ms - days * 86400000i64
+    let d = civil_from_days(days)
+    let total_s = floor_div(rem, 1000i64)
+    let h = floor_div(total_s, 3600i64)
+    let m = floor_div(total_s - h * 3600i64, 60i64)
+    let sec = total_s - h * 3600i64 - m * 60i64
+    "${iso_date(d)}T${pad2(h.to_u64())}:${pad2(m.to_u64())}:${pad2(sec.to_u64())}.000Z"
+}
+
+pub fn format_clock(h: u64, m: u64, s: u64) -> str { "${pad2(h)}:${pad2(m)}:${pad2(s)}" }
+
+/// A percentage with two decimals, e.g. `9.09` for 200 / 2200.
+pub fn percent_2(numer: u64, denom: u64) -> str {
+    if denom == 0u64 { return "0.00" }
+    let scaled = (numer * 10000u64 + denom / 2u64) / denom
+    let whole = scaled / 100u64
+    let frac = scaled % 100u64
+    "${whole}.${pad2(frac)}"
+}

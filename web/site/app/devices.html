@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Devices — OmaControl</title>
+  <meta name="theme-color" content="#2c2525">
+  <script>try{var s=JSON.parse(localStorage.getItem('omacontrol.demo.v1')||'{}');if(s.theme&&s.theme!=='ristretto')document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
+  <link rel="icon" type="image/png" href="../assets/omacontrol-icon.png">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../app.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="app-side">
+      <a class="brand app-brand" href="../index.html" aria-label="OmaControl — home">
+        <img class="brand__icon" src="../assets/omacontrol-icon.png" alt="" width="28" height="28">
+        <span class="brand__name">OmaControl</span>
+      </a>
+      <nav class="app-nav" aria-label="Console">
+        <a href="devices.html" data-page="devices"><span data-icon="devices"></span>Devices</a>
+        <a href="remote.html" data-page="remote"><span data-icon="remote"></span>TV remote</a>
+        <a href="channels.html" data-page="channels"><span data-icon="channels"></span>Channels</a>
+        <a href="ac.html" data-page="ac"><span data-icon="ac"></span>Air conditioner</a>
+        <a href="laptop.html" data-page="laptop"><span data-icon="laptop"></span>Oomarchy laptop</a>
+        <a href="account.html" data-page="account"><span data-icon="account"></span>Account &amp; license</a>
+        <a href="settings.html" data-page="settings"><span data-icon="settings"></span>Settings</a>
+      </nav>
+      <div class="app-side__foot">
+        <div class="plan-mini" id="planMini"></div>
+        <div class="user-mini" id="userMini"></div>
+        <a class="app-back" href="../index.html">← Back to site</a>
+      </div>
+    </aside>
+
+    <div class="app-body">
+      <main class="app-main">
+        <div class="scr scr--wide">
+          <header class="scr-head">
+            <h1>Devices</h1>
+            <p class="scr-sub">192.168.1.147</p>
+          </header>
+
+          <section class="net" aria-label="Devices on your network">
+            <p class="net__label">Your network</p>
+            <p class="net__found"><strong id="statDevices">4</strong> <span>found</span></p>
+          </section>
+
+          <div class="seg-bar" role="tablist" aria-label="Device lists">
+            <button type="button" role="tab" id="tabDevices" aria-selected="true">Devices</button>
+            <button type="button" role="tab" id="tabArchived" aria-selected="false">Archived</button>
+          </div>
+
+          <div id="devGrid" class="dev-list" role="tabpanel" aria-live="polite"></div>
+
+          <div class="dev-actions">
+            <button class="abtn abtn--ghost" type="button" id="addDeviceBtn">Add</button>
+            <button class="abtn abtn--cream" type="button" id="rescanBtn">Rescan</button>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <nav class="app-tabs" aria-label="App">
+      <a href="devices.html" data-page="devices"><span data-icon="devices"></span><span>Devices</span></a>
+      <a href="remote.html" data-page="remote"><span data-icon="remote"></span><span>Remote</span></a>
+      <a href="channels.html" data-page="channels"><span data-icon="channels"></span><span>Channels</span></a>
+      <a href="settings.html" data-page="settings"><span data-icon="settings"></span><span>Settings</span></a>
+    </nav>
+  </div>
+
+  <dialog class="sheet" id="addDialog" aria-labelledby="addTitle">
+    <div class="sheet__panel">
+      <div class="sheet__grip" aria-hidden="true"></div>
+      <div class="sheet__head">
+        <div>
+          <h2 id="addTitle">Add a device</h2>
+          <p>TVs, ACs, laptops on your network</p>
+        </div>
+        <button class="round-btn" type="button" id="addClose" aria-label="Close">×</button>
+      </div>
+
+      <label class="search">
+        <span data-icon="search"></span>
+        <input id="addSearch" type="search" placeholder="Search brands, devices, IP…" autocomplete="off" aria-label="Search brands, devices, IP">
+      </label>
+
+      <p class="scan-line"><span class="scan-line__dot"></span> FOUND NEARBY · <span id="nearCount">2</span> <span class="scan-line__state">scanning_</span></p>
+      <div class="near" id="nearList"></div>
+
+      <p class="cat-label">CATEGORIES</p>
+      <div class="cat-grid" id="catGrid" role="group" aria-label="Device category">
+        <button class="cat" type="button" data-kind="laptop" aria-pressed="false">
+          <span class="cat__icon"><span data-icon="laptop"></span></span>
+          <span class="cat__n"><span class="dot"></span>1</span>
+          <strong>Laptops</strong>
+          <small>Oomarchy · Linux<br>Windows, Mac soon</small>
+        </button>
+        <button class="cat" type="button" data-kind="tv" aria-pressed="true">
+          <span class="cat__icon"><span data-icon="tv"></span></span>
+          <span class="cat__n"><span class="dot"></span>1</span>
+          <strong>TVs</strong>
+          <small>Samsung · LG · Roku<br>Google TV · Freebox</small>
+        </button>
+        <button class="cat" type="button" data-kind="ac" aria-pressed="false">
+          <span class="cat__icon"><span data-icon="ac"></span></span>
+          <strong>Air conditioners</strong>
+          <small>Midea · Gree · Daikin<br>+ Flipper-IRDB</small>
+        </button>
+        <button class="cat" type="button" data-kind="ir" aria-pressed="false">
+          <span class="cat__icon"><span data-icon="ir"></span></span>
+          <strong>Any IR remote</strong>
+          <small>fans, soundbars<br>paste or scan codes</small>
+        </button>
+        <button class="cat" type="button" disabled>
+          <span class="cat__icon"><span data-icon="sun"></span></span>
+          <span class="cat__soon">soon</span>
+          <strong>Smart home</strong>
+          <small>lights · plugs<br>Hue · Tuya · Matter</small>
+        </button>
+        <button class="cat" type="button" disabled>
+          <span class="cat__icon"><span data-icon="speaker"></span></span>
+          <span class="cat__soon">soon</span>
+          <strong>Media</strong>
+          <small>Cast · Sonos<br>Kodi</small>
+        </button>
+      </div>
+
+      <p class="cat-label">ADD MANUALLY</p>
+      <form class="manual" id="addForm" novalidate>
+        <input id="addName" maxlength="40" placeholder="Device name" autocomplete="off" aria-label="Device name">
+        <input id="addBrand" maxlength="30" placeholder="Brand (optional)" autocomplete="off" aria-label="Brand (optional)">
+        <input id="addDetail" maxlength="60" placeholder="IP address or IR code (optional)" autocomplete="off" aria-label="IP address or IR code (optional)">
+        <p class="form-error" id="addError" role="alert"></p>
+        <button class="abtn abtn--cream" type="submit">Add device</button>
+      </form>
+    </div>
+  </dialog>
+
+  <script src="../oc.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      var state = OC.initApp("devices");
+      if (!state) return;
+
+      var grid = document.getElementById("devGrid");
+      var dialog = document.getElementById("addDialog");
+      var form = document.getElementById("addForm");
+      var nameEl = document.getElementById("addName");
+      var brandEl = document.getElementById("addBrand");
+      var detailEl = document.getElementById("addDetail");
+      var errorEl = document.getElementById("addError");
+      var searchEl = document.getElementById("addSearch");
+      var nearList = document.getElementById("nearList");
+      var nearCount = document.getElementById("nearCount");
+      var catBtns = Array.prototype.slice.call(document.querySelectorAll("#catGrid [data-kind]"));
+      var tabBtns = { devices: document.getElementById("tabDevices"), archived: document.getElementById("tabArchived") };
+      var kind = "tv";
+      var tab = "devices";
+      var DEFAULT_DETAIL = { tv: "Wi-Fi", ac: "IR blaster", laptop: "Host", ir: "IR" };
+      var NEARBY = [
+        { name: "Oomarchy", kind: "laptop", brand: "Omarchy", detail: "192.168.1.110", tail: ".110", icon: "laptop" },
+        { name: "Freebox Player POP", kind: "tv", brand: "Google TV", detail: "Android TV", tail: ".180", icon: "tv" }
+      ];
+      var GROUP_ORDER = ["laptop", "tv", "ac", "ir"];
+
+      function hrefFor(dev) {
+        if (dev.kind === "ac") return "ac.html?id=" + encodeURIComponent(dev.id);
+        if (dev.kind === "laptop") return "laptop.html?id=" + encodeURIComponent(dev.id);
+        return "remote.html?id=" + encodeURIComponent(dev.id);
+      }
+
+      function rowFor(dev) {
+        var meta = OC.kind[dev.kind] || OC.kind.ir;
+        var hint = OC.hintFor(dev);
+        var live = dev.status !== "offline";
+        var end = (hint ? "<span>" + OC.esc(hint) + "</span>" : "") + (live && dev.kind !== "ac" ? '<span class="dot"></span>' : "");
+        var inner =
+          '<span class="dev-row__icon">' + OC.icon(meta.icon) + "</span>" +
+          '<span class="dev-row__text"><strong>' + OC.esc(dev.name) + "</strong><small>" + OC.esc(OC.subFor(dev)) + "</small></span>" +
+          '<span class="dev-row__end">' + end + "</span>";
+        var main = tab === "archived"
+          ? '<div class="dev-row__main">' + inner + "</div>"
+          : '<a class="dev-row__main" href="' + hrefFor(dev) + '">' + inner + "</a>";
+        var action = tab === "archived"
+          ? '<button class="dev-row__more" type="button" data-restore="' + OC.esc(dev.id) + '" aria-label="Restore ' + OC.esc(dev.name) + '" title="Restore">' + OC.icon("restore") + "</button>"
+          : '<button class="dev-row__more" type="button" data-archive="' + OC.esc(dev.id) + '" aria-label="Archive ' + OC.esc(dev.name) + '" title="Archive">' + OC.icon("archive") + "</button>";
+        return '<article class="dev-row" data-id="' + OC.esc(dev.id) + '">' + main + action + "</article>";
+      }
+
+      function render() {
+        document.body.dataset.tab = tab;
+        tabBtns.devices.setAttribute("aria-selected", tab === "devices" ? "true" : "false");
+        tabBtns.archived.setAttribute("aria-selected", tab === "archived" ? "true" : "false");
+
+        var all = state.devices || [];
+        var list = all.filter(function (d) { return (tab === "archived") === !!d.archived; });
+        document.getElementById("statDevices").textContent = String(tab === "archived" ? list.length : all.filter(function (d) { return !d.archived; }).length);
+        document.querySelector(".net__label").textContent = tab === "archived" ? "Archived" : "Your network";
+
+        if (!list.length) {
+          grid.innerHTML = '<div class="dev-empty">' +
+            (tab === "archived"
+              ? "Nothing archived yet. Archive a device to hide it here."
+              : "No devices yet. Tap Add to find a TV, an AC or your Omarchy laptop.") +
+            "</div>";
+          return;
+        }
+
+        var html = "";
+        GROUP_ORDER.forEach(function (k) {
+          var group = list.filter(function (d) { return (d.kind || "tv") === k; });
+          if (!group.length) return;
+          html += '<h2 class="dev-group">' + (OC.kind[k] ? OC.kind[k].group : "Devices") + "</h2>";
+          html += group.map(rowFor).join("");
+        });
+        grid.innerHTML = html;
+      }
+
+      function renderNear() {
+        var q = (searchEl.value || "").trim().toLowerCase();
+        var seen = {};
+        (state.devices || []).forEach(function (d) { if (!d.archived) seen[d.id] = true; });
+        var items = NEARBY.filter(function (n) {
+          return !q || (n.name + " " + n.brand + " " + n.detail + " " + n.tail).toLowerCase().indexOf(q) >= 0;
+        });
+        nearCount.textContent = String(items.length);
+        if (!items.length) {
+          nearList.innerHTML = '<p class="sheet__note" style="margin:0.2rem 0.2rem 0;">No nearby device matches that search.</p>';
+          return;
+        }
+        nearList.innerHTML = items.map(function (n, i) {
+          var id = n.kind === "laptop" ? "laptop" : "tv-freebox";
+          return '<button class="near-chip" type="button" data-near="' + i + '"' + (seen[id] ? " disabled" : "") + ">" +
+            OC.icon(n.icon) +
+            "<span><strong>" + OC.esc(n.name) + "</strong><small>" + OC.esc(n.brand + " · " + n.tail) + "</small></span>" +
+            "</button>";
+        }).join("");
+      }
+
+      function syncKind() {
+        catBtns.forEach(function (b) {
+          b.setAttribute("aria-pressed", b.getAttribute("data-kind") === kind ? "true" : "false");
+        });
+      }
+
+      function openDialog() {
+        kind = "tv";
+        syncKind();
+        form.reset();
+        searchEl.value = "";
+        errorEl.textContent = "";
+        renderNear();
+        dialog.showModal();
+        var panel = dialog.querySelector(".sheet__panel");
+        if (panel) panel.scrollTop = 0;
+        nameEl.focus({ preventScroll: true });
+      }
+
+      function closeDialog() { dialog.close(); }
+
+      function addDevice(dev) {
+        dev.id = dev.id || dev.kind + "-" + Date.now().toString(36);
+        dev.status = "online";
+        dev.archived = false;
+        state.devices.push(dev);
+        OC.save(state);
+        tab = "devices";
+        render();
+        return dev;
+      }
+
+      document.getElementById("addDeviceBtn").addEventListener("click", openDialog);
+      document.getElementById("addClose").addEventListener("click", closeDialog);
+      dialog.addEventListener("click", function (event) {
+        if (event.target === dialog) closeDialog();
+      });
+
+      searchEl.addEventListener("input", function () {
+        renderNear();
+        var q = searchEl.value.trim().toLowerCase();
+        Array.prototype.forEach.call(document.querySelectorAll("#catGrid .cat"), function (b) {
+          var hit = !q || b.textContent.toLowerCase().indexOf(q) >= 0;
+          b.style.opacity = hit ? "" : "0.3";
+        });
+      });
+
+      catBtns.forEach(function (b) {
+        b.addEventListener("click", function () {
+          kind = b.getAttribute("data-kind");
+          syncKind();
+          nameEl.focus({ preventScroll: true });
+        });
+      });
+
+      nearList.addEventListener("click", function (event) {
+        var btn = event.target.closest("[data-near]");
+        if (!btn || btn.disabled) return;
+        var n = NEARBY[Number(btn.getAttribute("data-near"))];
+        var id = n.kind === "laptop" ? "laptop" : "tv-freebox";
+        if ((state.devices || []).some(function (d) { return d.id === id && !d.archived; })) {
+          OC.toast(n.name + " is already on your network.");
+          return;
+        }
+        addDevice({
+          id: id,
+          name: n.name,
+          kind: n.kind,
+          brand: n.brand,
+          detail: n.detail,
+          sub: n.kind === "laptop" ? "Paired · open desktop" : n.detail,
+          hint: n.kind === "laptop" ? n.detail : ""
+        });
+        dialog.close();
+        OC.toast(n.name + " added.");
+      });
+
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        var name = nameEl.value.trim();
+        if (!name) {
+          errorEl.textContent = "Give the device a name.";
+          nameEl.focus();
+          return;
+        }
+        var brand = brandEl.value.trim();
+        var detail = detailEl.value.trim() || DEFAULT_DETAIL[kind] || "";
+        var dev = addDevice({
+          name: name,
+          kind: kind,
+          brand: brand,
+          detail: detail,
+          sub: [brand, detail].filter(Boolean).join(" · "),
+          hint: kind === "ac" || kind === "ir" ? "IR" : ""
+        });
+        dialog.close();
+        OC.toast(dev.name + " added.");
+      });
+
+      tabBtns.devices.addEventListener("click", function () { tab = "devices"; render(); });
+      tabBtns.archived.addEventListener("click", function () { tab = "archived"; render(); });
+
+      grid.addEventListener("click", function (event) {
+        var arch = event.target.closest("[data-archive]");
+        if (arch) {
+          var id = arch.getAttribute("data-archive");
+          var dev = (state.devices || []).filter(function (d) { return d.id === id; })[0];
+          if (dev) {
+            dev.archived = true;
+            OC.save(state);
+            render();
+            OC.toast(dev.name + " archived.");
+          }
+          return;
+        }
+        var rest = event.target.closest("[data-restore]");
+        if (rest) {
+          var rid = rest.getAttribute("data-restore");
+          var rdev = (state.devices || []).filter(function (d) { return d.id === rid; })[0];
+          if (rdev) {
+            rdev.archived = false;
+            OC.save(state);
+            tab = "devices";
+            render();
+            OC.toast(rdev.name + " restored.");
+          }
+        }
+      });
+
+      var rescan = document.getElementById("rescanBtn");
+      rescan.addEventListener("click", function () {
+        if (rescan.disabled) return;
+        rescan.disabled = true;
+        rescan.textContent = "Scanning…";
+        window.setTimeout(function () {
+          rescan.disabled = false;
+          rescan.textContent = "Rescan";
+          var n = (state.devices || []).filter(function (d) { return !d.archived; }).length;
+          OC.toast(n + " devices found on 192.168.1.147.");
+        }, 900);
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

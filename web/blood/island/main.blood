@@ -1,0 +1,79 @@
+/// WASM entry points for the single shared `omacontrol.wasm` island module.
+/// The host calls these exports; Blood code must not call them (service wiring rule).
+namespace omacontrol_island
+
+/// Runtime entry: `entry` is the mode name, `state` is `"mode|/assets/icon.png"` from the page.
+@export("bw_open_entry")
+pub fn bw_open_entry(entry: [u8], state: [u8]) -> u64 {
+    let e_text = std.text.from_utf8_lossy(entry)
+    let s_text = std.text.from_utf8_lossy(state)
+    let init_text = if s_text.trim().is_empty() { e_text } else { s_text }
+    let s = init_state(init_text)
+    std.hot.box_new(web.IslandHost.new<State, Msg>(move s))
+}
+
+@export("bw_close")
+pub fn bw_close(handle: u64) -> u32 {
+    if std.hot.try_box_drop<web.IslandHost<State, Msg>>(handle) { 1u32 } else { 0u32 }
+}
+
+@export("bw_mount")
+pub fn bw_mount(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(h) = std.hot.try_box_take<web.IslandHost<State, Msg>>(handle) else { return 0u32 }
+    let n = h.mount_with(init_island, draw, mut out)
+    let _ = std.hot.try_box_put<web.IslandHost<State, Msg>>(handle, move h)
+    n
+}
+
+@export("bw_resume")
+pub fn bw_resume(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(h) = std.hot.try_box_take<web.IslandHost<State, Msg>>(handle) else { return 0u32 }
+    let n = h.resume_with(init_island, draw, mut out)
+    let _ = std.hot.try_box_put<web.IslandHost<State, Msg>>(handle, move h)
+    n
+}
+
+@export("bw_event")
+pub fn bw_event(handle: u64, slot: u32, payload: [u8], mut out: [u8]) -> u32 {
+    let .Some(h) = std.hot.try_box_take<web.IslandHost<State, Msg>>(handle) else { return 0u32 }
+    let text = std.text.from_utf8_lossy(payload)
+    let n = h.dispatch(slot, text, on, draw, mut out)
+    let _ = std.hot.try_box_put<web.IslandHost<State, Msg>>(handle, move h)
+    n
+}
+
+@export("bw_notify")
+pub fn bw_notify(handle: u64, kind: u32, req_id: u32, payload: [u8], mut out: [u8]) -> u32 {
+    let .Some(h) = std.hot.try_box_take<web.IslandHost<State, Msg>>(handle) else { return 0u32 }
+    let text = std.text.from_utf8_lossy(payload)
+    h.cmds.clear()
+    let ev = web.HostEvent.decode(kind, req_id, text)
+    let dirty = notify(mut h.state, ev, mut h.cmds)
+    let n = h.settle(dirty, on, draw, mut out)
+    let _ = std.hot.try_box_put<web.IslandHost<State, Msg>>(handle, move h)
+    n
+}
+
+@export("bw_flush")
+pub fn bw_flush(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(h) = std.hot.try_box_take<web.IslandHost<State, Msg>>(handle) else { return 0u32 }
+    let n = h.flush(mut out)
+    let _ = std.hot.try_box_put<web.IslandHost<State, Msg>>(handle, move h)
+    n
+}
+
+@export("bw_root")
+pub fn root(flag: u32) -> u32 {
+    if flag == 0x4257_4f50u32 { 0x4257_4f50u32 } else { 0x4257_4f50u32 }
+}
+
+/// Mode dispatch for SSR and browser: one `draw` for all screens.
+pub fn draw(s: State, mut v: web.View<Msg>) {
+    match s.mode {
+        .Theme => draw_theme(s, mut v),
+        .Pricing => draw_pricing(s, mut v),
+        .Checkout => draw_checkout(s, mut v),
+        .Signin => draw_signin(s, mut v),
+        .Devices | .Remote | .Channels | .Ac | .Laptop | .Account | .Settings => draw_console(s, mut v),
+    }
+}

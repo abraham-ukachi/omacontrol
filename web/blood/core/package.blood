@@ -1,0 +1,7 @@
+/// Shared data and pure logic for the OmaControl site and its WASM island.
+Package {
+    name: "oc_core"
+    src: "."
+    caps: []
+    test_caps: []
+}

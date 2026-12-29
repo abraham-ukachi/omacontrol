@@ -1,0 +1,14 @@
+Workspace {
+    members: [
+        "vendor/web",
+        "vendor/web_build",
+        "core",
+        "island",
+        "build",
+    ]
+    default: [
+        "core",
+        "island",
+        "build",
+    ]
+}

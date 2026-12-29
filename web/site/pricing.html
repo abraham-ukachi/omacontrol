@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pricing — OmaControl</title>
+  <meta name="description" content="Own OmaControl forever for €24 once, or pay it off month by month from €2. Try every feature free for 30 days. No ads on paid plans.">
+  <meta name="theme-color" content="#2c2525">
+  <script>try{var s=JSON.parse(localStorage.getItem('omacontrol.demo.v1')||'{}');if(s.theme&&s.theme!=='ristretto')document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
+  <link rel="icon" type="image/png" href="assets/omacontrol-icon.png">
+  <link rel="preload" href="assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="index.html" aria-label="OmaControl — home">
+        <img class="brand__icon" src="assets/omacontrol-icon.png" alt="" width="28" height="28">
+        <span class="brand__name">OmaControl</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Main">
+        <a href="index.html">Home</a>
+        <a href="pricing.html" aria-current="page">Pricing</a>
+        <a href="download.html">Download</a>
+        <a href="support.html">Support</a>
+      </nav>
+
+      <div class="site-header__actions">
+        <a class="icon-btn header__gh" href="https://github.com/abraham-ukachi/omacontrol" target="_blank" rel="noopener" aria-label="OmaControl on GitHub">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        </a>
+        <a class="btn btn--primary btn--sm" href="app/devices.html">Open app</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="container hero__grid">
+        <div class="hero__copy">
+          <p class="eyebrow">Pricing · Omarchy themes</p>
+          <h1 id="hero-title">One remote.<br><span>Yours forever.</span></h1>
+          <p class="lede">OmaControl puts your TVs, air conditioners and your Omarchy laptop in one calm app. Try every feature free for 30 days. Then own it for €24 once, or pay it off month by month from €2.</p>
+
+          <div class="hero__actions">
+            <a class="btn btn--primary btn--lg" href="#plans">See plans <span aria-hidden="true">→</span></a>
+            <a class="btn btn--outline btn--lg" href="#free">Start free for 30 days</a>
+          </div>
+
+          <ul class="hero__facts">
+            <li><span class="tick" aria-hidden="true">✓</span> 30 days free, no card</li>
+            <li><span class="tick" aria-hidden="true">✓</span> No ads on paid plans</li>
+            <li><span class="tick" aria-hidden="true">✓</span> Android · iOS · Linux</li>
+          </ul>
+        </div>
+
+        <figure class="terminal" aria-label="Example OmaControl license status for the selected monthly plan">
+          <div class="terminal__bar">
+            <span class="terminal__dots" aria-hidden="true"><span></span><span></span><span></span></span>
+            <span class="terminal__title">omacontrol — license</span>
+          </div>
+          <div class="terminal__body">
+            <p class="term-cmd"><span class="term-cmd__sigil" aria-hidden="true">$</span> omacontrol license</p>
+            <div class="term-row">
+              <span class="term-k">plan</span>
+              <span class="term-v" id="termPlan">pay at your pace</span>
+            </div>
+            <div class="term-row">
+              <span class="term-k">paying</span>
+              <span class="term-v term-v--accent" id="termPaying">€4 / month</span>
+            </div>
+            <div class="term-row">
+              <span class="term-k">payments</span>
+              <span class="term-v" id="termPayments">6 × €4</span>
+            </div>
+            <div class="term-row">
+              <span class="term-k">owned after</span>
+              <span class="term-v" id="termOwned">in 6 months</span>
+            </div>
+            <div class="term-row">
+              <span class="term-k">ads</span>
+              <span class="term-v term-v--ok">none</span>
+            </div>
+            <div class="term-row">
+              <span class="term-k">license</span>
+              <span class="term-v">linked to your account</span>
+            </div>
+            <p class="term-prompt" aria-hidden="true"><span class="term-cmd__sigil">$</span> <span class="term-cursor"></span></p>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Plans -->
+    <section class="section section--line" id="plans" aria-labelledby="plans-title">
+      <div class="container">
+        <div class="section__head">
+          <h2 id="plans-title">Two ways to own it</h2>
+          <p class="section__desc">No subscriptions that never end. Pay €24 and you are done, or split it into small monthly payments. Either way, the license ends up linked to your OmaControl account and the app is yours for life.</p>
+        </div>
+
+        <div class="plans">
+          <!-- Lifetime -->
+          <article class="card card--lifetime" aria-labelledby="lifetime-title">
+            <div class="chips">
+              <span class="chip">Lifetime</span>
+              <span class="chip chip--brand">Best value</span>
+            </div>
+            <h3 id="lifetime-title">Own it forever</h3>
+            <p class="price">
+              <span class="price__amount">€24</span>
+              <span class="price__per">one time</span>
+            </p>
+            <p class="card__desc">One payment. No renewals. The app is yours for life.</p>
+
+            <ul class="features">
+              <li><span class="tick" aria-hidden="true">✓</span> Lifetime license linked to your account</li>
+              <li><span class="tick" aria-hidden="true">✓</span> Every feature, all 23 Omarchy themes</li>
+              <li><span class="tick" aria-hidden="true">✓</span> Android, iOS and Linux in one purchase</li>
+              <li><span class="tick" aria-hidden="true">✓</span> Updates included</li>
+              <li><span class="tick" aria-hidden="true">✓</span> No ads. Not once, not ever.</li>
+            </ul>
+
+            <dl class="pay-info pay-info--lifetime">
+              <div class="pay-info__row">
+                <dt>Payments</dt>
+                <dd>€24 once</dd>
+              </div>
+              <div class="pay-info__row">
+                <dt>Owned after</dt>
+                <dd>Today</dd>
+              </div>
+              <div class="pay-info__row">
+                <dt>License</dt>
+                <dd>Lifetime, linked to your account</dd>
+              </div>
+            </dl>
+
+            <a class="btn btn--primary btn--block" href="checkout.html?plan=lifetime">Get lifetime — €24</a>
+            <p class="card__foot">One payment. Nothing to cancel.</p>
+          </article>
+
+          <!-- Pay monthly -->
+          <article class="card card--monthly" aria-labelledby="monthly-title">
+            <div class="chips">
+              <span class="chip">Pay at your pace</span>
+            </div>
+            <h3 id="monthly-title">Pay it off monthly</h3>
+            <p class="price">
+              <span class="price__amount" id="monthlyAmount">€4</span>
+              <span class="price__per">/ month</span>
+            </p>
+            <p class="card__desc" id="monthlySummary" aria-live="polite">6 months, then it is yours forever.</p>
+
+            <div class="slider">
+              <label class="field-label" for="monthly">Drag to set your monthly payment</label>
+              <input class="range" type="range" id="monthly" min="2" max="24" step="2" value="4" style="--fill: 9.09%" aria-valuetext="€4 per month">
+              <div class="slider__scale" aria-hidden="true">
+                <span style="left: 0%">€2</span>
+                <span style="left: 27.27%">€8</span>
+                <span style="left: 54.55%">€14</span>
+                <span style="left: 81.82%">€20</span>
+                <span style="left: 100%">€24</span>
+              </div>
+
+              <div class="quick" role="group" aria-label="Quick monthly amounts">
+                <span class="quick__label" aria-hidden="true">Quick pick</span>
+                <button type="button" data-amount="2" aria-pressed="false">€2</button>
+                <button type="button" data-amount="4" aria-pressed="true">€4</button>
+                <button type="button" data-amount="6" aria-pressed="false">€6</button>
+                <button type="button" data-amount="8" aria-pressed="false">€8</button>
+                <button type="button" data-amount="10" aria-pressed="false">€10</button>
+                <button type="button" data-amount="12" aria-pressed="false">€12</button>
+              </div>
+            </div>
+
+            <ol class="schedule" id="schedule" aria-label="Payment schedule">
+              <li class="sched"><span class="sched__n">M1</span><span class="sched__amt">€4</span></li>
+              <li class="sched"><span class="sched__n">M2</span><span class="sched__amt">€4</span></li>
+              <li class="sched"><span class="sched__n">M3</span><span class="sched__amt">€4</span></li>
+              <li class="sched"><span class="sched__n">M4</span><span class="sched__amt">€4</span></li>
+              <li class="sched"><span class="sched__n">M5</span><span class="sched__amt">€4</span></li>
+              <li class="sched sched--last"><span class="sched__n">Own</span><span class="sched__amt">€4</span></li>
+            </ol>
+
+            <dl class="pay-info">
+              <div class="pay-info__row">
+                <dt>Payments</dt>
+                <dd id="payCount">6 × €4</dd>
+              </div>
+              <div class="pay-info__row">
+                <dt>Owned after</dt>
+                <dd id="payAfter">6 months</dd>
+              </div>
+              <div class="pay-info__row">
+                <dt>License</dt>
+                <dd>Lifetime, linked to your account</dd>
+              </div>
+            </dl>
+
+            <a class="btn btn--outline btn--block" id="startMonthly" href="checkout.html?plan=monthly&amp;m=4">Start at €4/month</a>
+            <p class="card__foot">Billing stops by itself at €24. Your license then becomes lifetime.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Free tier -->
+    <section class="section" id="free" aria-labelledby="free-title">
+      <div class="container">
+        <div class="free-band">
+          <div class="free-band__copy">
+            <span class="chip">Free</span>
+            <h2 id="free-title">Try it free for 30 days. After that, stay free with ads.</h2>
+            <p>Your first 30 days are fully free: every feature, no ads, no card. On day 31, OmaControl keeps working for free and shows ads several times a day. Start any plan and ads stop for good.</p>
+            <p class="free-band__note">We dislike ads too. The ad-supported tier only keeps OmaControl usable for people who cannot pay yet. Paying is how you get a calm, ad-free remote — forever.</p>
+          </div>
+
+          <ol class="free-steps" aria-label="What happens over time">
+            <li>
+              <span class="free-step__when">Day 1 – 30</span>
+              <h3 class="free-step__title">Full app <span class="tag tag--ok">Ads off</span></h3>
+              <p class="free-step__text">Every feature, all themes, no card needed.</p>
+            </li>
+            <li>
+              <span class="free-step__when">Day 31 onward</span>
+              <h3 class="free-step__title">Still free <span class="tag tag--warn">Ads on</span></h3>
+              <p class="free-step__text">The app keeps working. Ads show several times a day.</p>
+            </li>
+            <li>
+              <span class="free-step__when">Any time</span>
+              <h3 class="free-step__title">Own it <span class="tag tag--ok">Ads off</span></h3>
+              <p class="free-step__text">Pay €24 once or from €2/month. Ads stop forever.</p>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- How paying works -->
+    <section class="section section--line" id="how" aria-labelledby="how-title">
+      <div class="container">
+        <div class="section__head">
+          <h2 id="how-title">How paying it off works</h2>
+          <p class="section__desc">Think of it like a small mortgage on your remote. Pick a monthly amount, pay until €24 is covered, and the subscription ends by itself.</p>
+        </div>
+
+        <div class="how-grid">
+          <ol class="steps">
+            <li>
+              <span class="steps__no">01</span>
+              <div>
+                <h3>Start your free month</h3>
+                <p>Install OmaControl and sign in. Every feature is open, with no ads.</p>
+              </div>
+            </li>
+            <li>
+              <span class="steps__no">02</span>
+              <div>
+                <h3>Pick what fits</h3>
+                <p>Pay €24 once, or drag the slider to an amount from €2 to €24 per month.</p>
+              </div>
+            </li>
+            <li>
+              <span class="steps__no">03</span>
+              <div>
+                <h3>Pay at your pace</h3>
+                <p>Your monthly amount comes out each month. Twelve payments at most. If the last month is smaller, we adjust it.</p>
+              </div>
+            </li>
+            <li>
+              <span class="steps__no">04</span>
+              <div>
+                <h3>Own it forever</h3>
+                <p>When payments reach €24, billing stops on its own. Your license turns lifetime and stays linked to your account.</p>
+              </div>
+            </li>
+          </ol>
+
+          <div class="table-wrap">
+            <table class="payoff">
+              <caption>Payoff examples</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Per month</th>
+                  <th scope="col">Payments</th>
+                  <th scope="col">You own it after</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr data-amount="2"><td>€2</td><td>12 × €2</td><td>12 months</td></tr>
+                <tr data-amount="4" class="is-picked"><td>€4</td><td>6 × €4</td><td>6 months</td></tr>
+                <tr data-amount="6"><td>€6</td><td>4 × €6</td><td>4 months</td></tr>
+                <tr data-amount="8"><td>€8</td><td>3 × €8</td><td>3 months</td></tr>
+                <tr data-amount="10"><td>€10</td><td>€10 + €10 + €4</td><td>3 months</td></tr>
+                <tr data-amount="12"><td>€12</td><td>2 × €12</td><td>2 months</td></tr>
+                <tr data-amount="24"><td>€24</td><td>One payment</td><td>Today</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section section--line" id="faq" aria-labelledby="faq-title">
+      <div class="container">
+        <div class="section__head">
+          <h2 id="faq-title">Questions, answered</h2>
+        </div>
+
+        <div class="faq">
+          <details open>
+            <summary>What happens after the 30-day free trial?</summary>
+            <div class="faq__body">
+              <p>Nothing breaks. The app keeps working for free, and ads show several times a day. Start any plan, and ads stop for good.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Will I see ads if I pay monthly?</summary>
+            <div class="faq__body">
+              <p>No. Paid plans have no ads from the first payment, and none after the last one.</p>
+            </div>
+          </details>
+          <details>
+            <summary>How does the monthly plan end?</summary>
+            <div class="faq__body">
+              <p>Once your payments reach €24, billing stops on its own. There is nothing to cancel. Your license becomes lifetime and stays linked to your OmaControl account.</p>
+            </div>
+          </details>
+          <details>
+            <summary>What if my monthly amount does not divide €24?</summary>
+            <div class="faq__body">
+              <p>The final payment is smaller. At €10/month you pay €10, €10, then €4 — and you own it. The slider and the schedule above show the exact payments for any amount.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Is the app really mine after that?</summary>
+            <div class="faq__body">
+              <p>Yes. The lifetime license is tied to your account, so you can sign in and install OmaControl on your devices without paying again.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Which devices does OmaControl run on?</summary>
+            <div class="faq__body">
+              <p>Android, Linux (Omarchy) and iOS. One purchase covers all of them.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Can I skip the monthly plan and just pay €24 now?</summary>
+            <div class="faq__body">
+              <p>Yes. Pick the lifetime plan and it is yours in one payment. You can also drag the slider all the way to €24.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="site-footer__grid">
+        <div class="site-footer__brand">
+          <a class="brand" href="index.html" aria-label="OmaControl — home">
+            <img class="brand__icon" src="assets/omacontrol-icon.png" alt="" width="24" height="24">
+            <span class="brand__name">OmaControl</span>
+          </a>
+          <p>One remote for your TVs, air conditioners and Omarchy laptop. Over Wi-Fi or IR.</p>
+        </div>
+        <nav class="site-footer__links" aria-label="Site">
+          <a href="index.html">Home</a>
+          <a href="pricing.html">Pricing</a>
+          <a href="download.html">Download</a>
+          <a href="support.html">Support</a>
+          <a href="legal.html">Legal</a>
+          <a href="https://github.com/abraham-ukachi/omacontrol" target="_blank" rel="noopener">GitHub</a>
+        </nav>
+      </div>
+      <div class="site-footer__legal">
+        <p>OmaControl is an independent app with Omarchy's look &amp; feel. Not affiliated with the Omarchy project.</p>
+        <p>Default theme: Ristretto</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="fx.js" defer></script>
+</body>
+</html>

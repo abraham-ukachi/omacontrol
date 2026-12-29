@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Settings — OmaControl</title>
+  <meta name="theme-color" content="#2c2525">
+  <script>try{var s=JSON.parse(localStorage.getItem('omacontrol.demo.v1')||'{}');if(s.theme&&s.theme!=='ristretto')document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
+  <link rel="icon" type="image/png" href="../assets/omacontrol-icon.png">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../app.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="app-side">
+      <a class="brand app-brand" href="../index.html" aria-label="OmaControl — home">
+        <img class="brand__icon" src="../assets/omacontrol-icon.png" alt="" width="28" height="28">
+        <span class="brand__name">OmaControl</span>
+      </a>
+      <nav class="app-nav" aria-label="Console">
+        <a href="devices.html" data-page="devices"><span data-icon="devices"></span>Devices</a>
+        <a href="remote.html" data-page="remote"><span data-icon="remote"></span>TV remote</a>
+        <a href="channels.html" data-page="channels"><span data-icon="channels"></span>Channels</a>
+        <a href="ac.html" data-page="ac"><span data-icon="ac"></span>Air conditioner</a>
+        <a href="laptop.html" data-page="laptop"><span data-icon="laptop"></span>Oomarchy laptop</a>
+        <a href="account.html" data-page="account"><span data-icon="account"></span>Account &amp; license</a>
+        <a href="settings.html" data-page="settings"><span data-icon="settings"></span>Settings</a>
+      </nav>
+      <div class="app-side__foot">
+        <div class="plan-mini" id="planMini"></div>
+        <div class="user-mini" id="userMini"></div>
+        <a class="app-back" href="../index.html">← Back to site</a>
+      </div>
+    </aside>
+
+    <div class="app-body">
+      <main class="app-main">
+        <div class="scr">
+          <header class="scr-head">
+            <h1>Settings</h1>
+            <p class="scr-sub">v0.14.5</p>
+          </header>
+
+          <div class="set-list">
+            <button class="set-row" type="button" id="openTheme"><span>Theme</span><span class="set-row__val" id="themeChip">Ristretto</span></button>
+            <button class="set-row" type="button" id="openLang"><span>Language</span><span class="set-row__val" id="langChip">English</span></button>
+            <button class="set-row" type="button" id="openHost"><span>Oomarchy host</span><span class="set-row__val" id="hostChip">Not connected</span></button>
+            <button class="set-row" type="button" id="openUpdates"><span>Updates</span><span class="set-row__val" id="updChip">Stable</span></button>
+            <a class="set-row" href="../support.html"><span>Feedback</span><span class="set-row__go" aria-hidden="true">›</span></a>
+            <button class="set-row" type="button" id="openAbout"><span>About</span><span class="set-row__val">v0.14.5</span></button>
+            <a class="set-row" href="account.html"><span>Account &amp; license</span><span class="set-row__val" id="acctChip">Alex Rivera</span></a>
+          </div>
+
+          <p class="set-note">OmaControl v0.14.5 (demo) · Ristretto is the default theme · 23 themes included</p>
+        </div>
+      </main>
+    </div>
+
+    <nav class="app-tabs" aria-label="App">
+      <a href="devices.html" data-page="devices"><span data-icon="devices"></span><span>Devices</span></a>
+      <a href="remote.html" data-page="remote"><span data-icon="remote"></span><span>Remote</span></a>
+      <a href="channels.html" data-page="channels"><span data-icon="channels"></span><span>Channels</span></a>
+      <a href="settings.html" data-page="settings"><span data-icon="settings"></span><span>Settings</span></a>
+    </nav>
+  </div>
+
+  <dialog class="sheet" id="themeSheet" aria-labelledby="themeSheetTitle">
+    <div class="sheet__panel">
+      <div class="sheet__grip" aria-hidden="true"></div>
+      <div class="sheet__head">
+        <h2 class="sheet__title" id="themeSheetTitle" style="margin:0.35rem 0 0.6rem;">Theme</h2>
+        <button class="round-btn" type="button" data-close aria-label="Close">×</button>
+      </div>
+      <div class="list" id="themeList" role="group" aria-label="Theme"></div>
+      <p class="sheet__note">All 23 are Omarchy themes. This setting changes the whole site too. On Linux, OmaControl can follow your live theme.</p>
+    </div>
+  </dialog>
+
+  <dialog class="sheet" id="langSheet" aria-labelledby="langSheetTitle">
+    <div class="sheet__panel">
+      <div class="sheet__grip" aria-hidden="true"></div>
+      <div class="sheet__head">
+        <h2 class="sheet__title" id="langSheetTitle" style="margin:0.35rem 0 0.6rem;">Language</h2>
+        <button class="round-btn" type="button" data-close aria-label="Close">×</button>
+      </div>
+      <div class="list" id="langList" role="group" aria-label="Language"></div>
+    </div>
+  </dialog>
+
+  <dialog class="sheet" id="hostSheet" aria-labelledby="hostSheetTitle">
+    <div class="sheet__panel">
+      <div class="sheet__grip" aria-hidden="true"></div>
+      <div class="sheet__head">
+        <div>
+          <h2 id="hostSheetTitle">Oomarchy host</h2>
+          <p>The laptop that sends your phone its screen, keyboard and sound.</p>
+        </div>
+        <button class="round-btn" type="button" data-close aria-label="Close">×</button>
+      </div>
+      <p class="set-row" style="cursor:default; margin-bottom:0.6rem;"><span>Status</span><span class="set-row__val" id="hostStatus">Not connected</span></p>
+      <p class="sheet__note">Demo: connecting here shows how OmaControl pairs with your Omarchy desktop. Nothing leaves this browser.</p>
+      <div class="sheet__actions">
+        <button class="abtn abtn--cream" type="button" id="hostToggle">Connect</button>
+        <a class="abtn" href="laptop.html">Open laptop</a>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="sheet" id="updSheet" aria-labelledby="updSheetTitle">
+    <div class="sheet__panel">
+      <div class="sheet__grip" aria-hidden="true"></div>
+      <div class="sheet__head">
+        <div>
+          <h2 id="updSheetTitle">Updates</h2>
+          <p>Pick a channel, then check for a new build.</p>
+        </div>
+        <button class="round-btn" type="button" data-close aria-label="Close">×</button>
+      </div>
+      <div class="chips" role="group" aria-label="Update channel">
+        <button type="button" data-channel="stable" aria-pressed="true">Stable</button>
+        <button type="button" data-channel="beta" aria-pressed="false">Beta</button>
+      </div>
+      <p class="sheet__note" id="updateNote" style="margin:0.9rem 0.2rem 0.2rem;">You are on the Stable channel.</p>
+      <div class="sheet__actions">
+        <button class="abtn abtn--cream" type="button" id="checkUpdates">Check for updates</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="sheet" id="aboutSheet" aria-labelledby="aboutSheetTitle">
+    <div class="sheet__panel">
+      <div class="sheet__grip" aria-hidden="true"></div>
+      <div class="sheet__head">
+        <div>
+          <h2 id="aboutSheetTitle">About</h2>
+          <p>OmaControl v0.14.5 (demo) · Ristretto default</p>
+        </div>
+        <button class="round-btn" type="button" data-close aria-label="Close">×</button>
+      </div>
+      <p class="set-row" style="cursor:default;"><span>Your license</span><span class="set-row__val" id="aboutPlan">Pay at your pace</span></p>
+      <div class="sheet__actions">
+        <a class="abtn" href="account.html">Account &amp; license</a>
+        <button class="abtn" type="button" id="resetDemo">Reset demo data</button>
+        <button class="abtn" type="button" data-signout>Sign out</button>
+      </div>
+      <p class="sheet__note">Everything in this demo stays in this browser. OmaControl is an independent app with Omarchy's look &amp; feel.</p>
+    </div>
+  </dialog>
+
+  <script src="../oc.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      var state = OC.initApp("settings");
+      if (!state) return;
+
+      var LANGS = ["English", "Français", "Deutsch", "Español", "Português", "Italiano", "Nederlands", "Polski", "Čeština", "日本語"];
+      var themeList = document.getElementById("themeList");
+      var langList = document.getElementById("langList");
+      var themeChip = document.getElementById("themeChip");
+      var langChip = document.getElementById("langChip");
+      var hostChip = document.getElementById("hostChip");
+      var hostStatus = document.getElementById("hostStatus");
+      var hostToggle = document.getElementById("hostToggle");
+      var updChip = document.getElementById("updChip");
+      var updateNote = document.getElementById("updateNote");
+      var acctChip = document.getElementById("acctChip");
+      var aboutPlan = document.getElementById("aboutPlan");
+      var channelBtns = Array.prototype.slice.call(document.querySelectorAll("[data-channel]"));
+      var sheets = {
+        theme: document.getElementById("themeSheet"),
+        lang: document.getElementById("langSheet"),
+        host: document.getElementById("hostSheet"),
+        updates: document.getElementById("updSheet"),
+        about: document.getElementById("aboutSheet")
+      };
+
+      function openSheet(name) {
+        var d = sheets[name];
+        if (d && !d.open) d.showModal();
+      }
+
+      function wireSheet(d) {
+        d.addEventListener("click", function (event) {
+          if (event.target === d) d.close();
+          var c = event.target.closest("[data-close]");
+          if (c) d.close();
+        });
+      }
+      Object.keys(sheets).forEach(function (k) { wireSheet(sheets[k]); });
+
+      /* Theme rows */
+      var themeRows = OC.THEMES.map(function (t) {
+        var b = document.createElement("button");
+        b.className = "list__row";
+        b.type = "button";
+        b.setAttribute("data-theme-pick", t.id);
+        b.setAttribute("aria-pressed", "false");
+        b.innerHTML = "<span>" + OC.esc(t.name) + '</span><i class="list__dot" aria-hidden="true"></i>';
+        b.addEventListener("click", function () {
+          state.theme = t.id;
+          OC.applyTheme(t.id);
+          renderTheme();
+          OC.toast("Theme set to " + t.name + ".");
+        });
+        themeList.appendChild(b);
+        return b;
+      });
+
+      /* Language rows */
+      var langRows = LANGS.map(function (name) {
+        var b = document.createElement("button");
+        b.className = "list__row";
+        b.type = "button";
+        b.setAttribute("data-lang", name);
+        b.setAttribute("aria-pressed", "false");
+        b.innerHTML = "<span>" + OC.esc(name) + '</span><i class="list__dot" aria-hidden="true"></i>';
+        b.addEventListener("click", function () {
+          state.language = name;
+          OC.save(state);
+          renderPrefs();
+          sheets.lang.close();
+          OC.toast("Language set to " + name + ".");
+        });
+        langList.appendChild(b);
+        return b;
+      });
+
+      function renderTheme() {
+        var current = OC.themeInfo(state.theme);
+        themeRows.forEach(function (b) {
+          b.setAttribute("aria-pressed", b.getAttribute("data-theme-pick") === current.id ? "true" : "false");
+        });
+        themeChip.textContent = current.name;
+        themeList.querySelectorAll(".list__row").forEach(function (row) {
+          if (row.getAttribute("aria-pressed") === "true" && row.scrollIntoView) {
+            row.scrollIntoView({ block: "nearest" });
+          }
+        });
+      }
+
+      function renderPrefs() {
+        langRows.forEach(function (b) {
+          b.setAttribute("aria-pressed", b.getAttribute("data-lang") === (state.language || "English") ? "true" : "false");
+        });
+        langChip.textContent = state.language || "English";
+        channelBtns.forEach(function (b) {
+          b.setAttribute("aria-pressed", b.getAttribute("data-channel") === (state.channel || "stable") ? "true" : "false");
+        });
+        var chName = state.channel === "beta" ? "Beta" : "Stable";
+        updChip.textContent = chName;
+        updateNote.textContent = "You are on the " + chName + " channel.";
+        var hostOn = !!state.hostConnected;
+        hostChip.textContent = hostOn ? "Connected" : "Not connected";
+        hostStatus.textContent = hostOn ? "Connected · omarchy.local" : "Not connected";
+        hostToggle.textContent = hostOn ? "Disconnect" : "Connect";
+        hostToggle.classList.toggle("abtn--cream", !hostOn);
+        var i = OC.info(state);
+        aboutPlan.textContent = i.label + (i.status === "monthly" ? " · " + OC.euro(i.paid) + " of €24" : "");
+        acctChip.textContent = state.account ? state.account.name : "";
+      }
+
+      document.getElementById("openTheme").addEventListener("click", function () { openSheet("theme"); });
+      document.getElementById("openLang").addEventListener("click", function () { openSheet("lang"); });
+      document.getElementById("openHost").addEventListener("click", function () { openSheet("host"); });
+      document.getElementById("openUpdates").addEventListener("click", function () { openSheet("updates"); });
+      document.getElementById("openAbout").addEventListener("click", function () { openSheet("about"); });
+
+      hostToggle.addEventListener("click", function () {
+        state.hostConnected = !state.hostConnected;
+        OC.save(state);
+        renderPrefs();
+        OC.toast(state.hostConnected ? "Connected to omarchy.local." : "Oomarchy host disconnected.");
+      });
+
+      channelBtns.forEach(function (b) {
+        b.addEventListener("click", function () {
+          state.channel = b.getAttribute("data-channel");
+          OC.save(state);
+          renderPrefs();
+        });
+      });
+
+      document.getElementById("checkUpdates").addEventListener("click", function () {
+        OC.toast("You are on the latest " + (state.channel === "beta" ? "Beta" : "Stable") + " build.");
+      });
+
+      document.getElementById("resetDemo").addEventListener("click", function () {
+        OC.reset();
+      });
+
+      renderTheme();
+      renderPrefs();
+    })();
+  </script>
+</body>
+</html>

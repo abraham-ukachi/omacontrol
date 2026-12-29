@@ -1,0 +1,928 @@
+/// Draw functions for the public islands: theme boot, pricing, checkout, sign-in.
+namespace omacontrol_island
+
+
+/// Hidden island on every page. It only restores the saved `data-theme` attribute.
+pub fn draw_theme(s: State, mut v: web.View<Msg>) {
+    v.span { v =>
+        v.hidden(true)
+        v.aria_hidden()
+    }
+}
+
+// ── Pricing ────────────────────────────────────────────────────────────────
+
+fn plan_row(label: str, value: str, mut v: web.View<Msg>) {
+    v.div { v =>
+        v.class("term-row")
+        v.span { v =>
+            v.class("term-k")
+            v.text(label)
+        }
+        v.span { v =>
+            v.class("term-v")
+            v.text(value)
+        }
+    }
+}
+
+fn quick_btn(amount: u64, active: bool, mut v: web.View<Msg>) {
+    v.button { v =>
+        v.type_attr("button")
+        v.data("amount", "$amount")
+        v.attr("aria-pressed", if active { "true" } else { "false" })
+        v.on_click(.PricingQuick(amount))
+        v.text(oc_core.euro(amount))
+    }
+}
+
+fn pricing_hero(m: u64, months: u64, last: u64, date_text: str, mut v: web.View<Msg>) {
+    let paying = if months == 1u64 { "€24 once".clone() } else { "€$m / month".clone() }
+    let plan_label = if months == 1u64 { "lifetime".clone() } else { "pay at your pace".clone() }
+    let summary = if months == 1u64 { "One payment. Owned today, forever.".clone() } else { "$months months, then it is yours forever.".clone() }
+    let owned_line = if months == 1u64 { "today".clone() } else { date_text.clone() }
+    let start_text = if months == 1u64 { "Pay €24 once".clone() } else { "Start at €$m/month".clone() }
+    let start_href = if months == 1u64 { "checkout.html?plan=lifetime".clone() } else { "checkout.html?plan=monthly&m=$m".clone() }
+    let pay_count = oc_core.schedule_text(m)
+    let pay_after = if months == 1u64 { "Today".clone() } else { "$months months · $date_text".clone() }
+    let value_text = if months == 1u64 { "€24 once, owned today".clone() } else { "€$m per month, $months payments, last one €$last".clone() }
+
+    v.section { v =>
+        v.class("hero")
+        v.id("top")
+        v.aria("labelledby", "hero-title")
+        v.div { v =>
+            v.class("container hero__grid")
+            v.div { v =>
+                v.class("hero__copy")
+                v.p { v =>
+                    v.class("eyebrow")
+                    v.text("Pricing · Omarchy themes")
+                }
+                v.h1 { v =>
+                    v.id("hero-title")
+                    v.text("One remote.")
+                    v.br()
+                    v.span { v => v.text("Yours forever.") }
+                }
+                v.p { v =>
+                    v.class("lede")
+                    v.text("OmaControl puts your TVs, air conditioners and your Omarchy laptop in one calm app. Try every feature free for 30 days. Then own it for €24 once, or pay it off month by month from €2.")
+                }
+                v.div { v =>
+                    v.class("hero__actions")
+                    v.a("#plans", { v =>
+                        v.class("btn btn--primary btn--lg")
+                        v.text("See plans ")
+                        v.span { v =>
+                            v.aria_hidden()
+                            v.text("→")
+                        }
+                    })
+                    v.a("#free", { v =>
+                        v.class("btn btn--outline btn--lg")
+                        v.text("Start free for 30 days")
+                    })
+                }
+                v.ul { v =>
+                    v.class("hero__facts")
+                    tick_item("30 days free, no card", mut v)
+                    tick_item("No ads on paid plans", mut v)
+                    tick_item("Android · iOS · Linux", mut v)
+                }
+            }
+
+            v.figure { v =>
+                v.class("terminal")
+                v.aria_label("Example OmaControl license status for the selected monthly plan")
+                v.div { v =>
+                    v.class("terminal__bar")
+                    terminal_dots(mut v)
+                    v.span { v =>
+                        v.class("terminal__title")
+                        v.text("omacontrol — license")
+                    }
+                }
+                v.div { v =>
+                    v.class("terminal__body")
+                    v.p { v =>
+                        v.class("term-cmd")
+                        v.span { v =>
+                            v.class("term-cmd__sigil")
+                            v.aria_hidden()
+                            v.text("$$")
+                        }
+                        v.text(" omacontrol license")
+                    }
+                    v.div { v =>
+                        v.class("term-row")
+                        v.span { v => v.class("term-k"); v.text("plan") }
+                        v.span { v => v.class("term-v"); v.id("termPlan"); v.text(plan_label) }
+                    }
+                    v.div { v =>
+                        v.class("term-row")
+                        v.span { v => v.class("term-k"); v.text("paying") }
+                        v.span { v => v.class("term-v term-v--accent"); v.id("termPaying"); v.text(paying) }
+                    }
+                    v.div { v =>
+                        v.class("term-row")
+                        v.span { v => v.class("term-k"); v.text("payments") }
+                        v.span { v => v.class("term-v"); v.id("termPayments"); v.text(pay_count) }
+                    }
+                    v.div { v =>
+                        v.class("term-row")
+                        v.span { v => v.class("term-k"); v.text("owned after") }
+                        v.span { v => v.class("term-v"); v.id("termOwned"); v.text(owned_line) }
+                    }
+                    v.div { v =>
+                        v.class("term-row")
+                        v.span { v => v.class("term-k"); v.text("ads") }
+                        v.span { v => v.class("term-v term-v--ok"); v.text("none") }
+                    }
+                    v.div { v =>
+                        v.class("term-row")
+                        v.span { v => v.class("term-k"); v.text("license") }
+                        v.span { v => v.class("term-v"); v.text("linked to your account") }
+                    }
+                    v.p { v =>
+                        v.class("term-prompt")
+                        v.aria_hidden()
+                        v.span { v => v.class("term-cmd__sigil"); v.text("$$") }
+                        v.text(" ")
+                        v.span { v => v.class("term-cursor") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn pricing_plans(m: u64, months: u64, last: u64, date_text: str, mut v: web.View<Msg>) {
+    let pct = oc_core.percent_2(m - 2u64, 22u64)
+    let summary = if months == 1u64 { "One payment. Owned today, forever.".clone() } else { "$months months, then it is yours forever.".clone() }
+    let start_text = if months == 1u64 { "Pay €24 once".clone() } else { "Start at €$m/month".clone() }
+    let start_href = if months == 1u64 { "checkout.html?plan=lifetime".clone() } else { "checkout.html?plan=monthly&m=$m".clone() }
+    let pay_count = oc_core.schedule_text(m)
+    let pay_after = if months == 1u64 { "Today".clone() } else { "$months months · $date_text".clone() }
+    let value_text = if months == 1u64 { "€24 once, owned today".clone() } else { "€$m per month, $months payments, last one €$last".clone() }
+
+    v.section { v =>
+        v.class("section section--line")
+        v.id("plans")
+        v.aria("labelledby", "plans-title")
+        v.div { v =>
+            v.class("container")
+            v.div { v =>
+                v.class("section__head")
+                v.h2 { v => v.id("plans-title"); v.text("Two ways to own it") }
+                v.p { v =>
+                    v.class("section__desc")
+                    v.text("No subscriptions that never end. Pay €24 and you are done, or split it into small monthly payments. Either way, the license ends up linked to your OmaControl account and the app is yours for life.")
+                }
+            }
+            v.div { v =>
+                v.class("plans")
+
+                // Lifetime card
+                v.article { v =>
+                    v.class("card card--lifetime")
+                    v.aria("labelledby", "lifetime-title")
+                    v.div { v =>
+                        v.class("chips")
+                        v.span { v => v.class("chip"); v.text("Lifetime") }
+                        v.span { v => v.class("chip chip--brand"); v.text("Best value") }
+                    }
+                    v.h3 { v => v.id("lifetime-title"); v.text("Own it forever") }
+                    v.p { v =>
+                        v.class("price")
+                        v.span { v => v.class("price__amount"); v.text("€24") }
+                        v.span { v => v.class("price__per"); v.text("one time") }
+                    }
+                    v.p { v => v.class("card__desc"); v.text("One payment. No renewals. The app is yours for life.") }
+                    v.ul { v =>
+                        v.class("features")
+                        tick_item("Lifetime license linked to your account", mut v)
+                        tick_item("Every feature, all 23 Omarchy themes", mut v)
+                        tick_item("Android, iOS and Linux in one purchase", mut v)
+                        tick_item("Updates included", mut v)
+                        tick_item("No ads. Not once, not ever.", mut v)
+                    }
+                    v.dl { v =>
+                        v.class("pay-info pay-info--lifetime")
+                        v.div { v =>
+                            v.class("pay-info__row")
+                            v.dt { v => v.text("Payments") }
+                            v.dd { v => v.text("€24 once") }
+                        }
+                        v.div { v =>
+                            v.class("pay-info__row")
+                            v.dt { v => v.text("Owned after") }
+                            v.dd { v => v.text("Today") }
+                        }
+                        v.div { v =>
+                            v.class("pay-info__row")
+                            v.dt { v => v.text("License") }
+                            v.dd { v => v.text("Lifetime, linked to your account") }
+                        }
+                    }
+                    v.a("checkout.html?plan=lifetime", { v =>
+                        v.class("btn btn--primary btn--block")
+                        v.text("Get lifetime — €24")
+                    })
+                    v.p { v => v.class("card__foot"); v.text("One payment. Nothing to cancel.") }
+                }
+
+                // Monthly card
+                v.article { v =>
+                    v.class("card card--monthly")
+                    v.aria("labelledby", "monthly-title")
+                    v.div { v =>
+                        v.class("chips")
+                        v.span { v => v.class("chip"); v.text("Pay at your pace") }
+                    }
+                    v.h3 { v => v.id("monthly-title"); v.text("Pay it off monthly") }
+                    v.p { v =>
+                        v.class("price")
+                        v.span { v => v.class("price__amount"); v.id("monthlyAmount"); v.text(oc_core.euro(m)) }
+                        v.span { v => v.class("price__per"); v.text("/ month") }
+                    }
+                    v.p { v =>
+                        v.class("card__desc")
+                        v.id("monthlySummary")
+                        v.aria("live", "polite")
+                        v.text(summary)
+                    }
+                    v.div { v =>
+                        v.class("slider")
+                        v.label { v =>
+                            v.class("field-label")
+                            v.attr("for", "monthly")
+                            v.text("Drag to set your monthly payment")
+                        }
+                        v.input { v =>
+                            v.class("range")
+                            v.type_attr("range")
+                            v.id("monthly")
+                            v.attr("min", "2")
+                            v.attr("max", "24")
+                            v.attr("step", "2")
+                            v.value_prop("$m")
+                            v.style_attr("--fill: ${pct}%")
+                            v.aria("valuetext", value_text.clone())
+                            v.on_input(.PricingSlide)
+                        }
+                        v.div { v =>
+                            v.class("slider__scale")
+                            v.aria_hidden()
+                            v.span { v => v.style_attr("left: 0%"); v.text("€2") }
+                            v.span { v => v.style_attr("left: 27.27%"); v.text("€8") }
+                            v.span { v => v.style_attr("left: 54.55%"); v.text("€14") }
+                            v.span { v => v.style_attr("left: 81.82%"); v.text("€20") }
+                            v.span { v => v.style_attr("left: 100%"); v.text("€24") }
+                        }
+                        v.div { v =>
+                            v.class("quick")
+                            v.attr("role", "group")
+                            v.aria_label("Quick monthly amounts")
+                            v.span { v => v.class("quick__label"); v.aria_hidden(); v.text("Quick pick") }
+                            for i in 0..6 {
+                                let amt = 2u64 + i * 2u64
+                                quick_btn(amt, amt == m, mut v)
+                            }
+                        }
+                    }
+                    v.ol { v =>
+                        v.class("schedule")
+                        v.id("schedule")
+                        v.aria_label("Payment schedule")
+                        for i in 0..months {
+                            let n = i + 1u64
+                            let is_last = n == months
+                            let amt = if is_last { last } else { m }
+                            let cls = if is_last { "sched sched--last" } else { "sched" }
+                            let label = if is_last { "Month $n: ${oc_core.euro(amt)}, you own it".clone() } else { "Month $n: ${oc_core.euro(amt)}".clone() }
+                            let nlabel = if is_last { "Own".clone() } else { "M$n".clone() }
+                            v.li { v =>
+                                v.class(cls)
+                                v.key("sched-$n")
+                                v.aria_label(label)
+                                v.span { v => v.class("sched__n"); v.text(nlabel) }
+                                v.span { v => v.class("sched__amt"); v.text(oc_core.euro(amt)) }
+                            }
+                        }
+                    }
+                    v.dl { v =>
+                        v.class("pay-info")
+                        v.div { v =>
+                            v.class("pay-info__row")
+                            v.dt { v => v.text("Payments") }
+                            v.dd { v => v.id("payCount"); v.text(pay_count) }
+                        }
+                        v.div { v =>
+                            v.class("pay-info__row")
+                            v.dt { v => v.text("Owned after") }
+                            v.dd { v => v.id("payAfter"); v.text(pay_after) }
+                        }
+                        v.div { v =>
+                            v.class("pay-info__row")
+                            v.dt { v => v.text("License") }
+                            v.dd { v => v.text("Lifetime, linked to your account") }
+                        }
+                    }
+                    v.a(start_href, { v =>
+                        v.class("btn btn--outline btn--block")
+                        v.id("startMonthly")
+                        v.text(start_text)
+                    })
+                    v.p { v => v.class("card__foot"); v.text("Billing stops by itself at €24. Your license then becomes lifetime.") }
+                }
+            }
+        }
+    }
+}
+
+fn pricing_free(mut v: web.View<Msg>) {
+    v.section { v =>
+        v.class("section")
+        v.id("free")
+        v.aria("labelledby", "free-title")
+        v.div { v =>
+            v.class("container")
+            v.div { v =>
+                v.class("free-band")
+                v.div { v =>
+                    v.class("free-band__copy")
+                    v.span { v => v.class("chip"); v.text("Free") }
+                    v.h2 { v => v.id("free-title"); v.text("Try it free for 30 days. After that, stay free with ads.") }
+                    v.p { v => v.text("Your first 30 days are fully free: every feature, no ads, no card. On day 31, OmaControl keeps working for free and shows ads several times a day. Start any plan and ads stop for good.") }
+                    v.p { v => v.class("free-band__note"); v.text("We dislike ads too. The ad-supported tier only keeps OmaControl usable for people who cannot pay yet. Paying is how you get a calm, ad-free remote — forever.") }
+                }
+                v.ol { v =>
+                    v.class("free-steps")
+                    v.aria_label("What happens over time")
+                    v.li { v =>
+                        v.span { v => v.class("free-step__when"); v.text("Day 1 – 30") }
+                        v.h3 { v =>
+                            v.class("free-step__title")
+                            v.text("Full app ")
+                            v.span { v => v.class("tag tag--ok"); v.text("Ads off") }
+                        }
+                        v.p { v => v.class("free-step__text"); v.text("Every feature, all themes, no card needed.") }
+                    }
+                    v.li { v =>
+                        v.span { v => v.class("free-step__when"); v.text("Day 31 onward") }
+                        v.h3 { v =>
+                            v.class("free-step__title")
+                            v.text("Still free ")
+                            v.span { v => v.class("tag tag--warn"); v.text("Ads on") }
+                        }
+                        v.p { v => v.class("free-step__text"); v.text("The app keeps working. Ads show several times a day.") }
+                    }
+                    v.li { v =>
+                        v.span { v => v.class("free-step__when"); v.text("Any time") }
+                        v.h3 { v =>
+                            v.class("free-step__title")
+                            v.text("Own it ")
+                            v.span { v => v.class("tag tag--ok"); v.text("Ads off") }
+                        }
+                        v.p { v => v.class("free-step__text"); v.text("Pay €24 once or from €2/month. Ads stop forever.") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn step_item(no: str, title: str, text: str, mut v: web.View<Msg>) {
+    v.li { v =>
+        v.span { v => v.class("steps__no"); v.text(no) }
+        v.div { v =>
+            v.h3 { v => v.text(title) }
+            v.p { v => v.text(text) }
+        }
+    }
+}
+
+fn pricing_how(m: u64, mut v: web.View<Msg>) {
+    v.section { v =>
+        v.class("section section--line")
+        v.id("how")
+        v.aria("labelledby", "how-title")
+        v.div { v =>
+            v.class("container")
+            v.div { v =>
+                v.class("section__head")
+                v.h2 { v => v.id("how-title"); v.text("How paying it off works") }
+                v.p { v => v.class("section__desc"); v.text("Think of it like a small mortgage on your remote. Pick a monthly amount, pay until €24 is covered, and the subscription ends by itself.") }
+            }
+            v.div { v =>
+                v.class("how-grid")
+                v.ol { v =>
+                    v.class("steps")
+                    step_item("01", "Start your free month", "Install OmaControl and sign in. Every feature is open, with no ads.", mut v)
+                    step_item("02", "Pick what fits", "Pay €24 once, or drag the slider to an amount from €2 to €24 per month.", mut v)
+                    step_item("03", "Pay at your pace", "Your monthly amount comes out each month. Twelve payments at most. If the last month is smaller, we adjust it.", mut v)
+                    step_item("04", "Own it forever", "When payments reach €24, billing stops on its own. Your license turns lifetime and stays linked to your account.", mut v)
+                }
+                v.div { v =>
+                    v.class("table-wrap")
+                    v.table { v =>
+                        v.class("payoff")
+                        v.custom("caption", { v => v.text("Payoff examples") })
+                        v.thead { v =>
+                            v.tr { v =>
+                                v.th { v => v.attr("scope", "col"); v.text("Per month") }
+                                v.th { v => v.attr("scope", "col"); v.text("Payments") }
+                                v.th { v => v.attr("scope", "col"); v.text("You own it after") }
+                            }
+                        }
+                        v.tbody { v =>
+                            for i in 0..7 {
+                                let amt = 2u64 + i * 2u64
+                                let is_today = amt == 24u64
+                                let pays_txt = oc_core.schedule_text(amt)
+                                let months_txt = if is_today { "Today".clone() } else { "${oc_core.schedule(amt).len()} months".clone() }
+                                let cls = if amt == m { "is-picked".clone() } else { "".clone() }
+                                v.tr { v =>
+                                    v.data("amount", "$amt")
+                                    if !cls.is_empty() { v.class(cls) }
+                                    v.td { v => v.text(oc_core.euro(amt)) }
+                                    v.td { v => v.text(pays_txt) }
+                                    v.td { v => v.text(months_txt) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn pricing_faq(mut v: web.View<Msg>) {
+    v.section { v =>
+        v.class("section section--line")
+        v.id("faq")
+        v.aria("labelledby", "faq-title")
+        v.div { v =>
+            v.class("container")
+            v.div { v =>
+                v.class("section__head")
+                v.h2 { v => v.id("faq-title"); v.text("Questions, answered") }
+            }
+            v.div { v =>
+                v.class("faq")
+                faq_item(true, "What happens after the 30-day free trial?", "Nothing breaks. The app keeps working for free, and ads show several times a day. Start any plan, and ads stop for good.", mut v)
+                faq_item(false, "Will I see ads if I pay monthly?", "No. Paid plans have no ads from the first payment, and none after the last one.", mut v)
+                faq_item(false, "How does the monthly plan end?", "Once your payments reach €24, billing stops on its own. There is nothing to cancel. Your license becomes lifetime and stays linked to your OmaControl account.", mut v)
+                faq_item(false, "What if my monthly amount does not divide €24?", "The final payment is smaller. At €10/month you pay €10, €10, then €4 — and you own it. The slider and the schedule above show the exact payments for any amount.", mut v)
+                faq_item(false, "Is the app really mine after that?", "Yes. The lifetime license is tied to your account, so you can sign in and install OmaControl on your devices without paying again.", mut v)
+                faq_item(false, "Which devices does OmaControl run on?", "Android, Linux (Omarchy) and iOS. One purchase covers all of them.", mut v)
+                faq_item(false, "Can I skip the monthly plan and just pay €24 now?", "Yes. Pick the lifetime plan and it is yours in one payment. You can also drag the slider all the way to €24.", mut v)
+            }
+        }
+    }
+}
+
+pub fn draw_pricing(s: State, mut v: web.View<Msg>) {
+    let m = clamp_pricing(s.pricing_monthly)
+    let pays = oc_core.schedule(m)
+    let months = pays.len()
+    let last = pays[months - 1u64]
+    let today = today_of(s)
+    let date_text = if months == 1u64 { "Today".clone() } else { oc_core.format_date(oc_core.add_months(today, months.to_i64())) }
+    v.main_el { v =>
+        v.id("main")
+        pricing_hero(m, months, last, date_text.clone(), mut v)
+        pricing_plans(m, months, last, date_text, mut v)
+        pricing_free(mut v)
+        pricing_how(m, mut v)
+        pricing_faq(mut v)
+    }
+}
+
+// ── Checkout ───────────────────────────────────────────────────────────────
+
+fn order_row(label: str, value: str, mut v: web.View<Msg>) {
+    v.div { v =>
+        v.class("pay-info__row")
+        v.dt { v => v.text(label) }
+        v.dd { v => v.text(value) }
+    }
+}
+
+fn co_grid(s: State, m: u64, mut v: web.View<Msg>) {
+    let today = today_of(s)
+    let is_lifetime = s.co_plan != "monthly"
+    let due = if is_lifetime { 24u64 } else { m }
+    let pays = oc_core.schedule(m)
+    let months = pays.len()
+    let pay_text = oc_core.schedule_text(m)
+    let pct = oc_core.percent_2(m - 2u64, 20u64)
+    let pay_label = if is_lifetime { "Pay €24 once".clone() } else { "Pay ${oc_core.euro(due)} today".clone() }
+    let owned_after = if is_lifetime { "Today".clone() } else { "$months months · ${oc_core.format_date(oc_core.add_months(today, months.to_i64()))}".clone() }
+
+    v.div { v =>
+        v.class("checkout-grid")
+        v.id("coGrid")
+        v.div { v =>
+            v.class("co-stack")
+
+            v.section { v =>
+                v.class("co-step")
+                v.aria("labelledby", "coPlanTitle")
+                v.div { v =>
+                    v.class("co-step__head")
+                    v.span { v => v.class("co-step__no"); v.aria_hidden(); v.text("01") }
+                    v.h2 { v => v.id("coPlanTitle"); v.text("Choose your plan") }
+                }
+                v.div { v =>
+                    v.class("plan-opts")
+                    v.attr("role", "group")
+                    v.aria_label("Plan")
+                    v.button { v =>
+                        v.class("plan-opt")
+                        v.type_attr("button")
+                        v.data("plan", "lifetime")
+                        v.attr("aria-pressed", if is_lifetime { "true" } else { "false" })
+                        v.on_click(.CoPlan(0u64))
+                        v.strong { v => v.text("Lifetime — €24") }
+                        v.small { v => v.text("One payment. Owned today, no renewals.") }
+                    }
+                    v.button { v =>
+                        v.class("plan-opt")
+                        v.type_attr("button")
+                        v.data("plan", "monthly")
+                        v.attr("aria-pressed", if is_lifetime { "false" } else { "true" })
+                        v.on_click(.CoPlan(1u64))
+                        v.strong { v => v.text("Pay monthly") }
+                        v.small { v => v.text("From €2/month until €24 is paid. Then it is yours.") }
+                    }
+                }
+                v.div { v =>
+                    v.id("coMonthlyWrap")
+                    v.hidden(is_lifetime)
+                    v.label { v =>
+                        v.class("field-label")
+                        v.attr("for", "coMonthly")
+                        v.text("Drag to set your monthly payment")
+                    }
+                    v.input { v =>
+                        v.class("range")
+                        v.type_attr("range")
+                        v.id("coMonthly")
+                        v.attr("min", "2")
+                        v.attr("max", "22")
+                        v.attr("step", "2")
+                        v.value_prop("$m")
+                        v.style_attr("--fill: ${pct}%")
+                        v.aria("valuetext", "${oc_core.euro(m)} per month, $months payments")
+                        v.on_input(.CoMonthly)
+                    }
+                    v.div { v =>
+                        v.class("slider__scale")
+                        v.aria_hidden()
+                        v.span { v => v.style_attr("left: 0%"); v.text("€2") }
+                        v.span { v => v.style_attr("left: 30%"); v.text("€8") }
+                        v.span { v => v.style_attr("left: 60%"); v.text("€14") }
+                        v.span { v => v.style_attr("left: 90%"); v.text("€20") }
+                        v.span { v => v.style_attr("left: 100%"); v.text("€22") }
+                    }
+                    v.p { v =>
+                        v.class("form-note")
+                        v.id("coMonthlyNote")
+                        v.style_attr("margin-top: 0.6rem;")
+                        v.text("${oc_core.euro(m)}/month · $pay_text")
+                    }
+                }
+            }
+
+            v.section { v =>
+                v.class("co-step")
+                v.aria("labelledby", "coAcctTitle")
+                v.div { v =>
+                    v.class("co-step__head")
+                    v.span { v => v.class("co-step__no"); v.aria_hidden(); v.text("02") }
+                    v.h2 { v => v.id("coAcctTitle"); v.text("Your account") }
+                }
+                v.label { v =>
+                    v.class("field")
+                    v.span { v => v.class("field-label"); v.text("Email") }
+                    v.input { v =>
+                        v.class("input")
+                        v.id("coEmail")
+                        v.type_attr("email")
+                        v.attr("autocomplete", "email")
+                        v.attr("placeholder", "you@example.com")
+                        v.value_prop(s.co_email)
+                        v.aria("invalid", if s.co_error.is_empty() { "false" } else { "true" })
+                        v.on_input(.CoEmail)
+                    }
+                }
+                v.p { v => v.class("form-note"); v.text("Your lifetime license is linked to this email. Same account on Android, iOS and Linux.") }
+                v.p { v =>
+                    v.class("form-error")
+                    v.id("coError")
+                    v.attr("role", "alert")
+                    v.text(s.co_error)
+                }
+            }
+
+            v.section { v =>
+                v.class("co-step")
+                v.aria("labelledby", "coPayTitle")
+                v.div { v =>
+                    v.class("co-step__head")
+                    v.span { v => v.class("co-step__no"); v.aria_hidden(); v.text("03") }
+                    v.h2 { v => v.id("coPayTitle"); v.text("Payment") }
+                }
+                v.div { v =>
+                    v.class("key-box")
+                    v.span { v => v.text("Card · demo") }
+                    v.span { v => v.class("muted"); v.text("No charge") }
+                }
+                v.p { v => v.class("form-note"); v.text("In production, this is where the payment provider goes. You will be able to pay with a card or your preferred method.") }
+            }
+        }
+
+        v.aside { v =>
+            v.class("order")
+            v.aria("labelledby", "orderTitle")
+            v.h2 { v => v.id("orderTitle"); v.text("Order summary") }
+            v.dl { v =>
+                v.class("pay-info")
+                v.id("orderRows")
+                order_row("Plan", if is_lifetime { "Lifetime".clone() } else { "Pay at your pace".clone() }, mut v)
+                order_row("Payments", if is_lifetime { "€24 once".clone() } else { pay_text.clone() }, mut v)
+                order_row("Owned after", owned_after.clone(), mut v)
+                order_row("License", "Lifetime, linked to your account", mut v)
+                order_row("Ads", if is_lifetime { "None, ever".clone() } else { "None from day one".clone() }, mut v)
+            }
+            v.div { v =>
+                v.class("order__total")
+                v.span { v => v.text("Due today") }
+                v.strong { v => v.id("orderTotal"); v.text(oc_core.euro(due)) }
+            }
+            v.button { v =>
+                v.class("btn btn--primary btn--lg btn--block")
+                v.type_attr("button")
+                v.id("coPay")
+                v.disabled(s.co_processing)
+                v.on_click(.CoPay)
+                v.text(if s.co_processing { "Processing…".clone() } else { pay_label })
+            }
+            v.p { v =>
+                v.class("form-note")
+                v.id("orderNote")
+                v.text(if is_lifetime { "Nothing to renew. The license never expires." } else { "Billed monthly until €24 is paid. Billing then stops by itself." })
+            }
+            v.p { v => v.class("form-note"); v.text("Demo checkout · no real payment is taken.") }
+        }
+    }
+}
+
+fn co_success(s: State, mut v: web.View<Msg>) {
+    let email = oc_core.lower_text(s.co_email)
+    let is_lifetime = s.co_result_plan == "lifetime"
+    let title = if is_lifetime { "You own it." } else { "First payment done." }
+    let text = if is_lifetime {
+        "OmaControl is yours forever. The lifetime license is linked to $email, with no ads and nothing to renew.".clone()
+    } else {
+        "You paid ${oc_core.euro(s.co_result_first)} today. Next payment: ${oc_core.euro(s.co_result_next)} on ${oc_core.format_date(s.co_result_date)}. Billing stops by itself at €24.".clone()
+    }
+    v.section { v =>
+        v.class("co-success")
+        v.id("coSuccess")
+        v.aria("labelledby", "coSuccessTitle")
+        v.span { v =>
+            v.class("co-success__mark")
+            v.aria_hidden()
+            v.raw_html(web.SafeHtml.raw_trusted("<svg viewBox=\"0 0 16 16\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M2.5 8.5l3.5 3.5 7.5-8\"/></svg>"))
+        }
+        v.h2 { v =>
+            v.id("coSuccessTitle")
+            v.tabindex("-1")
+            v.text(title)
+        }
+        v.p { v => v.id("coSuccessText"); v.text(text) }
+        v.dl { v =>
+            v.class("pay-info")
+            v.id("successRows")
+            v.style_attr("margin: 0;")
+            if is_lifetime {
+                order_row("Plan", "Lifetime license", mut v)
+                order_row("Paid today", "€24", mut v)
+                order_row("License key", s.co_result_key.clone(), mut v)
+                order_row("Linked to", email, mut v)
+            } else {
+                order_row("Plan", "Pay at your pace", mut v)
+                order_row("Paid today", oc_core.euro(s.co_result_first), mut v)
+                order_row("Left to pay", oc_core.euro(s.co_result_remaining), mut v)
+                order_row("Next payment", "${oc_core.euro(s.co_result_next)} · ${oc_core.format_date(s.co_result_date)}", mut v)
+                order_row("License key", s.co_result_key.clone(), mut v)
+                order_row("Linked to", email, mut v)
+            }
+        }
+        v.div { v =>
+            v.class("co-success__actions")
+            v.a("app/devices.html", { v => v.class("btn btn--primary btn--lg"); v.text("Open the app") })
+            v.a("app/account.html", { v => v.class("btn btn--outline btn--lg"); v.text("View your license") })
+            v.a("pricing.html", { v => v.class("btn btn--ghost btn--lg"); v.text("Back to pricing") })
+        }
+    }
+}
+
+pub fn draw_checkout(s: State, mut v: web.View<Msg>) {
+    let m = clamp_checkout(s.co_monthly)
+    v.main_el { v =>
+        v.id("main")
+        v.class("checkout")
+        v.div { v =>
+            v.class("container")
+            if !s.co_success {
+                v.div { v =>
+                    v.class("checkout__head")
+                    v.p { v => v.class("eyebrow"); v.text("Checkout") }
+                    v.h1 { v => v.text("Finish your order") }
+                    v.p { v => v.class("section__desc"); v.style_attr("max-width: 40rem;"); v.text("Pick a plan, check your account, pay once. This is a demo checkout: no real money moves.") }
+                }
+                co_grid(s, m, mut v)
+            } else {
+                co_success(s, mut v)
+            }
+        }
+    }
+}
+
+// ── Sign in ────────────────────────────────────────────────────────────────
+
+fn auth_tab(label: str, index: u64, active: bool, id: str, mut v: web.View<Msg>) {
+    v.button { v =>
+        v.type_attr("button")
+        v.id(id)
+        v.attr("aria-pressed", if active { "true" } else { "false" })
+        v.on_click(.AuthTab(index))
+        v.text(label)
+    }
+}
+
+pub fn draw_signin(s: State, mut v: web.View<Msg>) {
+    let signup = s.auth_signup
+    let title = if signup { "Create your account" } else { "Welcome back" }
+    let sub = if signup { "New here? Start with 30 free days." } else { "Sign in to open your console." }
+    let submit_label = if signup { "Create account" } else { "Sign in" }
+    let autocomplete = if signup { "new-password" } else { "current-password" }
+
+    v.main_el { v =>
+        v.class("auth")
+        v.aside { v =>
+            v.class("auth__aside")
+            brand("index.html", s.icon_url.clone(), 28u64, mut v)
+            v.div { v =>
+                v.h2 { v =>
+                    v.text("One remote.")
+                    v.br()
+                    v.span { v => v.text("Yours forever.") }
+                }
+                v.p { v => v.text("Sign in to open your console: devices, TV and AC remotes, your Omarchy laptop, and your license.") }
+            }
+            v.figure { v =>
+                v.class("terminal")
+                v.aria_label("Example OmaControl account status")
+                v.div { v =>
+                    v.class("terminal__bar")
+                    terminal_dots(mut v)
+                    v.span { v => v.class("terminal__title"); v.text("omacontrol — license") }
+                }
+                v.div { v =>
+                    v.class("terminal__body")
+                    v.p { v =>
+                        v.class("term-cmd")
+                        v.span { v => v.class("term-cmd__sigil"); v.aria_hidden(); v.text("$$") }
+                        v.text(" omacontrol license")
+                    }
+                    v.div { v =>
+                        v.class("term-row")
+                        v.span { v => v.class("term-k"); v.text("plan") }
+                        v.span { v => v.class("term-v"); v.text("pay at your pace") }
+                    }
+                    v.div { v =>
+                        v.class("term-row")
+                        v.span { v => v.class("term-k"); v.text("paying") }
+                        v.span { v => v.class("term-v term-v--accent"); v.text("€10 / month") }
+                    }
+                    v.div { v =>
+                        v.class("term-row")
+                        v.span { v => v.class("term-k"); v.text("paid") }
+                        v.span { v => v.class("term-v"); v.text("€20 of €24") }
+                    }
+                    v.div { v =>
+                        v.class("term-row")
+                        v.span { v => v.class("term-k"); v.text("ads") }
+                        v.span { v => v.class("term-v term-v--ok"); v.text("none") }
+                    }
+                    v.div { v =>
+                        v.class("term-row")
+                        v.span { v => v.class("term-k"); v.text("license") }
+                        v.span { v => v.class("term-v"); v.text("linked to your account") }
+                    }
+                }
+            }
+            v.p { v => v.class("form-note"); v.text("Ristretto is the default. All 23 Omarchy themes live inside the app.") }
+        }
+
+        v.div { v =>
+            v.class("auth__main")
+            v.div { v =>
+                v.class("auth__card")
+                brand("index.html", s.icon_url.clone(), 26u64, mut v)
+                v.div { v =>
+                    v.h1 { v => v.id("authTitle"); v.text(title) }
+                    v.p { v =>
+                        v.class("form-note")
+                        v.id("authSub")
+                        v.style_attr("margin-top: 0.35rem;")
+                        v.text(sub)
+                    }
+                }
+                v.div { v =>
+                    v.class("auth__tabs")
+                    v.attr("role", "group")
+                    v.aria_label("Account mode")
+                    auth_tab("Sign in", 0u64, !signup, "tabSignin", mut v)
+                    auth_tab("Create account", 1u64, signup, "tabSignup", mut v)
+                }
+                v.form { v =>
+                    v.class("auth__form")
+                    v.id("authForm")
+                    v.attr("action", "app/devices.html")
+                    v.attr("method", "get")
+                    v.attr("novalidate", "")
+                    v.label { v =>
+                        v.class("field")
+                        v.id("nameField")
+                        v.hidden(!signup)
+                        v.span { v => v.class("field-label"); v.text("Name") }
+                        v.input { v =>
+                            v.class("input")
+                            v.id("authName")
+                            v.type_attr("text")
+                            v.attr("autocomplete", "name")
+                            v.attr("maxlength", "40")
+                            v.attr("placeholder", "Alex Rivera")
+                            v.value_prop(s.auth_name.clone())
+                            v.on_input(.AuthName)
+                        }
+                    }
+                    v.label { v =>
+                        v.class("field")
+                        v.span { v => v.class("field-label"); v.text("Email") }
+                        v.input { v =>
+                            v.class("input")
+                            v.id("authEmail")
+                            v.type_attr("email")
+                            v.attr("autocomplete", "email")
+                            v.attr("placeholder", "you@example.com")
+                            v.value_prop(s.auth_email.clone())
+                            v.aria("invalid", if s.auth_error.is_empty() { "false" } else { "true" })
+                            v.on_input(.AuthEmail)
+                        }
+                    }
+                    v.label { v =>
+                        v.class("field")
+                        v.span { v => v.class("field-label"); v.text("Password") }
+                        v.input { v =>
+                            v.class("input")
+                            v.id("authPassword")
+                            v.type_attr("password")
+                            v.attr("autocomplete", autocomplete)
+                            v.attr("placeholder", "At least 4 characters")
+                            v.value_prop(s.auth_password.clone())
+                            v.on_input(.AuthPassword)
+                        }
+                    }
+                    v.p { v =>
+                        v.class("form-error")
+                        v.id("authError")
+                        v.attr("role", "alert")
+                        v.text(s.auth_error)
+                    }
+                    v.button { v =>
+                        v.class("btn btn--primary btn--lg btn--block")
+                        v.type_attr("submit")
+                        v.id("authSubmit")
+                        v.on_click(.AuthSubmit)
+                        v.text(submit_label)
+                    }
+                }
+                v.p { v => v.class("form-note"); v.text("Demo mode: any email and password work, and nothing leaves this browser. A new account starts a 30-day free trial. The demo account already has a monthly plan in progress.") }
+                v.p { v =>
+                    v.class("auth__foot")
+                    v.a("index.html", { v => v.text("← Back to home") })
+                    v.text(" · ")
+                    v.a("legal.html", { v => v.text("Terms") })
+                }
+            }
+        }
+    }
+}

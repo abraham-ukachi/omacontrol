@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Checkout — OmaControl</title>
+  <meta name="description" content="Pay for OmaControl: €24 once, or pay it off month by month from €2 until it is yours forever.">
+  <meta name="theme-color" content="#2c2525">
+  <script>try{var s=JSON.parse(localStorage.getItem('omacontrol.demo.v1')||'{}');if(s.theme&&s.theme!=='ristretto')document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
+  <link rel="icon" type="image/png" href="assets/omacontrol-icon.png">
+  <link rel="preload" href="assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="index.html" aria-label="OmaControl — home">
+        <img class="brand__icon" src="assets/omacontrol-icon.png" alt="" width="28" height="28">
+        <span class="brand__name">OmaControl</span>
+      </a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="index.html">Home</a>
+        <a href="pricing.html">Pricing</a>
+        <a href="download.html">Download</a>
+        <a href="support.html">Support</a>
+      </nav>
+      <div class="site-header__actions">
+        <a class="icon-btn header__gh" href="https://github.com/abraham-ukachi/omacontrol" target="_blank" rel="noopener" aria-label="OmaControl on GitHub">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        </a>
+        <a class="btn btn--primary btn--sm" href="app/devices.html">Open app</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="checkout">
+    <div class="container">
+      <div class="checkout__head">
+        <p class="eyebrow">Checkout</p>
+        <h1>Finish your order</h1>
+        <p class="section__desc" style="max-width: 40rem;">Pick a plan, check your account, pay once. This is a demo checkout: no real money moves.</p>
+      </div>
+
+      <div class="checkout-grid" id="coGrid">
+        <div class="co-stack">
+          <section class="co-step" aria-labelledby="coPlanTitle">
+            <div class="co-step__head">
+              <span class="co-step__no" aria-hidden="true">01</span>
+              <h2 id="coPlanTitle">Choose your plan</h2>
+            </div>
+            <div class="plan-opts" role="group" aria-label="Plan">
+              <button class="plan-opt" type="button" data-plan="lifetime" aria-pressed="true">
+                <strong>Lifetime — €24</strong>
+                <small>One payment. Owned today, no renewals.</small>
+              </button>
+              <button class="plan-opt" type="button" data-plan="monthly" aria-pressed="false">
+                <strong>Pay monthly</strong>
+                <small>From €2/month until €24 is paid. Then it is yours.</small>
+              </button>
+            </div>
+
+            <div id="coMonthlyWrap" hidden>
+              <label class="field-label" for="coMonthly">Drag to set your monthly payment</label>
+              <input class="range" type="range" id="coMonthly" min="2" max="22" step="2" value="10" style="--fill: 36.36%">
+              <div class="slider__scale" aria-hidden="true">
+                <span style="left: 0%">€2</span>
+                <span style="left: 30%">€8</span>
+                <span style="left: 60%">€14</span>
+                <span style="left: 90%">€20</span>
+                <span style="left: 100%">€22</span>
+              </div>
+              <p class="form-note" id="coMonthlyNote" style="margin-top: 0.6rem;">€10/month · 3 payments: €10 + €10 + €4</p>
+            </div>
+          </section>
+
+          <section class="co-step" aria-labelledby="coAcctTitle">
+            <div class="co-step__head">
+              <span class="co-step__no" aria-hidden="true">02</span>
+              <h2 id="coAcctTitle">Your account</h2>
+            </div>
+            <label class="field">
+              <span class="field-label">Email</span>
+              <input class="input" id="coEmail" type="email" autocomplete="email" required placeholder="you@example.com">
+            </label>
+            <p class="form-note">Your lifetime license is linked to this email. Same account on Android, iOS and Linux.</p>
+            <p class="form-error" id="coError" role="alert"></p>
+          </section>
+
+          <section class="co-step" aria-labelledby="coPayTitle">
+            <div class="co-step__head">
+              <span class="co-step__no" aria-hidden="true">03</span>
+              <h2 id="coPayTitle">Payment</h2>
+            </div>
+            <div class="key-box">
+              <span>Card · demo</span>
+              <span class="muted">No charge</span>
+            </div>
+            <p class="form-note">In production, this is where the payment provider goes. You will be able to pay with a card or your preferred method.</p>
+          </section>
+        </div>
+
+        <aside class="order" aria-labelledby="orderTitle">
+          <h2 id="orderTitle">Order summary</h2>
+          <dl class="pay-info" id="orderRows"></dl>
+          <div class="order__total">
+            <span>Due today</span>
+            <strong id="orderTotal">€24</strong>
+          </div>
+          <button class="btn btn--primary btn--lg btn--block" type="button" id="coPay">Pay €24 once</button>
+          <p class="form-note" id="orderNote">Nothing to renew.</p>
+          <p class="form-note">Demo checkout · no real payment is taken.</p>
+        </aside>
+      </div>
+
+      <section class="co-success" id="coSuccess" hidden aria-labelledby="coSuccessTitle">
+        <span class="co-success__mark" aria-hidden="true">
+          <svg viewBox="0 0 16 16" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M2.5 8.5l3.5 3.5 7.5-8"/></svg>
+        </span>
+        <h2 id="coSuccessTitle" tabindex="-1">You own it.</h2>
+        <p id="coSuccessText"></p>
+        <dl class="pay-info" id="successRows" style="margin: 0;"></dl>
+        <div class="co-success__actions">
+          <a class="btn btn--primary btn--lg" href="app/devices.html">Open the app</a>
+          <a class="btn btn--outline btn--lg" href="app/account.html">View your license</a>
+          <a class="btn btn--ghost btn--lg" href="pricing.html">Back to pricing</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="oc.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      var state = OC.load();
+      var params = new URLSearchParams(location.search);
+      var plan = params.get("plan") === "monthly" ? "monthly" : "lifetime";
+      var monthly = parseInt(params.get("m"), 10);
+
+      if (!monthly || isNaN(monthly)) monthly = 10;
+      monthly = Math.round(monthly / 2) * 2;
+      if (monthly >= 24) plan = "lifetime";
+      monthly = Math.min(22, Math.max(2, monthly));
+
+      var grid = document.getElementById("coGrid");
+      var success = document.getElementById("coSuccess");
+      var planBtns = Array.prototype.slice.call(document.querySelectorAll(".plan-opt"));
+      var monthlyWrap = document.getElementById("coMonthlyWrap");
+      var monthlyInput = document.getElementById("coMonthly");
+      var monthlyNote = document.getElementById("coMonthlyNote");
+      var emailEl = document.getElementById("coEmail");
+      var errorEl = document.getElementById("coError");
+      var orderRows = document.getElementById("orderRows");
+      var orderTotal = document.getElementById("orderTotal");
+      var orderNote = document.getElementById("orderNote");
+      var payBtn = document.getElementById("coPay");
+
+      if (state.account) emailEl.value = state.account.email;
+
+      function paymentPlan(m) {
+        var pays = OC.schedule(m);
+        return { monthly: m, months: pays.length, last: pays[pays.length - 1], pays: pays };
+      }
+
+      function paymentsText(p) {
+        if (p.months === 1) return "One payment";
+        if (p.last === p.monthly) return p.months + " × " + OC.euro(p.monthly);
+        return p.pays.map(OC.euro).join(" + ");
+      }
+
+      function rowsHtml(rows) {
+        return rows.map(function (r) {
+          return '<div class="pay-info__row"><dt>' + OC.esc(r[0]) + "</dt><dd>" + OC.esc(r[1]) + "</dd></div>";
+        }).join("");
+      }
+
+      function dueToday() {
+        if (plan === "lifetime") return 24;
+        return paymentPlan(monthly).pays[0];
+      }
+
+      function render() {
+        planBtns.forEach(function (b) {
+          b.setAttribute("aria-pressed", b.getAttribute("data-plan") === plan ? "true" : "false");
+        });
+        monthlyWrap.hidden = plan !== "monthly";
+        errorEl.textContent = "";
+
+        var rows, note;
+        if (plan === "lifetime") {
+          rows = [
+            ["Plan", "Lifetime"],
+            ["Payments", "€24 once"],
+            ["Owned after", "Today"],
+            ["License", "Lifetime, linked to your account"],
+            ["Ads", "None, ever"]
+          ];
+          note = "Nothing to renew. The license never expires.";
+        } else {
+          var p = paymentPlan(monthly);
+          var ownedAfter = OC.date(OC.addMonths(new Date(), p.months));
+          rows = [
+            ["Plan", "Pay at your pace"],
+            ["Payments", paymentsText(p)],
+            ["Owned after", p.months + " months · " + ownedAfter],
+            ["License", "Lifetime, linked to your account"],
+            ["Ads", "None from day one"]
+          ];
+          note = "Billed monthly until €24 is paid. Billing then stops by itself.";
+          monthlyNote.textContent = OC.euro(monthly) + "/month · " + paymentsText(p);
+        }
+        orderRows.innerHTML = rowsHtml(rows);
+        orderTotal.textContent = OC.euro(dueToday());
+        payBtn.textContent = plan === "lifetime" ? "Pay €24 once" : "Pay " + OC.euro(dueToday()) + " today";
+        orderNote.textContent = note;
+      }
+
+      function syncRange() {
+        monthlyInput.value = String(monthly);
+        var pct = ((monthly - 2) / 20) * 100;
+        monthlyInput.style.setProperty("--fill", pct.toFixed(2) + "%");
+        monthlyInput.setAttribute(
+          "aria-valuetext",
+          OC.euro(monthly) + " per month, " + OC.schedule(monthly).length + " payments"
+        );
+      }
+
+      planBtns.forEach(function (b) {
+        b.addEventListener("click", function () {
+          plan = b.getAttribute("data-plan");
+          render();
+        });
+      });
+
+      monthlyInput.addEventListener("input", function () {
+        monthly = Math.min(22, Math.max(2, Math.round(Number(monthlyInput.value) / 2) * 2));
+        syncRange();
+        render();
+      });
+
+      function prettyName(email) {
+        return email.split("@")[0]
+          .replace(/[._-]+/g, " ")
+          .replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+      }
+
+      payBtn.addEventListener("click", function () {
+        var email = emailEl.value.trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          emailEl.setAttribute("aria-invalid", "true");
+          errorEl.textContent = "Enter a valid email so we can link your license.";
+          emailEl.focus();
+          return;
+        }
+        emailEl.removeAttribute("aria-invalid");
+        errorEl.textContent = "";
+
+        payBtn.disabled = true;
+        payBtn.textContent = "Processing…";
+
+        window.setTimeout(function () {
+          var existing = state.account && state.account.email.toLowerCase() === email;
+          state.account = existing
+            ? { name: state.account.name, email: state.account.email }
+            : { name: prettyName(email), email: email };
+          state.signedOut = false;
+
+          var result = OC.activate(state, plan, monthly);
+          OC.save(state);
+          var i = OC.info(state);
+
+          grid.hidden = true;
+          success.hidden = false;
+          document.getElementById("coSuccessTitle").textContent = result.plan === "lifetime" ? "You own it." : "First payment done.";
+
+          var text, rows;
+          if (result.plan === "lifetime") {
+            text = "OmaControl is yours forever. The lifetime license is linked to " + email + ", with no ads and nothing to renew.";
+            rows = [
+              ["Plan", "Lifetime license"],
+              ["Paid today", "€24"],
+              ["License key", i.key],
+              ["Linked to", email]
+            ];
+          } else {
+            text = "You paid " + OC.euro(result.first) + " today. Next payment: " + OC.euro(i.nextAmount) + " on " + OC.date(i.nextDate) + ". Billing stops by itself at €24.";
+            rows = [
+              ["Plan", "Pay at your pace"],
+              ["Paid today", OC.euro(result.first)],
+              ["Left to pay", OC.euro(i.remaining)],
+              ["Next payment", OC.euro(i.nextAmount) + " · " + OC.date(i.nextDate)],
+              ["License key", i.key],
+              ["Linked to", email]
+            ];
+          }
+          document.getElementById("coSuccessText").textContent = text;
+          document.getElementById("successRows").innerHTML = rowsHtml(rows);
+
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          document.getElementById("coSuccessTitle").focus();
+        }, 800);
+      });
+
+      syncRange();
+      render();
+    })();
+  </script>
+  <script src="fx.js" defer></script>
+</body>
+</html>

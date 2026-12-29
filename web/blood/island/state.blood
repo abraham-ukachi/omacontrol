@@ -1,0 +1,297 @@
+/// Island state and message types. One WASM module serves every interactive page:
+/// `bw_open_entry` picks the `Mode` from the island's `data-bw-entry` name.
+namespace omacontrol_island
+
+
+pub const KEY: str = "omacontrol.blood.v1"
+pub const REQ_LOAD: u32 = 1u32
+pub const REQ_LOCATION: u32 = 2u32
+pub const REQ_CLOCK: u32 = 3u32
+pub const REQ_PAY: u32 = 4u32
+pub const REQ_TOAST: u32 = 5u32
+pub const REQ_SCAN: u32 = 6u32
+
+@derive(Copy, Eq, Show)
+pub enum Mode {
+    Theme
+    Pricing
+    Checkout
+    Signin
+    Devices
+    Remote
+    Channels
+    Ac
+    Laptop
+    Account
+    Settings
+}
+
+@derive(Eq, Show)
+pub struct LogEntry {
+    pub at: str
+    pub msg: str
+}
+
+@derive(Copy, Eq, Show)
+pub enum Msg {
+    ThemePick(u64)
+    PricingSlide
+    PricingQuick(u64)
+    CoPlan(u64)
+    CoMonthly
+    CoEmail
+    CoPay
+    AuthTab(u64)
+    AuthName
+    AuthEmail
+    AuthPassword
+    AuthSubmit
+    AddOpen
+    AddKind(u64)
+    AddName
+    AddBrand
+    AddDetail
+    AddCancel
+    AddSubmit
+    RemoveDevice(u64)
+    SignOut
+    CopyKey
+    TvSelect
+    TvAct(u64)
+    TvApp(u64)
+    ChDigit(u64)
+    ChClear
+    ChBack
+    ChInput
+    ChGo
+    ChApp(u64)
+    LangPick(u64)
+    Archive(u64)
+    Restore(u64)
+    Rescan
+    AddSearch
+    AddNear(u64)
+    AcPower
+    AcDown
+    AcUp
+    AcModeCycle
+    AcFanCycle
+    AcSwing
+    AcTimer
+    AcSleep
+    LapBright
+    LapVol
+    LapToggle(u64)
+    LapFull
+    LapDisconnect
+    LapPair
+    LapClick
+    LapCast
+    LapScroll(u64)
+    HostToggle
+    PayRest
+    Language
+    Channel(u64)
+    CheckUpdates
+    ResetDemo
+}
+
+pub struct State {
+    pub mode: Mode
+    pub icon_url: str
+    pub loaded: bool
+    pub has_clock: bool
+    pub epoch_ms: i64
+    pub tz_offset_min: i64
+    pub clock_h: u64
+    pub clock_m: u64
+    pub clock_s: u64
+    pub demo: oc_core.Demo
+    pub pricing_monthly: u64
+    pub co_plan: str
+    pub co_monthly: u64
+    pub co_email: str
+    pub co_error: str
+    pub co_processing: bool
+    pub co_success: bool
+    pub co_result_plan: str
+    pub co_result_first: u64
+    pub co_result_remaining: u64
+    pub co_result_next: u64
+    pub co_result_date: oc_core.DateParts
+    pub co_result_key: str
+    pub co_query_done: bool
+    pub auth_signup: bool
+    pub auth_name: str
+    pub auth_email: str
+    pub auth_password: str
+    pub auth_error: str
+    pub add_kind: str
+    pub add_name: str
+    pub add_brand: str
+    pub add_detail: str
+    pub add_error: str
+    pub add_search: str
+    pub scanning: bool
+    pub ch_entry: str
+    pub ch_text: str
+    pub query_done: bool
+    pub selected_id: str
+    pub tv: oc_core.TvState
+    pub tv_logs: Vec<LogEntry>
+    pub ac_logs: Vec<LogEntry>
+    pub toast: str
+}
+
+/// Stable date for server-rendered fallback HTML. Hydration replaces it with the real clock.
+pub fn ssr_today() -> oc_core.DateParts { oc_core.date_parts(2026i64, 12i64, 29i64) }
+
+pub fn today_of(s: State) -> oc_core.DateParts {
+    if s.has_clock { oc_core.local_date(s.epoch_ms, s.tz_offset_min) } else { ssr_today() }
+}
+
+pub fn mode_of(name: str) -> Mode {
+    if name == "pricing" { .Pricing }
+    else if name == "checkout" { .Checkout }
+    else if name == "signin" { .Signin }
+    else if name == "devices" { .Devices }
+    else if name == "remote" { .Remote }
+    else if name == "channels" { .Channels }
+    else if name == "ac" { .Ac }
+    else if name == "laptop" { .Laptop }
+    else if name == "account" { .Account }
+    else if name == "settings" { .Settings }
+    else { .Theme }
+}
+
+pub fn is_console(mode: Mode) -> bool {
+    match mode {
+        .Devices | .Remote | .Channels | .Ac | .Laptop | .Account | .Settings => true,
+        _ => false,
+    }
+}
+
+pub fn first_tv_id(d: oc_core.Demo) -> str {
+    for i in 0..d.devices.len() {
+        if d.devices[i].kind == "tv" || d.devices[i].kind == "ir" { return d.devices[i].id.clone() }
+    }
+    ""
+}
+
+pub fn first_of_kind(d: oc_core.Demo, kind: str) -> str {
+    for i in 0..d.devices.len() {
+        if d.devices[i].kind == kind { return d.devices[i].id.clone() }
+    }
+    ""
+}
+
+pub fn find_device(d: oc_core.Demo, id: str) -> Option<oc_core.Device> {
+    for i in 0..d.devices.len() {
+        let x = d.devices[i]
+        if x.id == id {
+            return .Some(oc_core.Device { id: x.id.clone(), name: x.name.clone(), kind: x.kind.clone(), brand: x.brand.clone(), detail: x.detail.clone(), status: x.status.clone() })
+        }
+    }
+    .None
+}
+
+pub fn tv_device_valid(d: oc_core.Demo, id: str) -> bool {
+    for i in 0..d.devices.len() {
+        let k = d.devices[i].kind
+        if d.devices[i].id == id && (k == "tv" || k == "ir") { return true }
+    }
+    false
+}
+
+pub fn kind_valid(d: oc_core.Demo, id: str, kind: str) -> bool {
+    for i in 0..d.devices.len() {
+        if d.devices[i].id == id && d.devices[i].kind == kind { return true }
+    }
+    false
+}
+
+pub fn fresh_state(mode: Mode) -> State {
+    let today = ssr_today()
+    let demo = oc_core.seed_demo(today, 0i64)
+    let selected = match mode {
+        .Remote | .Channels => first_tv_id(demo),
+        .Ac => first_of_kind(demo, "ac"),
+        .Laptop => first_of_kind(demo, "laptop"),
+        _ => "",
+    }
+    let tv = if selected.is_empty() { oc_core.default_tv() } else { oc_core.tv_state(demo, selected) }
+    State {
+        mode,
+        icon_url: "/assets/omacontrol-icon.png",
+        loaded: false,
+        has_clock: false,
+        epoch_ms: 0i64,
+        tz_offset_min: 0i64,
+        clock_h: 0u64,
+        clock_m: 0u64,
+        clock_s: 0u64,
+        demo,
+        pricing_monthly: 4u64,
+        co_plan: "lifetime",
+        co_monthly: 10u64,
+        co_email: "",
+        co_error: "",
+        co_processing: false,
+        co_success: false,
+        co_result_plan: "",
+        co_result_first: 0u64,
+        co_result_remaining: 0u64,
+        co_result_next: 0u64,
+        co_result_date: today,
+        co_result_key: "",
+        co_query_done: false,
+        auth_signup: false,
+        auth_name: "",
+        auth_email: "",
+        auth_password: "",
+        auth_error: "",
+        add_kind: "tv",
+        add_name: "",
+        add_brand: "",
+        add_detail: "",
+        add_error: "",
+        add_search: "",
+        scanning: false,
+        ch_entry: "",
+        ch_text: "",
+        query_done: false,
+        selected_id: selected.clone(),
+        tv,
+        tv_logs: [],
+        ac_logs: [],
+        toast: "",
+    }
+}
+
+/// Used by both `island_of` (static build) and `bw_open_entry` (browser).
+pub fn init_state(init: str) -> State {
+    let text = init.trim()
+    let bar: u64 = text.len()
+    for i in 0..text.len() {
+        let b = text.byte(i)
+        if b == '|' || b == '@' { bar = i; break }
+    }
+    let st = fresh_state(mode_of(text[0..bar]))
+    if bar < text.len() { st.icon_url = text[bar + 1u64..text.len()].trim().clone() }
+    st
+}
+
+/// Newest first, at most 8 entries. The clock reply fills empty timestamps.
+pub fn push_log(logs: Vec<LogEntry>, msg: str) -> Vec<LogEntry> {
+    let out = Vec.with_capacity<LogEntry>(8u64)
+    out.push(LogEntry { at: "", msg: msg.clone() })
+    let n = if logs.len() > 7u64 { 7u64 } else { logs.len() }
+    for i in 0..n {
+        out.push(LogEntry { at: logs[i].at.clone(), msg: logs[i].msg.clone() })
+    }
+    out
+}
+
+pub fn log_line(logs: Vec<LogEntry>, i: u64) -> LogEntry {
+    LogEntry { at: logs[i].at.clone(), msg: logs[i].msg.clone() }
+}

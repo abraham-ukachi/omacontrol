@@ -1,0 +1,497 @@
+/// VDOM-free keyed list (`SlotEntry`, `SlotList`) and conditional branch (`SlotBranch`) helpers.
+///
+/// Intentionally does not reference `View`, `Reconciler`, `DiffIndex`, `TplCache`, or `MemoStore`.
+namespace web
+
+// ── SlotList ────────────────────────────────────────────────────────────────
+
+/// One live keyed entry inside a `SlotList<Item>`.
+pub struct SlotEntry<Item> {
+    pub key: u64
+    pub base_did: u32
+    pub item: Item
+}
+
+/// Declarative keyed list backed by `SlotArena` and O(M log M) LIS placement (zero VDOM).
+pub struct SlotList<Item> {
+    pub parent_did: u32
+    pub entries: Vec<SlotEntry<Item>>
+}
+
+pub fn SlotList.new<Item>(parent_did: u32) -> SlotList<Item> {
+    SlotList { parent_did, entries: [] }
+}
+
+/// Synchronizes `list` with `src` using `SlotTpl.spawn` and typed `SlotInst` handles.
+/// `create` receives `attach_parent`: `list.parent_did` on initial create, pure append, and full
+/// disjoint replace (so `tpl.spawn(attach_parent, ...)` appends in the same op without a separate
+/// `OP_APPEND`), or `SLOT_NONE` when `SlotList` will insert/place the node itself.
+pub fn SlotList.sync_spawn<Item: std.Storable, Src, Msg: std.Storable>(
+    mut list: SlotList<Item>,
+    src: [Src],
+    tpl: SlotTpl,
+    key_of: (Src) -> u64,
+    create: (Src, u32, SlotTpl, mut SlotArena<Msg>) -> (SlotInst, Item),
+    patch: (Src, SlotInst, mut Item, mut SlotArena<Msg>) -> (),
+    drop_item: (move Item, mut SlotArena<Msg>) -> (),
+    mut arena: SlotArena<Msg>,
+) {
+    let span = tpl.span()
+    slot_list_sync_with<Item, Src, SlotTpl, Msg>(
+        mut list,
+        src,
+        tpl,
+        key_of,
+        { s, attach, t, a =>
+            let (inst, item) = create(s, attach, t, mut a)
+            (inst.root(), move item)
+        },
+        { s, did, item, a =>
+            patch(s, SlotInst.from_raw(did, span), mut item, mut a)
+        },
+        drop_item,
+        mut arena,
+    )
+}
+
+/// Synchronizes `list` with `src` using a shared `SlotTpl` passed into `create`.
+/// `SlotList` emits `OP_APPEND` itself.
+pub fn SlotList.sync_tpl<Item: std.Storable, Src, Msg: std.Storable>(
+    mut list: SlotList<Item>,
+    src: [Src],
+    tpl: SlotTpl,
+    key_of: (Src) -> u64,
+    create: (Src, SlotTpl, mut SlotArena<Msg>) -> (u32, Item),
+    patch: (Src, u32, mut Item, mut SlotArena<Msg>) -> (),
+    drop_item: (move Item, mut SlotArena<Msg>) -> (),
+    mut arena: SlotArena<Msg>,
+) {
+    slot_list_sync_with<Item, Src, SlotTpl, Msg>(
+        mut list,
+        src,
+        tpl,
+        key_of,
+        { s, attach, t, a =>
+            let (did, item) = create(s, t, mut a)
+            if attach != SLOT_NONE { a.ops.append(attach, did) }
+            (did, move item)
+        },
+        patch,
+        drop_item,
+        mut arena,
+    )
+}
+
+/// Synchronizes `list` with `src` when `create` does not need an explicit `SlotTpl`.
+pub fn SlotList.sync<Item: std.Storable, Src, Msg: std.Storable>(
+    mut list: SlotList<Item>,
+    src: [Src],
+    key_of: (Src) -> u64,
+    create: (Src, mut SlotArena<Msg>) -> (u32, Item),
+    patch: (Src, u32, mut Item, mut SlotArena<Msg>) -> (),
+    drop_item: (move Item, mut SlotArena<Msg>) -> (),
+    mut arena: SlotArena<Msg>,
+) {
+    slot_list_sync_with<Item, Src, u32, Msg>(
+        mut list,
+        src,
+        0u32,
+        key_of,
+        { s, attach, _ctx, a =>
+            let (did, item) = create(s, mut a)
+            if attach != SLOT_NONE { a.ops.append(attach, did) }
+            (did, move item)
+        },
+        patch,
+        drop_item,
+        mut arena,
+    )
+}
+
+/// Drops every entry via `drop_item` and clears `list.entries` without emitting DOM
+/// `OP_REMOVE` or `OP_CLEAR_CHILDREN` ops (use when an ancestor element is already removed).
+pub fn SlotList.release_all<Item, Msg>(
+    mut list: SlotList<Item>,
+    drop_item: (move Item, mut SlotArena<Msg>) -> (),
+    mut arena: SlotArena<Msg>,
+) {
+    slot_list_drop_all(mut list.entries, drop_item, mut arena)
+}
+
+priv fn slot_list_drop_all<Item, Msg>(
+    mut entries: Vec<SlotEntry<Item>>,
+    drop_item: (move Item, mut SlotArena<Msg>) -> (),
+    mut arena: SlotArena<Msg>,
+) {
+    while !entries.is_empty() {
+        let e = entries.pop() catch { NotFound { .. } => break }
+        let SlotEntry { item, .. } = e
+        drop_item(move item, mut arena)
+    }
+}
+
+priv fn slot_list_pop_tail<Item>(mut entries: Vec<SlotEntry<Item>>, count: u64) -> Vec<SlotEntry<Item>> {
+    let tail: Vec<SlotEntry<Item>> = Vec.with_capacity<SlotEntry<Item>>(count)
+    for _ in 0..count {
+        let e = entries.pop() catch { NotFound { .. } => break }
+        tail.push(move e)
+    }
+    tail
+}
+
+priv fn slot_list_push_tail<Item>(mut entries: Vec<SlotEntry<Item>>, move tail: Vec<SlotEntry<Item>>) {
+    while !tail.is_empty() {
+        let e = tail.pop() catch { NotFound { .. } => break }
+        entries.push(move e)
+    }
+}
+
+/// Reorders `entries[s..s + pm]` in place so `entries[s + off]` holds the element originally at
+/// `matched[off]`, without touching the suffix `entries[s + pm..]`.
+priv fn slot_list_permute_in_place<Item>(mut entries: Vec<SlotEntry<Item>>, s: u64, matched: [u64]) {
+    let pm = matched.len()
+    if pm < 2u64 { return }
+    let last = pm - 1u64
+    if matched[0u64] == s + last && matched[last] == s {
+        let only_ends = for k in 1u64..last {
+            if matched[k] != s + k { break false }
+        } else { true }
+        if only_ends {
+            entries.swap(s, s + last)
+            return
+        }
+    }
+    let cur_old: Vec<u64> = Vec.with_capacity<u64>(pm)
+    let where_old: Vec<u64> = Vec.with_capacity<u64>(pm)
+    for k in 0..pm {
+        cur_old.push(k)
+        where_old.push(k)
+    }
+    for off in 0..pm {
+        let want = matched[off] - s
+        let pos = where_old[want]
+        if pos != off {
+            entries.swap(s + off, s + pos)
+            let displaced = cur_old[off]
+            cur_old[off] = want
+            cur_old[pos] = displaced
+            where_old[want] = off
+            where_old[displaced] = pos
+        }
+    }
+}
+
+priv fn slot_list_place_lis<Item>(
+    entries: [SlotEntry<Item>],
+    s: u64,
+    matched: [u64],
+    plen: u64,
+    parent_did: u32,
+    init_anchor: u32,
+    mut ops: OpBuf,
+) {
+    let in_lis = diff_compute_lis(matched, plen)
+    let anchor: u32 = init_anchor
+    let k: u64 = matched.len()
+    while k > 0u64 {
+        k -= 1u64
+        let did = entries[s + k].base_did
+        if matched[k] == plen || !in_lis[k] {
+            if anchor == 0u32 { ops.append(parent_did, did) }
+            else { ops.insert_before(parent_did, did, anchor) }
+        }
+        anchor = did
+    }
+}
+
+priv fn slot_list_sync_with<Item: std.Storable, Src, Ctx: std.Storable, Msg: std.Storable>(
+    mut list: SlotList<Item>,
+    src: [Src],
+    ctx: Ctx,
+    key_of: (Src) -> u64,
+    create: (Src, u32, Ctx, mut SlotArena<Msg>) -> (u32, Item),
+    patch: (Src, u32, mut Item, mut SlotArena<Msg>) -> (),
+    drop_item: (move Item, mut SlotArena<Msg>) -> (),
+    mut arena: SlotArena<Msg>,
+) {
+    let plen = list.entries.len()
+    let nlen = src.len()
+    let parent_did = list.parent_did
+    if plen == 0u64 && nlen == 0u64 { return }
+
+    if nlen == 0u64 {
+        let first_did = list.entries[0u64].base_did
+        slot_list_drop_all(mut list.entries, drop_item, mut arena)
+        if plen >= 2u64 { arena.ops.clear_children(parent_did) }
+        else { arena.ops.remove(first_did) }
+        return
+    }
+
+    if plen == 0u64 {
+        for j in 0..nlen {
+            let key = key_of(src[j])
+            let (did, item) = create(src[j], parent_did, ctx, mut arena)
+            list.entries.push(SlotEntry { key, base_did: did, item: move item })
+        }
+        return
+    }
+
+    // Prefix scan on u64 keys.
+    let s: u64 = 0u64
+    while s < plen && s < nlen && list.entries[s].key == key_of(src[s]) {
+        s += 1u64
+    }
+
+    // Zero-allocation in-place fast path (no structural change).
+    if s == plen && s == nlen {
+        for i in 0..nlen {
+            let did = list.entries[i].base_did
+            patch(src[i], did, mut list.entries[i].item, mut arena)
+        }
+        return
+    }
+
+    // Pure append fast path.
+    if s == plen && s < nlen {
+        for i in 0..s {
+            let did = list.entries[i].base_did
+            patch(src[i], did, mut list.entries[i].item, mut arena)
+        }
+        for j in s..nlen {
+            let key = key_of(src[j])
+            let (did, item) = create(src[j], parent_did, ctx, mut arena)
+            list.entries.push(SlotEntry { key, base_did: did, item: move item })
+        }
+        return
+    }
+
+    // Suffix scan on u64 keys.
+    let pe: u64 = plen
+    let ne: u64 = nlen
+    while pe > s && ne > s && list.entries[pe - 1u64].key == key_of(src[ne - 1u64]) {
+        pe -= 1u64
+        ne -= 1u64
+    }
+
+    // Patch matched prefix and suffix in place.
+    for i in 0..s {
+        let did = list.entries[i].base_did
+        patch(src[i], did, mut list.entries[i].item, mut arena)
+    }
+    let suf_len = plen - pe
+    for k in 0..suf_len {
+        let pi = pe + k
+        let did = list.entries[pi].base_did
+        patch(src[ne + k], did, mut list.entries[pi].item, mut arena)
+    }
+
+    // Pure insert in front/middle.
+    if s == pe && s < ne {
+        let anchor = if pe < plen { list.entries[pe].base_did } else { 0u32 }
+        let tail = slot_list_pop_tail(mut list.entries, suf_len)
+        for j in s..ne {
+            let key = key_of(src[j])
+            let (did, item) = create(src[j], SLOT_NONE, ctx, mut arena)
+            if anchor == 0u32 { arena.ops.append(parent_did, did) }
+            else { arena.ops.insert_before(parent_did, did, anchor) }
+            list.entries.push(SlotEntry { key, base_did: did, item: move item })
+        }
+        slot_list_push_tail(mut list.entries, move tail)
+        return
+    }
+
+    // Pure remove.
+    if s < pe && s == ne {
+        let rm = pe - s
+        if rm == 1u64 {
+            let e = list.entries.remove(s) catch { NotFound { .. } => return }
+            let SlotEntry { base_did, item, .. } = e
+            arena.ops.remove(base_did)
+            drop_item(move item, mut arena)
+            return
+        }
+        let tail = slot_list_pop_tail(mut list.entries, suf_len)
+        let dead = slot_list_pop_tail(mut list.entries, rm)
+        while !dead.is_empty() {
+            let e = dead.pop() catch { NotFound { .. } => break }
+            let SlotEntry { base_did, item, .. } = e
+            arena.ops.remove(base_did)
+            drop_item(move item, mut arena)
+        }
+        slot_list_push_tail(mut list.entries, move tail)
+        return
+    }
+
+    // General middle slice [s..pe) vs [s..ne).
+    let pm = pe - s
+    let nm = ne - s
+    let p_used: Vec<bool> = Vec.with_capacity<bool>(pm)
+    for _ in 0..pm { p_used.push(false) }
+
+    let key_map = Map.new<u64, u64>()
+    let use_map: bool = false
+    if pm > 8u64 {
+        use_map = for i in s..pe {
+            let k = list.entries[i].key
+            if key_map.contains(k) { break false }
+            key_map.insert(k, i)
+        } else { true }
+    }
+
+    let matched: Vec<u64> = Vec.with_capacity<u64>(nm)
+    let matched_count: u64 = 0u64
+    for j in s..ne {
+        let nk = key_of(src[j])
+        let found: u64 = plen
+        if use_map {
+            match key_map.lookup(nk) {
+                .Some(mi) => {
+                    if !p_used[mi - s] { found = mi }
+                }
+                .None => (),
+            }
+        } else {
+            for i in s..pe {
+                if !p_used[i - s] && list.entries[i].key == nk {
+                    found = i
+                    break
+                }
+            }
+        }
+        if found < plen {
+            p_used[found - s] = true
+            matched_count += 1u64
+        }
+        matched.push(found)
+    }
+
+    // Full disjoint replacement: clear in one op, reuse `list.entries` capacity.
+    if s == 0u64 && pe == plen && matched_count == 0u64 && plen >= 2u64 {
+        slot_list_drop_all(mut list.entries, drop_item, mut arena)
+        arena.ops.clear_children(parent_did)
+        for j in 0..nlen {
+            let key = key_of(src[j])
+            let (did, item) = create(src[j], parent_did, ctx, mut arena)
+            list.entries.push(SlotEntry { key, base_did: did, item: move item })
+        }
+        return
+    }
+
+    let anchor: u32 = if pe < plen { list.entries[pe].base_did } else { 0u32 }
+
+    // Pure permutation (e.g. swap / shuffle): reorder [s..pe) in place without popping the suffix.
+    if pm == nm && matched_count == pm {
+        slot_list_permute_in_place(mut list.entries, s, matched.view_of())
+        for off in 0..pm {
+            let idx = s + off
+            let did = list.entries[idx].base_did
+            patch(src[idx], did, mut list.entries[idx].item, mut arena)
+        }
+        slot_list_place_lis(list.entries.view_of(), s, matched.view_of(), plen, parent_did, anchor, mut arena.ops)
+        return
+    }
+
+    let tail = slot_list_pop_tail(mut list.entries, suf_len)
+    let old_mid: Vec<Option<SlotEntry<Item>>> = Vec.with_capacity<Option<SlotEntry<Item>>>(pm)
+    for _ in 0..pm { old_mid.push(.None) }
+    let r: u64 = pm
+    while r > 0u64 {
+        r -= 1u64
+        let e = list.entries.pop() catch { NotFound { .. } => break }
+        old_mid[r] = .Some(move e)
+    }
+
+    for i in 0..pm {
+        if !p_used[i] {
+            let opt = std.mem.replace(mut old_mid[i], .None)
+            match opt {
+                .Some(e) => {
+                    let SlotEntry { base_did, item, .. } = e
+                    arena.ops.remove(base_did)
+                    drop_item(move item, mut arena)
+                }
+                .None => (),
+            }
+        }
+    }
+
+    for off in 0..nm {
+        let m = matched[off]
+        let sj = s + off
+        if m < plen {
+            let opt = std.mem.replace(mut old_mid[m - s], .None)
+            match opt {
+                .Some(e) => {
+                    let did = e.base_did
+                    patch(src[sj], did, mut e.item, mut arena)
+                    list.entries.push(move e)
+                }
+                .None => (),
+            }
+        } else {
+            let key = key_of(src[sj])
+            let (did, item) = create(src[sj], SLOT_NONE, ctx, mut arena)
+            list.entries.push(SlotEntry { key, base_did: did, item: move item })
+        }
+    }
+
+    slot_list_place_lis(list.entries.view_of(), s, matched.view_of(), plen, parent_did, anchor, mut arena.ops)
+    slot_list_push_tail(mut list.entries, move tail)
+}
+
+// ── SlotBranch ──────────────────────────────────────────────────────────────
+
+/// Minimal `if`/`match` child-slot helper tracking the active branch tag and root DOM ID.
+@derive(Copy, Eq, Show)
+pub struct SlotBranch {
+    pub parent_did: u32
+    pub tag: u32
+    pub root_did: u32
+}
+
+pub fn SlotBranch.new(parent_did: u32) -> SlotBranch {
+    SlotBranch { parent_did, tag: SLOT_NONE, root_did: SLOT_NONE }
+}
+
+pub fn SlotBranch.is_empty(b: SlotBranch) -> bool {
+    b.root_did == SLOT_NONE
+}
+
+/// Removes the currently mounted branch root, if any, and resets to empty.
+pub fn SlotBranch.clear(mut b: SlotBranch, mut ops: OpBuf) {
+    if b.root_did != SLOT_NONE {
+        ops.remove(b.root_did)
+        b.root_did = SLOT_NONE
+        b.tag = SLOT_NONE
+    }
+}
+
+/// Replaces the currently mounted branch root (if any) with `new_root_did` under `tag`.
+pub fn SlotBranch.set(mut b: SlotBranch, tag: u32, new_root_did: u32, mut ops: OpBuf) {
+    if b.root_did != SLOT_NONE {
+        ops.remove(b.root_did)
+    }
+    ops.append(b.parent_did, new_root_did)
+    b.tag = tag
+    b.root_did = new_root_did
+}
+
+/// Replaces the currently mounted branch root (if any) with `new_root_did` under `tag`,
+/// inserting before `anchor_did` when valid (neither `0` nor `SLOT_NONE`), else appending.
+pub fn SlotBranch.set_before(mut b: SlotBranch, tag: u32, new_root_did: u32, anchor_did: u32, mut ops: OpBuf) {
+    if b.root_did != SLOT_NONE {
+        ops.remove(b.root_did)
+    }
+    if anchor_did != 0u32 && anchor_did != SLOT_NONE {
+        ops.insert_before(b.parent_did, new_root_did, anchor_did)
+    } else {
+        ops.append(b.parent_did, new_root_did)
+    }
+    b.tag = tag
+    b.root_did = new_root_did
+}
+
+/// Replaces the currently mounted branch root (if any) with `inst.root()` under `tag`.
+pub fn SlotBranch.set_inst(mut b: SlotBranch, tag: u32, inst: SlotInst, mut ops: OpBuf) {
+    b.set(tag, inst.root(), mut ops)
+}

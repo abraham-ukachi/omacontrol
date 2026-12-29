@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Oomarchy laptop — OmaControl</title>
+  <meta name="theme-color" content="#2c2525">
+  <script>try{var s=JSON.parse(localStorage.getItem('omacontrol.demo.v1')||'{}');if(s.theme&&s.theme!=='ristretto')document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
+  <link rel="icon" type="image/png" href="../assets/omacontrol-icon.png">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../app.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="app-side">
+      <a class="brand app-brand" href="../index.html" aria-label="OmaControl — home">
+        <img class="brand__icon" src="../assets/omacontrol-icon.png" alt="" width="28" height="28">
+        <span class="brand__name">OmaControl</span>
+      </a>
+      <nav class="app-nav" aria-label="Console">
+        <a href="devices.html" data-page="devices"><span data-icon="devices"></span>Devices</a>
+        <a href="remote.html" data-page="remote"><span data-icon="remote"></span>TV remote</a>
+        <a href="channels.html" data-page="channels"><span data-icon="channels"></span>Channels</a>
+        <a href="ac.html" data-page="ac"><span data-icon="ac"></span>Air conditioner</a>
+        <a href="laptop.html" data-page="laptop"><span data-icon="laptop"></span>Oomarchy laptop</a>
+        <a href="account.html" data-page="account"><span data-icon="account"></span>Account &amp; license</a>
+        <a href="settings.html" data-page="settings"><span data-icon="settings"></span>Settings</a>
+      </nav>
+      <div class="app-side__foot">
+        <div class="plan-mini" id="planMini"></div>
+        <div class="user-mini" id="userMini"></div>
+        <a class="app-back" href="../index.html">← Back to site</a>
+      </div>
+    </aside>
+
+    <div class="app-body">
+      <main class="app-main">
+        <div class="scr scr--wide" id="laptopScreen">
+          <header class="scr-head scr-head--back">
+            <a class="round-btn" href="devices.html" aria-label="Back to devices"><span data-icon="chevron-left"></span></a>
+            <div>
+              <h1 id="lapName">Oomarchy</h1>
+              <p class="scr-status">
+                <span class="dot" id="lapDot"></span>
+                <span id="lapChip">Connected</span> · <span id="lapFps">8 fps</span>
+              </p>
+            </div>
+          </header>
+
+          <section class="mirror" id="lapMirror" aria-label="Live preview of the laptop screen">
+            <div class="mirror__shot" aria-hidden="true">
+              <div class="mirror__bar"><i></i><span>omarchy</span><span>ristretto</span></div>
+              <div class="mirror__desk">
+                <div class="mirror__win">
+<pre><span class="t-accent">~</span> $ omarchy theme current
+<span class="t-strong">ristretto</span>
+
+<span class="t-accent">~</span> $ omacontrol status
+paired · <span class="t-ok">connected</span>
+screen · 1920×1080
+brightness · <span id="miniBright">23</span>%
+audio · <span id="miniAudio" class="t-ok">on</span>
+mic · off</pre>
+                </div>
+                <div class="mirror__win">
+<pre><span class="t-strong">Oomarchy</span>
+──────────
+~/Music
+~/Pictures
+~/Downloads
+notes.md
+screenshots/
+
+<span class="t-accent">devices</span>
+192.168.1.110
+
+<span class="t-accent">trackpad</span>
+2-finger scroll</pre>
+                </div>
+              </div>
+            </div>
+            <div class="mirror__tools">
+              <button class="round-btn round-btn--glass" type="button" id="lapCast" aria-label="Cast to laptop" title="Cast"><span data-icon="cast"></span></button>
+              <button class="round-btn round-btn--glass" type="button" id="lapFull" aria-label="Fullscreen preview" aria-pressed="false" title="Fullscreen preview"><span data-icon="expand"></span></button>
+            </div>
+            <div class="mirror__off">
+              <p>Laptop disconnected.</p>
+              <button class="abtn abtn--cream" type="button" id="lapPair">Pair again</button>
+            </div>
+          </section>
+
+          <div class="lap-tools" role="group" aria-label="Phone as laptop input">
+            <button class="tool" type="button" data-t="type" aria-pressed="false"><span class="tool__ic"><span data-icon="keyboard"></span></span><span>Type</span></button>
+            <button class="tool" type="button" data-t="audio" aria-pressed="true"><span class="tool__ic"><span data-icon="speaker"></span></span><span>Audio</span></button>
+            <button class="tool" type="button" data-t="mic" aria-pressed="false"><span class="tool__ic"><span data-icon="mic"></span></span><span>Mic</span></button>
+            <button class="tool" type="button" data-t="air" aria-pressed="false"><span class="tool__ic"><span data-icon="air"></span></span><span>Air</span></button>
+            <button class="tool" type="button" id="lapMore"><span class="tool__ic"><span data-icon="settings"></span></span><span>More</span></button>
+          </div>
+
+          <div class="trackpad" id="trackpad" role="button" tabindex="0" aria-label="Trackpad. Tap for click, two fingers to scroll.">
+            <div class="trackpad__hint">
+              <p>tap click · hold right-click</p>
+              <p>tap-tap drag · 2-finger scroll</p>
+              <p>3-finger swipe: workspaces</p>
+            </div>
+            <div class="trackpad__scroll" role="group" aria-label="Scroll">
+              <button type="button" id="lapScrollUp" aria-label="Scroll up"><span data-icon="chevron-up"></span></button>
+              <span>SCROLL</span>
+              <button type="button" id="lapScrollDown" aria-label="Scroll down"><span data-icon="chevron-down"></span></button>
+            </div>
+          </div>
+
+          <div class="lap-foot">
+            <span class="lap-grip" aria-hidden="true"></span>
+            <div class="lap-foot__row">
+              <span><span data-icon="sun"></span> <span id="lapBrightOut">23%</span></span>
+              <span><span data-icon="monitor"></span> eDP-1</span>
+              <span>swipe up</span>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <dialog class="sheet" id="moreSheet" aria-labelledby="moreTitle">
+    <div class="sheet__panel">
+      <div class="sheet__grip" aria-hidden="true"></div>
+      <div class="sheet__head">
+        <div>
+          <h2 id="moreTitle">More</h2>
+          <p>Brightness, sound and the pairing for <span id="moreName">Oomarchy</span>.</p>
+        </div>
+        <button class="round-btn" type="button" id="moreClose" aria-label="Close">×</button>
+      </div>
+
+      <div class="more-row">
+        <div class="more-row__head"><label class="field-label" for="lapBright">Brightness</label><output id="lapBrightVal" for="lapBright">23%</output></div>
+        <input class="range" type="range" id="lapBright" min="10" max="100" step="1" value="23" style="--fill: 14.4%">
+      </div>
+
+      <div class="more-row">
+        <div class="more-row__head"><label class="field-label" for="lapVol">Volume</label><output id="lapVolOut" for="lapVol">45%</output></div>
+        <input class="range" type="range" id="lapVol" min="0" max="100" step="5" value="45" style="--fill: 45%">
+      </div>
+
+      <div class="sheet__actions">
+        <button class="abtn" type="button" id="lapDisconnect">Disconnect</button>
+        <a class="abtn" href="settings.html">Oomarchy host</a>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="../oc.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      var state = OC.initApp("laptop");
+      if (!state) return;
+
+      var screen = document.getElementById("laptopScreen");
+      var laptops = (state.devices || []).filter(function (d) { return d.kind === "laptop" && !d.archived; });
+
+      if (!laptops.length) {
+        screen.innerHTML =
+          '<header class="scr-head scr-head--back"><a class="round-btn" href="devices.html" aria-label="Back to devices">' + OC.icon("chevron-left") + "</a><div><h1>Oomarchy laptop</h1></div></header>" +
+          '<div class="dev-empty"><p>No Omarchy laptop paired yet. Add your laptop on the Devices screen, then pair it here.</p>' +
+          '<a class="abtn abtn--cream" href="devices.html">Go to devices</a></div>';
+        return;
+      }
+
+      var params = new URLSearchParams(location.search);
+      var dev = laptops.filter(function (d) { return d.id === params.get("id"); })[0] || laptops[0];
+
+      var nameEl = document.getElementById("lapName");
+      var moreName = document.getElementById("moreName");
+      var dotEl = document.getElementById("lapDot");
+      var chipEl = document.getElementById("lapChip");
+      var fpsEl = document.getElementById("lapFps");
+      var mirror = document.getElementById("lapMirror");
+      var miniBright = document.getElementById("miniBright");
+      var miniAudio = document.getElementById("miniAudio");
+      var brightOut = document.getElementById("lapBrightOut");
+      var brightVal = document.getElementById("lapBrightVal");
+      var volOut = document.getElementById("lapVolOut");
+      var bright = document.getElementById("lapBright");
+      var vol = document.getElementById("lapVol");
+      var fullBtn = document.getElementById("lapFull");
+      var castBtn = document.getElementById("lapCast");
+      var disconnectBtn = document.getElementById("lapDisconnect");
+      var pairBtn = document.getElementById("lapPair");
+      var moreBtn = document.getElementById("lapMore");
+      var moreSheet = document.getElementById("moreSheet");
+      var trackpad = document.getElementById("trackpad");
+      var toggleBtns = Array.prototype.slice.call(document.querySelectorAll("[data-t]"));
+      var LABELS = { type: "Type", audio: "Audio", mic: "Mic", air: "Air mouse" };
+
+      function lstate() {
+        if (!state.laptop || typeof state.laptop !== "object") state.laptop = {};
+        var l = state.laptop;
+        if (typeof l.connected !== "boolean") l.connected = true;
+        if (typeof l.brightness !== "number") l.brightness = 23;
+        if (typeof l.volume !== "number") l.volume = 45;
+        if (typeof l.type !== "boolean") l.type = false;
+        if (typeof l.audio !== "boolean") l.audio = true;
+        if (typeof l.mic !== "boolean") l.mic = false;
+        if (typeof l.air !== "boolean") l.air = false;
+        if (typeof l.full !== "boolean") l.full = false;
+        return l;
+      }
+
+      function render() {
+        var l = lstate();
+        nameEl.textContent = dev.name;
+        moreName.textContent = dev.name;
+        chipEl.textContent = l.connected ? "Connected" : "Disconnected";
+        dotEl.classList.toggle("dot--off", !l.connected);
+        fpsEl.textContent = l.connected ? "8 fps" : "0 fps";
+        mirror.classList.toggle("is-off", !l.connected);
+        mirror.classList.toggle("is-full", l.connected && l.full);
+        miniBright.textContent = String(l.brightness);
+        miniAudio.textContent = l.audio ? "on" : "off";
+        miniAudio.className = l.audio ? "t-ok" : "";
+        brightOut.textContent = l.brightness + "%";
+        brightVal.textContent = l.brightness + "%";
+        bright.value = String(l.brightness);
+        bright.style.setProperty("--fill", (((l.brightness - 10) / 90) * 100).toFixed(2) + "%");
+        volOut.textContent = l.volume + "%";
+        vol.value = String(l.volume);
+        vol.style.setProperty("--fill", l.volume + "%");
+        toggleBtns.forEach(function (b) {
+          b.setAttribute("aria-pressed", l[b.getAttribute("data-t")] ? "true" : "false");
+        });
+        fullBtn.setAttribute("aria-pressed", l.full ? "true" : "false");
+        fullBtn.setAttribute("aria-label", l.full ? "Exit fullscreen preview" : "Fullscreen preview");
+        disconnectBtn.hidden = !l.connected;
+      }
+
+      function guard() {
+        if (!lstate().connected) {
+          OC.toast("Reconnect the laptop first.");
+          render();
+          return false;
+        }
+        return true;
+      }
+
+      bright.addEventListener("input", function () {
+        if (!guard()) return;
+        lstate().brightness = Number(bright.value);
+        OC.save(state);
+        render();
+      });
+
+      vol.addEventListener("input", function () {
+        if (!guard()) return;
+        lstate().volume = Number(vol.value);
+        OC.save(state);
+        render();
+      });
+
+      toggleBtns.forEach(function (b) {
+        b.addEventListener("click", function () {
+          if (!guard()) return;
+          var l = lstate();
+          var key = b.getAttribute("data-t");
+          l[key] = !l[key];
+          OC.save(state);
+          render();
+          OC.toast(LABELS[key] + (l[key] ? " on" : " off"));
+        });
+      });
+
+      fullBtn.addEventListener("click", function () {
+        if (!guard()) return;
+        var l = lstate();
+        l.full = !l.full;
+        OC.save(state);
+        render();
+        OC.toast(l.full ? "Fullscreen preview on · Esc to exit" : "Preview back in the panel");
+      });
+
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && lstate().full && !moreSheet.open) {
+          lstate().full = false;
+          OC.save(state);
+          render();
+        }
+      });
+
+      castBtn.addEventListener("click", function () {
+        if (!guard()) return;
+        OC.toast("Casting to " + dev.name + ".");
+      });
+
+      moreBtn.addEventListener("click", function () {
+        if (!moreSheet.open) moreSheet.showModal();
+      });
+      document.getElementById("moreClose").addEventListener("click", function () { moreSheet.close(); });
+      moreSheet.addEventListener("click", function (event) {
+        if (event.target === moreSheet) moreSheet.close();
+      });
+
+      disconnectBtn.addEventListener("click", function () {
+        lstate().connected = false;
+        lstate().full = false;
+        OC.save(state);
+        moreSheet.close();
+        render();
+        OC.toast("Laptop disconnected.");
+      });
+
+      pairBtn.addEventListener("click", function () {
+        lstate().connected = true;
+        OC.save(state);
+        render();
+        OC.toast("Laptop paired again.");
+      });
+
+      trackpad.addEventListener("click", function (event) {
+        if (event.target.closest(".trackpad__scroll")) return;
+        if (!guard()) return;
+        OC.toast("Click sent to " + dev.name + ".");
+      });
+      trackpad.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          if (guard()) OC.toast("Click sent to " + dev.name + ".");
+        }
+      });
+
+      function scrollBy(dir) {
+        if (!guard()) return;
+        var l = lstate();
+        l.volume = Math.max(0, Math.min(100, l.volume + dir * 5));
+        OC.save(state);
+        render();
+        OC.toast("Scrolled " + (dir > 0 ? "down" : "up") + " · volume " + l.volume + "%");
+      }
+      document.getElementById("lapScrollUp").addEventListener("click", function (event) { event.stopPropagation(); scrollBy(-1); });
+      document.getElementById("lapScrollDown").addEventListener("click", function (event) { event.stopPropagation(); scrollBy(1); });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
