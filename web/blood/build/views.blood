@@ -77,7 +77,9 @@ fn site_header(active: str, a: Assets, mut v: web.View<web.NoMsg>) {
                 })
                 v.a("app/devices.html", { v =>
                     v.class("btn btn--primary btn--sm")
-                    v.text("Open app")
+                    v.attr("target", "_blank")
+                    v.rel("noopener")
+                    v.text("Open demo app")
                 })
             }
         }
@@ -427,7 +429,12 @@ pub fn home_page(a: Assets) -> web.Document {
                             v.text("Get OmaControl ")
                             v.span { v => v.aria_hidden(); v.text("→") }
                         })
-                        v.a("app/devices.html", { v => v.class("btn btn--outline btn--lg"); v.text("Open the app") })
+                        v.a("app/devices.html", { v =>
+                            v.class("btn btn--outline btn--lg")
+                            v.attr("target", "_blank")
+                            v.rel("noopener")
+                            v.text("Open demo app")
+                        })
                     }
                     v.ul { v =>
                         v.class("hero__facts")
@@ -836,7 +843,7 @@ pub fn support_page(a: Assets) -> web.Document {
                 v.div { v =>
                     v.class("feature-grid")
                     support_card("chat", "GitHub issues", "Found a bug or a device that does not answer? Open an issue with the model and what happened.", "https://github.com/abraham-ukachi/omacontrol/issues", "Open an issue", true, mut v)
-                    support_card("settings", "Feedback in the app", "Settings › Feedback sends your words and app info straight from the device you are holding.", "app/settings.html", "Open settings", false, mut v)
+                    support_card("settings", "Feedback in the app", "Settings › Feedback sends your words and app info straight from the device you are holding.", "app/settings.html", "Open demo settings", true, mut v)
                     support_card("doc", "Changelog and roadmap", "See what changed in each version and what is still being tested on real hardware.", "https://github.com/abraham-ukachi/omacontrol/blob/main/CHANGELOG.md", "Read the changelog", true, mut v)
                 }
             }
