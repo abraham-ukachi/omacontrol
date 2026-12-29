@@ -1,0 +1,609 @@
+/// Demo state, license math and small formatting helpers shared by the build and the island.
+namespace oc_core
+
+@derive(Eq, Show, std.Json)
+pub struct Account {
+    pub name: str
+    pub email: str
+}
+
+@derive(Eq, Show, std.Json)
+pub struct Payment {
+    pub amount: u64
+    pub at: str
+}
+
+@derive(Eq, Show, std.Json)
+pub struct License {
+    pub plan: str
+    pub monthly: u64
+    pub started_at: str
+    pub key: str
+    pub payments: Vec<Payment>
+}
+
+@derive(Eq, Show, std.Json)
+pub struct Device {
+    pub id: str
+    pub name: str
+    pub kind: str
+    pub brand: str
+    pub detail: str
+    pub status: str
+}
+
+@derive(Eq, Show, std.Json)
+pub struct TvState {
+    pub power: bool
+    pub channel: u64
+    pub volume: u64
+    pub muted: bool
+    pub input: str
+    pub app: str
+    pub subs: bool
+}
+
+@derive(Eq, Show, std.Json)
+pub struct AcState {
+    pub on: bool
+    pub target: u64
+    pub mode: str
+    pub fan: str
+    pub swing: bool
+    pub room: u64
+    pub timer: bool
+    pub sleep: bool
+}
+
+@derive(Eq, Show, std.Json)
+pub struct LaptopState {
+    pub connected: bool
+    pub brightness: u64
+    pub volume: u64
+    pub typing: bool
+    pub audio: bool
+    pub mic: bool
+    pub air: bool
+    pub full: bool
+}
+
+@derive(Eq, Show, std.Json)
+pub struct TvSlot {
+    pub id: str
+    pub state: TvState
+}
+
+@derive(Eq, Show, std.Json)
+pub struct Demo {
+    pub account: Option<Account>
+    pub signed_out: bool
+    pub license: License
+    pub devices: Vec<Device>
+    pub theme: str
+    pub language: str
+    pub channel: str
+    pub tv: Vec<TvSlot>
+    pub ac: AcState
+    pub laptop: LaptopState
+    pub archived: Vec<str>
+    pub host_connected: bool
+}
+
+@derive(Eq, Show)
+pub struct Activation {
+    pub plan: str
+    pub first: u64
+}
+
+@derive(Eq, Show)
+pub struct LicenseInfo {
+    pub status: str
+    pub label: str
+    pub ads: bool
+    pub key: str
+    pub paid: u64
+    pub remaining: u64
+    pub monthly: u64
+    pub paid_count: u64
+    pub months_left: u64
+    pub next_amount: u64
+    pub percent: u64
+    pub days_left: u64
+    pub next_date: DateParts
+    pub schedule: Vec<u64>
+}
+
+pub fn default_tv() -> TvState {
+    TvState { power: true, channel: 42u64, volume: 20u64, muted: false, input: "HDMI 1", app: "", subs: false }
+}
+
+pub fn clone_tv(t: TvState) -> TvState {
+    TvState { power: t.power, channel: t.channel, volume: t.volume, muted: t.muted, input: t.input.clone(), app: t.app.clone(), subs: t.subs }
+}
+
+pub fn default_ac() -> AcState {
+    AcState { on: true, target: 25u64, mode: "Cool", fan: "High", swing: true, room: 24u64, timer: false, sleep: false }
+}
+
+pub fn clone_ac(a: AcState) -> AcState {
+    AcState { on: a.on, target: a.target, mode: a.mode.clone(), fan: a.fan.clone(), swing: a.swing, room: a.room, timer: a.timer, sleep: a.sleep }
+}
+
+pub fn default_laptop() -> LaptopState {
+    LaptopState { connected: true, brightness: 23u64, volume: 45u64, typing: false, audio: true, mic: false, air: false, full: false }
+}
+
+pub fn clone_laptop(l: LaptopState) -> LaptopState {
+    LaptopState { connected: l.connected, brightness: l.brightness, volume: l.volume, typing: l.typing, audio: l.audio, mic: l.mic, air: l.air, full: l.full }
+}
+
+pub fn default_devices() -> Vec<Device> {
+    [
+        Device { id: "laptop", name: "Oomarchy", kind: "laptop", brand: "Omarchy", detail: "192.168.1.110", status: "online" },
+        Device { id: "tv-living", name: "Samsung TV", kind: "tv", brand: "Samsung", detail: "Tizen · IR", status: "online" },
+        Device { id: "tv-freebox", name: "Freebox Player POP", kind: "tv", brand: "Freebox", detail: "Android TV", status: "online" },
+        Device { id: "ac-bedroom", name: "Cecotec AC", kind: "ac", brand: "Cecotec", detail: "NEC 00FF02FD · IR", status: "online" },
+    ]
+}
+
+pub fn clone_demo(d: Demo) -> Demo {
+    let devices = Vec.with_capacity<Device>(d.devices.len())
+    for i in 0..d.devices.len() {
+        let x = d.devices[i]
+        devices.push(Device { id: x.id.clone(), name: x.name.clone(), kind: x.kind.clone(), brand: x.brand.clone(), detail: x.detail.clone(), status: x.status.clone() })
+    }
+    let payments = Vec.with_capacity<Payment>(d.license.payments.len())
+    for i in 0..d.license.payments.len() {
+        let p = d.license.payments[i]
+        payments.push(Payment { amount: p.amount, at: p.at.clone() })
+    }
+    let tv = Vec.with_capacity<TvSlot>(d.tv.len())
+    for i in 0..d.tv.len() {
+        tv.push(TvSlot { id: d.tv[i].id.clone(), state: clone_tv(d.tv[i].state) })
+    }
+    let archived = Vec.with_capacity<str>(d.archived.len())
+    for i in 0..d.archived.len() {
+        archived.push(d.archived[i].clone())
+    }
+    let account: Option<Account> = match d.account {
+        .Some(a) => Option.Some(Account { name: a.name.clone(), email: a.email.clone() }),
+        .None => Option.None,
+    }
+    Demo {
+        account,
+        signed_out: d.signed_out,
+        license: License { plan: d.license.plan.clone(), monthly: d.license.monthly, started_at: d.license.started_at.clone(), key: d.license.key.clone(), payments },
+        devices,
+        theme: d.theme.clone(),
+        language: d.language.clone(),
+        channel: d.channel.clone(),
+        tv,
+        ac: clone_ac(d.ac),
+        laptop: clone_laptop(d.laptop),
+        archived,
+        host_connected: d.host_connected,
+    }
+}
+
+pub fn new_key(seed: i64) -> str {
+    let x0: u64 = if seed == 0i64 { 0x9E3779B97F4A7C15u64 } else { seed.to_u64() }
+    let out = std.bytes.Bytes.with_capacity(24u64)
+    out.push_str("OC-")
+    let x = x0
+    for g in 0..4u64 {
+        if g > 0u64 { out.push_byte('-') }
+        for _ in 0..4u64 {
+            x ^= x << 13u64
+            x ^= x >> 7u64
+            x ^= x << 17u64
+            let nib = (x >> 60u64) & 15u64
+            out.push_byte(hex_digit(nib))
+        }
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+priv fn hex_digit(n: u64) -> u8 {
+    let v = n & 15u64
+    if v < 10u64 { (48u64 + v).to_u8() } else { (55u64 + v).to_u8() }
+}
+
+pub fn seed_demo(today: DateParts, epoch_ms: i64) -> Demo {
+    let start = add_months(today, -2i64)
+    let one_ago = add_months(today, -1i64)
+    let start_iso = iso_date(start)
+    let one_iso = iso_date(one_ago)
+    Demo {
+        account: .Some(Account { name: "Alex Rivera", email: "alex@omacontrol.app" }),
+        signed_out: false,
+        license: License {
+            plan: "monthly",
+            monthly: 10u64,
+            started_at: start_iso.clone(),
+            key: new_key(epoch_ms),
+            payments: [
+                Payment { amount: 10u64, at: start_iso },
+                Payment { amount: 10u64, at: one_iso },
+            ],
+        },
+        devices: default_devices(),
+        theme: "ristretto",
+        language: "English",
+        channel: "stable",
+        tv: [],
+        ac: default_ac(),
+        laptop: default_laptop(),
+        archived: [],
+        host_connected: false,
+    }
+}
+
+pub fn encode_demo(d: Demo) -> str { std.json.encode(d) }
+
+pub fn decode_demo(text: str) -> Option<Demo> {
+    let t = text.trim()
+    if t.is_empty() { return .None }
+    let d = std.json.decode<Demo>(t) catch { _ => return .None }
+    .Some(d)
+}
+
+pub fn euro(n: u64) -> str { "€$n" }
+
+pub fn clamp_monthly(m: u64) -> u64 {
+    if m < 2u64 { 2u64 } else if m > 24u64 { 24u64 } else { m }
+}
+
+/// Payments that add up to €24: n-1 full months, then the exact remainder.
+pub fn schedule(monthly: u64) -> Vec<u64> {
+    let m = clamp_monthly(monthly)
+    let months = (24u64 + m - 1u64) / m
+    let last = 24u64 - m * (months - 1u64)
+    let pays = Vec.with_capacity<u64>(months)
+    for _ in 0..(months - 1u64) { pays.push(m) }
+    pays.push(last)
+    pays
+}
+
+pub fn schedule_text(monthly: u64) -> str {
+    let m = clamp_monthly(monthly)
+    let pays = schedule(m)
+    let n = pays.len()
+    if n == 1u64 { return "One payment" }
+    if pays[n - 1u64] == m { return "$n × €$m" }
+    let out = std.bytes.Bytes.with_capacity(24u64)
+    for i in 0..n {
+        if i > 0u64 { out.push_str(" + ") }
+        out.push_str(euro(pays[i]))
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+priv fn lifetime_info(lic: License) -> LicenseInfo {
+    LicenseInfo {
+        status: "lifetime",
+        label: "Own it forever",
+        ads: false,
+        key: lic.key.clone(),
+        paid: 24u64,
+        remaining: 0u64,
+        monthly: 0u64,
+        paid_count: lic.payments.len(),
+        months_left: 0u64,
+        next_amount: 0u64,
+        percent: 100u64,
+        days_left: 0u64,
+        next_date: fallback_date(),
+        schedule: [],
+    }
+}
+
+priv fn ads_info(today: DateParts) -> LicenseInfo {
+    LicenseInfo {
+        status: "ads",
+        label: "Free with ads",
+        ads: true,
+        key: "",
+        paid: 0u64,
+        remaining: 24u64,
+        monthly: 0u64,
+        paid_count: 0u64,
+        months_left: 0u64,
+        next_amount: 0u64,
+        percent: 0u64,
+        days_left: 0u64,
+        next_date: today,
+        schedule: [],
+    }
+}
+
+pub fn license_info(lic: License, today: DateParts) -> LicenseInfo {
+    if lic.plan == "lifetime" { return lifetime_info(lic) }
+
+    if lic.plan == "monthly" {
+        let m = clamp_monthly(lic.monthly)
+        let paid_sum: u64 = 0u64
+        for i in 0..lic.payments.len() { paid_sum += lic.payments[i].amount }
+        if paid_sum >= 24u64 { return lifetime_info(lic) }
+
+        let sched = schedule(m)
+        let pc = lic.payments.len()
+        let base = if pc > 0u64 {
+            parse_iso_date(lic.payments[pc - 1u64].at)
+        } else if !lic.started_at.is_empty() {
+            parse_iso_date(lic.started_at)
+        } else {
+            today
+        }
+        let remaining = 24u64 - paid_sum
+        let next_amount = if m < remaining { m } else { remaining }
+        let months_left = if sched.len() > pc { sched.len() - pc } else { 0u64 }
+        let percent = (paid_sum * 100u64 + 12u64) / 24u64
+        return LicenseInfo {
+            status: "monthly",
+            label: "Pay at your pace",
+            ads: false,
+            key: lic.key.clone(),
+            paid: paid_sum,
+            remaining,
+            monthly: m,
+            paid_count: pc,
+            months_left,
+            next_amount,
+            percent,
+            days_left: 0u64,
+            next_date: add_months(base, 1i64),
+            schedule: sched,
+        }
+    }
+
+    if lic.plan == "trial" {
+        let elapsed: i64 = 0i64
+        if !lic.started_at.is_empty() {
+            elapsed = days_of(today) - days_of(parse_iso_date(lic.started_at))
+        }
+        let left = 30i64 - elapsed
+        if left <= 0i64 { return ads_info(today) }
+        let dl = if left > 30i64 { 30u64 } else { left.to_u64() }
+        let used = 30u64 - dl
+        let percent = (used * 100u64 + 15u64) / 30u64
+        return LicenseInfo {
+            status: "trial",
+            label: "Free trial",
+            ads: false,
+            key: lic.key.clone(),
+            paid: 0u64,
+            remaining: 24u64,
+            monthly: 0u64,
+            paid_count: 0u64,
+            months_left: 0u64,
+            next_amount: 0u64,
+            percent,
+            days_left: dl,
+            next_date: today,
+            schedule: [],
+        }
+    }
+
+    ads_info(today)
+}
+
+pub fn apply_activate(mut d: Demo, plan: str, monthly: u64, today: DateParts, seed: i64) -> Activation {
+    let prev_key = if d.license.key.is_empty() { new_key(seed) } else { d.license.key.clone() }
+    let now_iso = iso_date(today)
+    if plan == "lifetime" || monthly >= 24u64 {
+        d.license = License {
+            plan: "lifetime",
+            monthly: 0u64,
+            started_at: now_iso.clone(),
+            key: prev_key,
+            payments: [Payment { amount: 24u64, at: now_iso }],
+        }
+        return Activation { plan: "lifetime", first: 24u64 }
+    }
+    let m = clamp_monthly(monthly)
+    let first = if m < 24u64 { m } else { 24u64 }
+    d.license = License {
+        plan: "monthly",
+        monthly: m,
+        started_at: now_iso.clone(),
+        key: prev_key,
+        payments: [Payment { amount: first, at: now_iso }],
+    }
+    Activation { plan: "monthly", first }
+}
+
+/// Pays what is left on a monthly plan; returns the amount, or 0 when nothing was due.
+pub fn pay_remaining(mut d: Demo, today: DateParts, seed: i64) -> u64 {
+    let info = license_info(d.license, today)
+    if info.status != "monthly" || info.remaining == 0u64 { return 0u64 }
+    d.license.payments.push(Payment { amount: info.remaining, at: iso_date(today) })
+    d.license.plan = "lifetime"
+    if d.license.key.is_empty() { d.license.key = new_key(seed) }
+    info.remaining
+}
+
+pub fn tv_state(d: Demo, id: str) -> TvState {
+    for i in 0..d.tv.len() {
+        if d.tv[i].id == id { return clone_tv(d.tv[i].state) }
+    }
+    default_tv()
+}
+
+pub fn set_tv_state(mut d: Demo, id: str, state: TvState) {
+    for i in 0..d.tv.len() {
+        if d.tv[i].id == id {
+            d.tv[i].state = clone_tv(state)
+            return
+        }
+    }
+    d.tv.push(TvSlot { id: id.clone(), state: clone_tv(state) })
+}
+
+pub fn kind_label(kind: str) -> str {
+    if kind == "ac" { "Air conditioner" } else if kind == "laptop" { "Omarchy laptop" } else if kind == "ir" { "IR remote" } else { "TV" }
+}
+
+pub fn kind_icon(kind: str) -> str {
+    if kind == "ac" { "ac" } else if kind == "laptop" { "laptop" } else if kind == "ir" { "ir" } else { "tv" }
+}
+
+pub fn dev_group(kind: str) -> str {
+    if kind == "ac" { "Air conditioners" } else if kind == "laptop" { "Laptops" } else if kind == "ir" { "IR remotes" } else { "TVs" }
+}
+
+/// The small line under a device row, like the app: "Samsung · Tizen · IR".
+pub fn dev_sub(d: Device) -> str {
+    if d.kind == "laptop" { return "Paired · open desktop".clone() }
+    if d.kind == "ac" { return "Code · IR".clone() }
+    if d.kind == "ir" { return if d.brand.is_empty() { "IR".clone() } else { "${d.brand} · IR".clone() } }
+    if d.brand.is_empty() && d.detail.is_empty() { return "Ready".clone() }
+    if d.brand.is_empty() { return d.detail.clone() }
+    if d.detail.is_empty() { return d.brand.clone() }
+    "${d.brand} · ${d.detail}".clone()
+}
+
+/// The small label on the right of a device row: an IP, a channel box number or "IR".
+pub fn dev_hint(d: Device) -> str {
+    if d.kind == "laptop" { return d.detail.clone() }
+    if d.kind == "ac" || d.kind == "ir" { return "IR".clone() }
+    if d.id == "tv-freebox" || d.name == "Freebox Player POP" { return "180".clone() }
+    "".clone()
+}
+
+/// The protocol part of the status line on remote, channels and AC screens.
+pub fn dev_proto(d: Device) -> str {
+    if d.detail.is_empty() { "Wi-Fi".clone() } else { d.detail.clone() }
+}
+
+pub fn in_archived(archived: Vec<str>, id: str) -> bool {
+    for i in 0..archived.len() {
+        if archived[i] == id { return true }
+    }
+    false
+}
+
+pub fn archived_remove(archived: Vec<str>, id: str) -> Vec<str> {
+    let out = Vec.with_capacity<str>(archived.len())
+    for i in 0..archived.len() {
+        if archived[i] != id { out.push(archived[i].clone()) }
+    }
+    out
+}
+
+pub fn open_label(kind: str) -> str {
+    if kind == "ac" { "Open AC" } else if kind == "laptop" { "Open laptop" } else { "Open remote" }
+}
+
+pub fn default_detail(kind: str) -> str {
+    if kind == "ac" { "IR blaster" } else if kind == "laptop" { "Host" } else if kind == "ir" { "IR" } else { "Wi-Fi" }
+}
+
+fn upper_byte(b: u8) -> u8 {
+    if b >= 'a' && b <= 'z' { b - 32u8 } else { b }
+}
+priv fn lower_byte(b: u8) -> u8 {
+    if b >= 'A' && b <= 'Z' { b + 32u8 } else { b }
+}
+
+pub fn valid_email(raw: str) -> bool {
+    let s = raw.trim()
+    let n = s.len()
+    if n < 3u64 { return false }
+    let at: u64 = n
+    let dots_after: u64 = 0u64
+    for i in 0..n {
+        let b = s.byte(i)
+        if b == ' ' || b == '\t' || b == '\n' || b == '\r' { return false }
+        if b == '@' {
+            if at != n { return false }
+            at = i
+        } else if at != n && b == '.' {
+            if i + 1u64 < n { dots_after += 1u64 }
+        }
+    }
+    if at == n || at == 0u64 || at + 2u64 >= n { return false }
+    dots_after > 0u64
+}
+
+pub fn pretty_name(email: str) -> str {
+    let s = email.trim()
+    let at: u64 = s.len()
+    for i in 0..s.len() {
+        if s.byte(i) == '@' { at = i; break }
+    }
+    let out = std.bytes.Bytes.with_capacity(at + 8u64)
+    let start_word = true
+    for i in 0..at {
+        let raw = s.byte(i)
+        let b = if raw == '.' || raw == '_' || raw == '-' { ' ' } else { raw }
+        if b == ' ' {
+            if out.len() > 0u64 {
+                let last = out.view_of()[out.len() - 1u64]
+                if last != ' ' { out.push_byte(' ') }
+            }
+            start_word = true
+        } else {
+            if start_word { out.push_byte(upper_byte(b)) } else { out.push_byte(b) }
+            start_word = false
+        }
+    }
+    let out_s = std.text.from_utf8_lossy(out.view_of())
+    let trimmed = out_s.trim()
+    if trimmed.is_empty() { "OmaControl user" } else { trimmed.clone() }
+}
+
+pub fn initials(name: str) -> str {
+    let s = name.trim()
+    if s.is_empty() { return "?" }
+    let out = std.bytes.Bytes.with_capacity(2u64)
+    let n = s.len()
+    let i: u64 = 0u64
+    while i < n && s.byte(i) != ' ' { i += 1u64 }
+    if i == 0u64 { return "?" }
+    out.push_byte(upper_byte(s.byte(0u64)))
+    while i < n && s.byte(i) == ' ' { i += 1u64 }
+    if i < n { out.push_byte(upper_byte(s.byte(i))) }
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+pub fn email_local(email: str) -> str {
+    let s = email.trim()
+    for i in 0..s.len() {
+        if s.byte(i) == '@' { return s[0..i].clone() }
+    }
+    s.clone()
+}
+
+pub fn eq_ci(a: str, b: str) -> bool {
+    if a.len() != b.len() { return false }
+    for i in 0..a.len() {
+        if lower_byte(a.byte(i)) != lower_byte(b.byte(i)) { return false }
+    }
+    true
+}
+
+pub fn lower_text(raw: str) -> str {
+    let s = raw.trim()
+    let out = std.bytes.Bytes.with_capacity(s.len())
+    for i in 0..s.len() {
+        out.push_byte(lower_byte(s.byte(i)))
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+pub fn query_value(query: str, key: str) -> Option<str> {
+    let parts = query.split("&")
+    for i in 0..parts.len() {
+        let part = parts[i]
+        let n = part.len()
+        let k = key.len()
+        if n > k && part.byte(k) == '=' {
+            let mut_same = true
+            for j in 0..k {
+                if part.byte(j) != key.byte(j) { mut_same = false; break }
+            }
+            if mut_same { return .Some(part[k + 1u64..n].clone()) }
+        }
+    }
+    .None
+}

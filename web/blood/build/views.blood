@@ -1,0 +1,948 @@
+/// Static page views for the native Blood build (`omacontrol_web`).
+namespace omacontrol_web
+
+pub struct Assets {
+    pub css_url: str
+    pub app_url: str
+    pub wasm_url: str
+    pub icon_url: str
+    pub font_geist: str
+    pub font_mono: str
+    pub fx_far: str
+    pub fx_mid: str
+    pub fx_near: str
+}
+
+fn raw_icon(name: str) -> web.SafeHtml {
+    web.SafeHtml.raw_trusted(oc_core.icon_svg(name))
+}
+
+fn tick(mut v: web.View<web.NoMsg>) {
+    v.span { v =>
+        v.class("tick")
+        v.aria_hidden()
+        v.text("✓")
+    }
+}
+
+fn tick_item(text: str, mut v: web.View<web.NoMsg>) {
+    v.li { v =>
+        tick(mut v)
+        v.text(" $text")
+    }
+}
+
+fn skip_link(mut v: web.View<web.NoMsg>) {
+    v.a("#main", { v =>
+        v.class("skip-link")
+        v.text("Skip to content")
+    })
+}
+
+fn brand_img(icon_url: str, size: u64, mut v: web.View<web.NoMsg>) {
+    v.img(icon_url, "", { v =>
+        v.class("brand__icon")
+        v.width_attr("$size")
+        v.height_attr("$size")
+    })
+}
+
+fn site_header(active: str, a: Assets, mut v: web.View<web.NoMsg>) {
+    v.header { v =>
+        v.class("site-header")
+        v.div { v =>
+            v.class("container site-header__inner")
+            v.a("index.html", { v =>
+                v.class("brand")
+                v.aria_label("OmaControl — home")
+                brand_img(a.icon_url.clone(), 28u64, mut v)
+                v.span { v => v.class("brand__name"); v.text("OmaControl") }
+            })
+            v.nav { v =>
+                v.class("site-nav")
+                v.aria_label("Main")
+                nav_item("home", "index.html", "Home", active, mut v)
+                nav_item("pricing", "pricing.html", "Pricing", active, mut v)
+                nav_item("download", "download.html", "Download", active, mut v)
+                nav_item("support", "support.html", "Support", active, mut v)
+            }
+            v.div { v =>
+                v.class("site-header__actions")
+                v.a("https://github.com/abraham-ukachi/omacontrol", { v =>
+                    v.class("icon-btn header__gh")
+                    v.attr("target", "_blank")
+                    v.rel("noopener")
+                    v.aria_label("OmaControl on GitHub")
+                    v.raw_html(web.SafeHtml.raw_trusted(oc_core.github_svg()))
+                })
+                v.a("app/devices.html", { v =>
+                    v.class("btn btn--primary btn--sm")
+                    v.text("Open app")
+                })
+            }
+        }
+    }
+}
+
+fn nav_item(key: str, href: str, label: str, active: str, mut v: web.View<web.NoMsg>) {
+    v.a(href, { v =>
+        if key == active { v.attr("aria-current", "page") }
+        v.text(label)
+    })
+}
+
+fn site_footer(a: Assets, mut v: web.View<web.NoMsg>) {
+    v.footer { v =>
+        v.class("site-footer")
+        v.div { v =>
+            v.class("container")
+            v.div { v =>
+                v.class("site-footer__grid")
+                v.div { v =>
+                    v.class("site-footer__brand")
+                    v.a("index.html", { v =>
+                        v.class("brand")
+                        v.aria_label("OmaControl — home")
+                        brand_img(a.icon_url.clone(), 24u64, mut v)
+                        v.span { v => v.class("brand__name"); v.text("OmaControl") }
+                    })
+                    v.p { v => v.text("One remote for your TVs, air conditioners and Omarchy laptop. Over Wi-Fi or IR.") }
+                }
+                v.nav { v =>
+                    v.class("site-footer__links")
+                    v.aria_label("Site")
+                    v.a("index.html", { v => v.text("Home") })
+                    v.a("pricing.html", { v => v.text("Pricing") })
+                    v.a("download.html", { v => v.text("Download") })
+                    v.a("support.html", { v => v.text("Support") })
+                    v.a("legal.html", { v => v.text("Legal") })
+                    v.a("https://github.com/abraham-ukachi/omacontrol", { v =>
+                        v.attr("target", "_blank")
+                        v.rel("noopener")
+                        v.text("GitHub")
+                    })
+                }
+            }
+            v.div { v =>
+                v.class("site-footer__legal")
+                v.p { v => v.text("OmaControl is an independent app with Omarchy's look & feel. Not affiliated with the Omarchy project.") }
+                v.p { v => v.text("Default theme: Ristretto") }
+            }
+        }
+    }
+}
+
+fn theme_island(a: Assets, mut v: web.View<web.NoMsg>) {
+    v.island_of<web.NoMsg, omacontrol_island.State, omacontrol_island.Msg>(
+        web.IslandSpec {
+            name: "theme",
+            src: a.wasm_url.clone(),
+            trigger: .Load,
+            state: "theme|${a.icon_url}",
+            entry: "theme",
+        },
+        omacontrol_island.init_state,
+        omacontrol_island.draw,
+    )
+}
+
+fn main_island(mode: str, a: Assets, mut v: web.View<web.NoMsg>) {
+    v.island_of<web.NoMsg, omacontrol_island.State, omacontrol_island.Msg>(
+        web.IslandSpec {
+            name: mode.clone(),
+            src: a.wasm_url.clone(),
+            trigger: .Load,
+            state: "$mode|${a.icon_url}",
+            entry: mode.clone(),
+        },
+        omacontrol_island.init_state,
+        omacontrol_island.draw,
+    )
+}
+
+fn page_head(title: str, desc: str, a: Assets, with_app_css: bool) -> web.Head {
+    let h = web.Head.new(title)
+    h.description = desc.clone()
+    h.viewport = "width=device-width, initial-scale=1, viewport-fit=cover"
+    h.theme_color = "#2c2525"
+    h.view_transitions = false
+    h.links.push(web.LinkTag { rel: "icon", href: a.icon_url.clone(), type_attr: "image/png" })
+    h.preload_font(a.font_geist.clone())
+    h.preload_font(a.font_mono.clone())
+    h.stylesheet(a.css_url.clone())
+    if with_app_css { h.stylesheet(a.app_url.clone()) }
+    h
+}
+
+fn feature_card(ic: str, title: str, text: str, mut v: web.View<web.NoMsg>) {
+    v.article { v =>
+        v.class("feature")
+        v.span { v =>
+            v.class("feature__icon")
+            v.raw_html(raw_icon(ic))
+        }
+        v.h3 { v => v.text(title) }
+        v.p { v => v.text(text) }
+    }
+}
+
+fn theme_pill(name: str, grad: str, mut v: web.View<web.NoMsg>) {
+    v.span { v =>
+        v.class("theme-pill")
+        if !grad.is_empty() {
+            v.custom("i", { v => v.style_attr("background: $grad") })
+        }
+        v.text(name)
+    }
+}
+
+fn home_step(when: str, title: str, text: str, mut v: web.View<web.NoMsg>) {
+    v.li { v =>
+        v.span { v => v.class("free-step__when"); v.text(when) }
+        v.h3 { v => v.class("free-step__title"); v.text(title) }
+        v.p { v => v.class("free-step__text"); v.text(text) }
+    }
+}
+
+// ── Scroll FX and app showcase (home page) ─────────────────────────────────
+
+fn ascii_sky(a: Assets, mut v: web.View<web.NoMsg>) {
+    v.div { v =>
+        v.class("fx-ascii")
+        v.aria_hidden()
+        v.div { v =>
+            v.class("fx-ascii__layer fx-ascii__layer--far")
+            v.pre { v =>
+                v.aria_hidden()
+                v.text(a.fx_far.clone())
+            }
+        }
+        v.div { v =>
+            v.class("fx-ascii__layer fx-ascii__layer--mid")
+            v.pre { v =>
+                v.aria_hidden()
+                v.text(a.fx_mid.clone())
+            }
+        }
+        v.div { v =>
+            v.class("fx-ascii__layer fx-ascii__layer--near")
+            v.pre { v =>
+                v.aria_hidden()
+                v.text(a.fx_near.clone())
+            }
+        }
+    }
+}
+
+fn show_row(ic: str, name: str, sub_text: str, tail: str, live: bool, mut v: web.View<web.NoMsg>) {
+    v.div { v =>
+        v.class("show-row")
+        v.el("i", { v => v.text(ic) })
+        v.span { v =>
+            v.el("b", { v => v.text(name) })
+            v.small { v => v.text(sub_text) }
+        }
+        if !tail.is_empty() {
+            v.em { v => v.text(tail) }
+        }
+        if live {
+            v.em { v => v.class("dot") }
+        }
+    }
+}
+
+fn showcase(mut v: web.View<web.NoMsg>) {
+    v.section { v =>
+        v.class("section section--line showcase")
+        v.aria("labelledby", "show-title")
+        v.div { v =>
+            v.class("container")
+            v.div { v =>
+                v.class("section__head")
+                v.p { v => v.class("eyebrow"); v.text("On your phone") }
+                v.h2 { v => v.id("show-title"); v.text("This is the app.") }
+                v.p { v => v.class("section__desc"); v.text("Real screens from OmaControl: your network, the remote and the AC. One thumb, every device. Scroll to move the scene.") }
+            }
+            v.div { v =>
+                v.class("show-stage")
+                v.div { v =>
+                    v.class("show-deck")
+
+                    v.article { v =>
+                        v.class("show-phone show-phone--a")
+                        v.aria_label("Devices screen")
+                        v.p { v =>
+                            v.class("show-phone__bar")
+                            v.text("Devices ")
+                            v.span { v => v.text("192.168.1.147") }
+                        }
+                        v.p { v => v.class("show-k"); v.text("Your network") }
+                        v.p { v =>
+                            v.class("show-big")
+                            v.text("4 ")
+                            v.span { v => v.text("found") }
+                        }
+                        v.div { v =>
+                            v.class("show-seg")
+                            v.span { v => v.class("is-on"); v.text("Devices") }
+                            v.span { v => v.text("Archived") }
+                        }
+                        show_row("PC", "Oomarchy", "Paired · open desktop", "192.168.1.110", true, mut v)
+                        show_row("AC", "Cecotec AC", "Code · IR", "IR", false, mut v)
+                        show_row("TV", "Freebox Player POP", "Android TV", "180", false, mut v)
+                        show_row("TV", "Samsung TV", "Samsung · Tizen · IR", "", true, mut v)
+                        v.div { v =>
+                            v.class("show-actions")
+                            v.span { v => v.text("Add") }
+                            v.span { v => v.class("is-cream"); v.text("Rescan") }
+                        }
+                    }
+
+                    v.article { v =>
+                        v.class("show-phone show-phone--b")
+                        v.aria_label("Remote screen")
+                        v.p { v => v.class("show-phone__title"); v.text("Samsung TV") }
+                        v.p { v =>
+                            v.class("show-status")
+                            v.span { v => v.class("dot") }
+                            v.text("Connected · Samsung · Tizen · IR")
+                        }
+                        v.div { v =>
+                            v.class("show-keys4")
+                            v.span { v => v.text("PWR") }
+                            v.span { v => v.text("SRC") }
+                            v.span { v => v.text("MUTE") }
+                            v.span { v => v.class("is-lit"); v.text("APPS") }
+                        }
+                        v.div { v =>
+                            v.class("show-ring")
+                            v.span { v => v.class("show-ring__ok"); v.text("OK") }
+                        }
+                        v.div { v =>
+                            v.class("show-keys4 show-keys4--3")
+                            v.span { v => v.text("BACK") }
+                            v.span { v => v.text("HOME") }
+                            v.span { v => v.text("MENU") }
+                        }
+                        v.div { v =>
+                            v.class("show-pad")
+                            v.span { v =>
+                                v.class("show-rocker")
+                                v.el("b", { v => v.text("+") })
+                                v.el("i", { v => v.text("VOL") })
+                                v.el("b", { v => v.text("−") })
+                            }
+                            v.div { v =>
+                                v.class("show-pad__mid")
+                                v.div { v =>
+                                    v.class("show-pad__row")
+                                    v.span { v => v.text("<<") }
+                                    v.span { v => v.text(">|") }
+                                    v.span { v => v.text(">>") }
+                                }
+                                v.div { v =>
+                                    v.class("show-pad__row")
+                                    v.span { v => v.text("CC") }
+                                    v.span { v => v.text("WAND") }
+                                    v.span { v => v.text("123") }
+                                }
+                            }
+                            v.span { v =>
+                                v.class("show-rocker")
+                                v.el("b", { v => v.text("+") })
+                                v.el("i", { v => v.text("CH") })
+                                v.el("b", { v => v.text("−") })
+                            }
+                        }
+                    }
+
+                    v.article { v =>
+                        v.class("show-phone show-phone--c")
+                        v.aria_label("Air conditioner screen")
+                        v.p { v => v.class("show-phone__title"); v.text("Cecotec AC") }
+                        v.p { v =>
+                            v.class("show-status")
+                            v.span { v => v.class("dot") }
+                            v.text("NEC 00FF02FD · IR")
+                        }
+                        v.p { v => v.class("show-line"); v.text("Cool · fan high") }
+                        v.p { v =>
+                            v.class("show-temp")
+                            v.aria_label("25 degrees")
+                            v.text("25")
+                            v.span { v => v.aria_hidden(); v.text("°") }
+                        }
+                        v.div { v =>
+                            v.class("show-three")
+                            v.span { v => v.class("is-cream"); v.text("ON") }
+                            v.span { v => v.text("Cool") }
+                            v.span { v => v.text("Fan") }
+                        }
+                        v.div { v =>
+                            v.class("show-steps")
+                            v.span { v => v.text("−") }
+                            v.span { v => v.text("+") }
+                        }
+                        v.div { v =>
+                            v.class("show-three")
+                            v.span { v => v.text("Timer") }
+                            v.span { v => v.text("Sleep") }
+                            v.span { v => v.text("Swing") }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ── Home ───────────────────────────────────────────────────────────────────
+
+pub fn home_page(a: Assets) -> web.Document {
+    let v = web.View.new<web.NoMsg>()
+    skip_link(mut v)
+    site_header("home", a, mut v)
+    ascii_sky(a, mut v)
+    v.main_el { v =>
+        v.id("main")
+        v.section { v =>
+            v.class("hero hero--home")
+            v.aria("labelledby", "hero-title")
+            v.div { v =>
+                v.class("container hero__grid")
+                v.div { v =>
+                    v.class("hero__copy")
+                    v.p { v => v.class("eyebrow"); v.text("One remote · Every device") }
+                    v.h1 { v =>
+                        v.id("hero-title")
+                        v.text("All your remotes.")
+                        v.br()
+                        v.span { v => v.text("One calm app.") }
+                    }
+                    v.p { v => v.class("lede"); v.text("OmaControl turns your phone into a remote for your TVs, air conditioners and your Omarchy laptop. Over Wi-Fi or IR, in Omarchy's look and feel.") }
+                    v.div { v =>
+                        v.class("hero__actions")
+                        v.a("download.html", { v =>
+                            v.class("btn btn--primary btn--lg")
+                            v.text("Get OmaControl ")
+                            v.span { v => v.aria_hidden(); v.text("→") }
+                        })
+                        v.a("app/devices.html", { v => v.class("btn btn--outline btn--lg"); v.text("Open the app") })
+                    }
+                    v.ul { v =>
+                        v.class("hero__facts")
+                        tick_item("30 days free, no card", mut v)
+                        tick_item("No ads on paid plans", mut v)
+                        tick_item("Android · iOS · Linux", mut v)
+                    }
+                }
+
+                v.figure { v =>
+                    v.class("phone")
+                    v.aria_label("Preview of the OmaControl remote in the Ristretto theme")
+                    v.div { v =>
+                        v.class("phone__bar")
+                        v.span { v => v.text("Living room TV") }
+                        v.strong { v => v.text("Online") }
+                    }
+                    v.div { v =>
+                        v.class("phone__top")
+                        v.span { v => v.class("phone__key phone__key--brand"); v.text("Power") }
+                        v.span { v => v.class("phone__key"); v.text("Source") }
+                    }
+                    v.div { v =>
+                        v.class("phone__dpad")
+                        v.aria_hidden()
+                        v.span { v => v.class("is-blank") }
+                        v.span { v => v.text("▲") }
+                        v.span { v => v.class("is-blank") }
+                        v.span { v => v.text("◀") }
+                        v.span { v => v.class("is-ok"); v.text("OK") }
+                        v.span { v => v.text("▶") }
+                        v.span { v => v.class("is-blank") }
+                        v.span { v => v.text("▼") }
+                        v.span { v => v.class("is-blank") }
+                    }
+                    v.div { v =>
+                        v.class("phone__rocker")
+                        v.span { v => v.class("phone__key"); v.text("Vol −") }
+                        v.span { v => v.class("phone__key"); v.text("Vol +") }
+                        v.span { v => v.class("phone__key"); v.text("Ch −") }
+                        v.span { v => v.class("phone__key"); v.text("Ch +") }
+                    }
+                    v.div { v =>
+                        v.class("phone__nav")
+                        v.span { v => v.class("phone__key"); v.text("Back") }
+                        v.span { v => v.class("phone__key"); v.text("Home") }
+                        v.span { v => v.class("phone__key"); v.text("Mute") }
+                    }
+                    v.div { v =>
+                        v.class("phone__nav")
+                        v.span { v => v.class("phone__key"); v.text("Netflix") }
+                        v.span { v => v.class("phone__key"); v.text("YouTube") }
+                        v.span { v => v.class("phone__key"); v.text("Spotify") }
+                    }
+                    v.div { v =>
+                        v.class("phone__caption")
+                        v.span { v => v.text("Ristretto theme") }
+                        v.span { v => v.text("23 themes") }
+                    }
+                }
+            }
+        }
+
+        showcase(mut v)
+
+        v.section { v =>
+            v.class("section section--line")
+            v.aria("labelledby", "feat-title")
+            v.div { v =>
+                v.class("container")
+                v.div { v =>
+                    v.class("section__head")
+                    v.h2 { v => v.id("feat-title"); v.text("Three remotes become one") }
+                    v.p { v => v.class("section__desc"); v.text("TVs on your Wi-Fi. Air conditioners on IR. Your Omarchy laptop too. OmaControl finds them and keeps them all in one quiet place.") }
+                }
+                v.div { v =>
+                    v.class("feature-grid")
+                    feature_card("tv", "TVs over Wi-Fi", "Samsung, LG, Roku and Android TV or Google TV. Pair once, then get arrows, volume, channels, typing and voice search.", mut v)
+                    feature_card("ac", "Air conditioners over IR", "Phones with an IR blaster get 10 AC protocols, a brand wizard, Flipper-IRDB search and pasted IR codes.", mut v)
+                    feature_card("laptop", "Your Omarchy laptop", "Pair it and your phone becomes its screen, trackpad, keyboard, speaker and microphone.", mut v)
+                    feature_card("devices", "23 Omarchy themes", "Ristretto is the default. Tokyo Night, Gruvbox, Rose Pine and 19 more are here. On Linux, OmaControl can follow your live theme.", mut v)
+                    feature_card("lang", "Ten languages", "Use OmaControl in the language you think in, from the first screen to the last.", mut v)
+                    feature_card("lock", "Stays on your network", "Pressing volume should not go through a cloud. Your remote talks to your devices on your own network.", mut v)
+                }
+                v.div { v =>
+                    v.class("theme-band")
+                    v.aria_label("Themes included")
+                    v.span { v => v.class("panel-label"); v.style_attr("color: var(--t-text-muted); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;"); v.text("Wears every theme") }
+                    theme_pill("Ristretto", "linear-gradient(90deg, #2c2525 0 50%, #f38d70 50% 100%)", mut v)
+                    theme_pill("Tokyo Night", "linear-gradient(90deg, #1a1b26 0 50%, #7aa2f7 50% 100%)", mut v)
+                    theme_pill("Gruvbox", "linear-gradient(90deg, #282828 0 50%, #7daea3 50% 100%)", mut v)
+                    theme_pill("Rose Pine", "linear-gradient(90deg, #faf4ed 0 50%, #56949f 50% 100%)", mut v)
+                    theme_pill("Catppuccin", "linear-gradient(90deg, #1e1e2e 0 50%, #89b4fa 50% 100%)", mut v)
+                    theme_pill("+ 18 more", "", mut v)
+                }
+            }
+        }
+
+        v.section { v =>
+            v.class("section")
+            v.aria("labelledby", "how-title")
+            v.div { v =>
+                v.class("container")
+                v.div { v =>
+                    v.class("section__head")
+                    v.h2 { v => v.id("how-title"); v.text("Up and running in a minute") }
+                    v.p { v => v.class("section__desc"); v.text("Install, add a device, press things. That is the whole setup.") }
+                }
+                v.ol { v =>
+                    v.class("free-steps")
+                    home_step("Step 01", "Install OmaControl", "Grab the build for Android, Linux or iOS. Every feature is open for 30 days, with no card and no ads.", mut v)
+                    home_step("Step 02", "Add a device", "OmaControl scans your network for TVs and laptops. Add air conditioners with an IR blaster or a pasted code.", mut v)
+                    home_step("Step 03", "Take control", "When the trial ends, own it forever for €24 once, or pay it off from €2 a month. No ads, ever.", mut v)
+                }
+            }
+        }
+
+        v.section { v =>
+            v.class("section section--line")
+            v.aria("labelledby", "cta-title")
+            v.div { v =>
+                v.class("container")
+                v.div { v =>
+                    v.class("cta-band")
+                    v.div { v =>
+                        v.h2 { v => v.id("cta-title"); v.text("Try it free for 30 days.") }
+                        v.p { v => v.text("Then own it for €24, or pay it off from €2 a month until it is yours. Paid plans have no ads. Free plans after the trial keep working, with ads.") }
+                    }
+                    v.div { v =>
+                        v.class("cta-band__actions")
+                        v.a("pricing.html", { v =>
+                            v.class("btn btn--primary btn--lg")
+                            v.text("See pricing ")
+                            v.span { v => v.aria_hidden(); v.text("→") }
+                        })
+                        v.a("download.html", { v => v.class("btn btn--outline btn--lg"); v.text("Download") })
+                    }
+                }
+            }
+        }
+    }
+    site_footer(a, mut v)
+    theme_island(a, mut v)
+    let h = page_head("OmaControl — One remote for your TVs, ACs and Omarchy laptop", "OmaControl turns your phone into one remote for your TVs, air conditioners and Omarchy laptop. Over Wi-Fi or IR, in Omarchy's look and feel.", a, false)
+    web.Document.from_view(move h, v)
+}
+
+// ── Download ───────────────────────────────────────────────────────────────
+
+pub fn download_page(a: Assets) -> web.Document {
+    let v = web.View.new<web.NoMsg>()
+    skip_link(mut v)
+    site_header("download", a, mut v)
+    ascii_sky(a, mut v)
+    v.main_el { v =>
+        v.id("main")
+        v.section { v =>
+            v.class("hero")
+            v.aria("labelledby", "dl-title")
+            v.div { v =>
+                v.class("container")
+                v.div { v =>
+                    v.class("section__head")
+                    v.style_attr("margin-bottom: 0;")
+                    v.p { v => v.class("eyebrow"); v.text("Download") }
+                    v.h1 { v => v.id("dl-title"); v.style_attr("font-size: clamp(2rem, 4.4vw, 3.2rem); margin-top: 0.8rem; letter-spacing: -0.035em;"); v.text("Get OmaControl") }
+                    v.p { v => v.class("section__desc"); v.text("One app for Android, Linux and iOS. Every release ships the APK, the Linux tarball and the iOS .ipa with checksums. Start with 30 free days.") }
+                    v.div { v =>
+                        v.class("hero__actions")
+                        v.a("https://github.com/abraham-ukachi/omacontrol/releases/latest", { v =>
+                            v.class("btn btn--primary btn--lg")
+                            v.attr("target", "_blank")
+                            v.rel("noopener")
+                            v.text("Latest release on GitHub ")
+                            v.span { v => v.aria_hidden(); v.text("↗") }
+                        })
+                        v.a("pricing.html", { v => v.class("btn btn--outline btn--lg"); v.text("See pricing") })
+                    }
+                }
+            }
+        }
+
+        v.section { v =>
+            v.class("section")
+            v.style_attr("padding-top: 0.5rem;")
+            v.aria("labelledby", "plat-title")
+            v.div { v =>
+                v.class("container")
+                v.h2 { v => v.id("plat-title"); v.class("sr-only"); v.style_attr("position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);"); v.text("Choose your platform") }
+                v.div { v =>
+                    v.class("platform-grid")
+
+                    v.article { v =>
+                        v.class("card card--lifetime")
+                        v.aria("labelledby", "dl-android")
+                        v.div { v =>
+                            v.class("chips")
+                            v.span { v => v.class("chip"); v.text("Android") }
+                            v.span { v => v.class("chip chip--brand"); v.text("Most phones") }
+                        }
+                        v.h3 { v => v.id("dl-android"); v.text("APK") }
+                        v.p { v => v.class("card__desc"); v.text("Sideload the latest APK on your phone. IR features need a phone with an IR blaster.") }
+                        v.ul { v =>
+                            v.class("features")
+                            tick_item("TVs over Wi-Fi", mut v)
+                            tick_item("IR blasters (Xiaomi, POCO, Redmi and more)", mut v)
+                            tick_item("Updates inside the app", mut v)
+                        }
+                        v.a("https://github.com/abraham-ukachi/omacontrol/releases/latest", { v =>
+                            v.class("btn btn--primary btn--block")
+                            v.attr("target", "_blank")
+                            v.rel("noopener")
+                            v.text("Get the APK ")
+                            v.span { v => v.aria_hidden(); v.text("↗") }
+                        })
+                        v.p { v => v.class("card__foot"); v.text("Free for 30 days. Then €24 forever or from €2/month.") }
+                    }
+
+                    v.article { v =>
+                        v.class("card")
+                        v.aria("labelledby", "dl-linux")
+                        v.div { v =>
+                            v.class("chips")
+                            v.span { v => v.class("chip"); v.text("Linux · Omarchy") }
+                        }
+                        v.h3 { v => v.id("dl-linux"); v.text("Tarball") }
+                        v.p { v => v.class("card__desc"); v.text("The desktop build with its binary, icon and desktop entry. Auto-updates are included.") }
+                        v.ul { v =>
+                            v.class("features")
+                            tick_item("Follows your live Omarchy theme", mut v)
+                            tick_item("Pair phones as remotes for your desktop", mut v)
+                            tick_item("Stable or Beta update channel", mut v)
+                        }
+                        v.a("https://github.com/abraham-ukachi/omacontrol/releases/latest", { v =>
+                            v.class("btn btn--outline btn--block")
+                            v.attr("target", "_blank")
+                            v.rel("noopener")
+                            v.text("Get the Linux build ")
+                            v.span { v => v.aria_hidden(); v.text("↗") }
+                        })
+                        v.p { v => v.class("card__foot"); v.text("Prefer the terminal? See below.") }
+                    }
+
+                    v.article { v =>
+                        v.class("card")
+                        v.aria("labelledby", "dl-ios")
+                        v.div { v =>
+                            v.class("chips")
+                            v.span { v => v.class("chip"); v.text("iOS") }
+                        }
+                        v.h3 { v => v.id("dl-ios"); v.text(".ipa") }
+                        v.p { v => v.class("card__desc"); v.text("Unsigned build for sideloading. Signed builds appear when signing keys are set up.") }
+                        v.ul { v =>
+                            v.class("features")
+                            tick_item("Phone remote for TVs and laptops", mut v)
+                            tick_item("Same account and license as Android", mut v)
+                            tick_item("Built from the same Rust core", mut v)
+                        }
+                        v.a("https://github.com/abraham-ukachi/omacontrol/releases/latest", { v =>
+                            v.class("btn btn--outline btn--block")
+                            v.attr("target", "_blank")
+                            v.rel("noopener")
+                            v.text("Get the .ipa ")
+                            v.span { v => v.aria_hidden(); v.text("↗") }
+                        })
+                        v.p { v => v.class("card__foot"); v.text("Install with your sideload tool of choice.") }
+                    }
+                }
+            }
+        }
+
+        v.section { v =>
+            v.class("section section--line")
+            v.aria("labelledby", "term-title")
+            v.div { v =>
+                v.class("container")
+                v.div { v =>
+                    v.class("how-grid")
+                    v.div { v =>
+                        v.div { v =>
+                            v.class("section__head")
+                            v.style_attr("margin-bottom: 0;")
+                            v.h2 { v => v.id("term-title"); v.text("On Omarchy, from the terminal") }
+                            v.p { v =>
+                                v.class("section__desc")
+                                v.text("Clone the repo and run the install script. It takes the newest release, installs the binary to ")
+                                v.code { v => v.text("~/.local/bin") }
+                                v.text(" and the icon and desktop entry to ")
+                                v.code { v => v.text("~/.local/share") }
+                                v.text(", then checks the digest.")
+                            }
+                        }
+                    }
+                    v.div { v =>
+                        v.pre { v =>
+                            v.class("code-block")
+                            v.aria_label("Terminal commands to install OmaControl")
+                            v.span { v => v.style_attr("color: var(--t-brand-text);"); v.text("$$") }
+                            v.text(" git clone https://github.com/abraham-ukachi/omacontrol.git\n")
+                            v.span { v => v.style_attr("color: var(--t-brand-text);"); v.text("$$") }
+                            v.text(" cd omacontrol\n")
+                            v.span { v => v.style_attr("color: var(--t-brand-text);"); v.text("$$") }
+                            v.text(" scripts/install_release.sh\n\n")
+                            v.span { v => v.style_attr("color: var(--t-green);"); v.text("→") }
+                            v.text(" installed to ~/.local/bin/omacontrol")
+                        }
+                        v.p { v =>
+                            v.class("form-note")
+                            v.style_attr("margin-top: 0.7rem;")
+                            v.text("Add ")
+                            v.code { v => v.text("--auto-update") }
+                            v.text(" to install the updater timer. The app is a work in progress until 1.0: tell us what breaks in Settings › Feedback.")
+                        }
+                    }
+                }
+            }
+        }
+    }
+    site_footer(a, mut v)
+    theme_island(a, mut v)
+    let h = page_head("Download — OmaControl", "Download OmaControl for Android, Linux (Omarchy) and iOS. Every release ships the APK, the Linux tarball and the iOS .ipa.", a, false)
+    web.Document.from_view(move h, v)
+}
+
+// ── Support ────────────────────────────────────────────────────────────────
+
+fn faq_item(open: bool, q: str, ans: str, mut v: web.View<web.NoMsg>) {
+    v.details { v =>
+        v.bool_attr("open", open)
+        v.summary { v => v.text(q) }
+        v.div { v =>
+            v.class("faq__body")
+            v.p { v => v.text(ans) }
+        }
+    }
+}
+
+fn support_card(ic: str, title: str, text: str, href: str, link_label: str, ext: bool, mut v: web.View<web.NoMsg>) {
+    v.article { v =>
+        v.class("feature")
+        v.span { v =>
+            v.class("feature__icon")
+            v.raw_html(raw_icon(ic))
+        }
+        v.h3 { v => v.text(title) }
+        v.p { v => v.text(text) }
+        v.a(href, { v =>
+            v.class("btn btn--outline btn--sm")
+            if ext {
+                v.attr("target", "_blank")
+                v.rel("noopener")
+            }
+            v.text(link_label)
+            if ext {
+                v.text(" ")
+                v.span { v => v.aria_hidden(); v.text("↗") }
+            }
+        })
+    }
+}
+
+pub fn support_page(a: Assets) -> web.Document {
+    let v = web.View.new<web.NoMsg>()
+    skip_link(mut v)
+    site_header("support", a, mut v)
+    ascii_sky(a, mut v)
+    v.main_el { v =>
+        v.id("main")
+        v.section { v =>
+            v.class("section")
+            v.aria("labelledby", "sup-title")
+            v.div { v =>
+                v.class("container")
+                v.div { v =>
+                    v.class("section__head")
+                    v.p { v => v.class("eyebrow"); v.text("Support") }
+                    v.h1 { v => v.id("sup-title"); v.style_attr("font-size: clamp(2rem, 4vw, 2.8rem); letter-spacing: -0.032em; margin-top: 0.7rem;"); v.text("How can we help?") }
+                    v.p { v => v.class("section__desc"); v.text("Short answers about the trial, paying, devices and updates. Still stuck? The links below reach a real person.") }
+                }
+                v.div { v =>
+                    v.class("faq")
+                    v.style_attr("margin-top: 0;")
+                    faq_item(true, "What do I get for free?", "Your first 30 days are fully free: every feature, no ads, no card. On day 31, OmaControl keeps working for free and shows ads several times a day. Start any plan and ads stop for good.", mut v)
+                    faq_item(false, "How does the monthly plan end?", "Pick an amount from €2 to €24 a month. When your payments reach €24, billing stops on its own. There is nothing to cancel. Your license becomes lifetime and stays linked to your OmaControl account.", mut v)
+                    faq_item(false, "Where is my license?", "It is tied to your account, not to one phone. Sign in on Android, iOS or Linux and OmaControl unlocks itself. You can see your license key and payment history in the app under Account.", mut v)
+                    faq_item(false, "Which TVs work?", "Samsung, LG, Roku and Android TV or Google TV, the Freebox Player included. OmaControl finds them on your Wi-Fi, pairs once, then gives you arrows, volume, channels, media keys, typing and voice search.", mut v)
+                    faq_item(false, "Can I control an air conditioner?", "Yes, if your phone has an IR blaster (most Xiaomi, POCO and Redmi phones do). OmaControl has 10 AC protocols built in, a wizard for unknown brands, Flipper-IRDB search, and it accepts Pronto, raw, Flipper .ir and LIRC codes.", mut v)
+                    faq_item(false, "Does it work with my Omarchy laptop?", "Yes. Pair the phone with the laptop from Settings › Omarchy host. The phone becomes its screen, trackpad, keyboard, speaker and microphone. On Linux you can also see paired phones and revoke them.", mut v)
+                    faq_item(false, "How do updates work?", "OmaControl updates itself. Choose Stable or Beta in Settings › Updates, then press Check now to look for a build right away. Every release ships the APK, the Linux tarball and the iOS .ipa.", mut v)
+                    faq_item(false, "Which devices does the app run on?", "Android, Linux (Omarchy) and iOS. One purchase covers all of them on the same account.", mut v)
+                    faq_item(false, "Something is broken. Where do I report it?", "Use Settings › Feedback inside the app, or open an issue on GitHub. OmaControl is a work in progress until version 1.0, so clear reports about real hardware help a lot.", mut v)
+                }
+            }
+        }
+
+        v.section { v =>
+            v.class("section section--line")
+            v.aria("labelledby", "contact-title")
+            v.div { v =>
+                v.class("container")
+                v.div { v =>
+                    v.class("section__head")
+                    v.h2 { v => v.id("contact-title"); v.text("Reach us") }
+                    v.p { v => v.class("section__desc"); v.text("Three ways to get help or follow along.") }
+                }
+                v.div { v =>
+                    v.class("feature-grid")
+                    support_card("chat", "GitHub issues", "Found a bug or a device that does not answer? Open an issue with the model and what happened.", "https://github.com/abraham-ukachi/omacontrol/issues", "Open an issue", true, mut v)
+                    support_card("settings", "Feedback in the app", "Settings › Feedback sends your words and app info straight from the device you are holding.", "app/settings.html", "Open settings", false, mut v)
+                    support_card("doc", "Changelog and roadmap", "See what changed in each version and what is still being tested on real hardware.", "https://github.com/abraham-ukachi/omacontrol/blob/main/CHANGELOG.md", "Read the changelog", true, mut v)
+                }
+            }
+        }
+    }
+    site_footer(a, mut v)
+    theme_island(a, mut v)
+    let h = page_head("Support — OmaControl", "Help for OmaControl: trial and pricing, TVs, air conditioners, the Omarchy laptop, updates and feedback.", a, false)
+    web.Document.from_view(move h, v)
+}
+
+// ── Legal ──────────────────────────────────────────────────────────────────
+
+fn legal_item(lead: str, rest: str, mut v: web.View<web.NoMsg>) {
+    v.li { v =>
+        v.strong { v => v.text(lead) }
+        v.text(" $rest")
+    }
+}
+
+pub fn legal_page(a: Assets) -> web.Document {
+    let v = web.View.new<web.NoMsg>()
+    skip_link(mut v)
+    site_header("legal", a, mut v)
+    ascii_sky(a, mut v)
+    v.main_el { v =>
+        v.id("main")
+        v.section { v =>
+            v.class("section")
+            v.aria("labelledby", "legal-title")
+            v.div { v =>
+                v.class("container")
+                v.div { v =>
+                    v.class("section__head")
+                    v.p { v => v.class("eyebrow"); v.text("Legal") }
+                    v.h1 { v => v.id("legal-title"); v.style_attr("font-size: clamp(2rem, 4vw, 2.8rem); letter-spacing: -0.032em; margin-top: 0.7rem;"); v.text("The short version") }
+                }
+                v.p { v => v.class("dialog__note"); v.style_attr("max-width: 48rem; margin-bottom: 2rem;"); v.text("Plain-language template for this prototype. Have it reviewed before you take real payments or open sign-ups.") }
+                v.div { v =>
+                    v.class("prose")
+                    v.h2 { v => v.text("Terms of sale") }
+                    v.p { v => v.text("OmaControl is sold as a personal license tied to your account. Prices are shown in euro (€) and include any applicable taxes unless stated otherwise at checkout.") }
+                    v.ul { v =>
+                        legal_item("Free trial:", "the first 30 days are free and include every feature with no ads and no card.", mut v)
+                        legal_item("Free after the trial:", "the app keeps working and shows ads several times a day.", mut v)
+                        legal_item("Lifetime:", "one payment of €24. No renewals. Your license never expires.", mut v)
+                        legal_item("Pay monthly:", "you pick an even amount from €2 to €24 per month. Payments continue until they add up to €24. The last payment is adjusted down if needed. Billing then stops by itself and your license becomes a lifetime license. You pay at most 12 monthly payments.", mut v)
+                        legal_item("Ads:", "paid plans show no ads from the first payment onward.", mut v)
+                    }
+                    v.h2 { v => v.text("Privacy") }
+                    v.p { v => v.text("We keep this small. What the real service would need:") }
+                    v.ul { v =>
+                        legal_item("Account:", "your email and name, used to sign you in and link your license to your devices.", mut v)
+                        legal_item("Payments:", "handled by a payment provider. The full card number never reaches our servers.", mut v)
+                        legal_item("Devices:", "your remotes talk to your TVs, air conditioners and laptop on your local network. Pressing volume does not go through a cloud.", mut v)
+                        legal_item("This prototype:", "the page saves a demo account, license, devices and theme in your browser only. Nothing is sent anywhere.", mut v)
+                    }
+                    v.h2 { v => v.text("Refunds") }
+                    v.p { v => v.text("You can try every feature free for 30 days before paying, so you know what you get. If a payment goes wrong or you were charged by mistake, open an issue on GitHub and we will fix it. This does not limit any rights your local law gives you.") }
+                    v.h2 { v => v.text("Trademarks and credits") }
+                    v.p { v => v.text("OmaControl is an independent app. It is not affiliated with or endorsed by the Omarchy project or the Omacom Foundation. Omarchy is a pending trademark of the Omacom Foundation. Theme color palettes follow the Omarchy themes. This page uses the Geist and JetBrains Mono typefaces.") }
+                }
+            }
+        }
+    }
+    site_footer(a, mut v)
+    theme_island(a, mut v)
+    let h = page_head("Legal — OmaControl", "OmaControl terms of sale, privacy and credits in plain language.", a, false)
+    web.Document.from_view(move h, v)
+}
+
+// ── Island pages ───────────────────────────────────────────────────────────
+
+pub fn pricing_page(a: Assets) -> web.Document {
+    let v = web.View.new<web.NoMsg>()
+    skip_link(mut v)
+    site_header("pricing", a, mut v)
+    ascii_sky(a, mut v)
+    main_island("pricing", a, mut v)
+    site_footer(a, mut v)
+    let h = page_head("Pricing — OmaControl", "Own OmaControl forever for €24 once, or pay it off month by month from €2. Try every feature free for 30 days. No ads on paid plans.", a, false)
+    web.Document.from_view(move h, v)
+}
+
+pub fn checkout_page(a: Assets) -> web.Document {
+    let v = web.View.new<web.NoMsg>()
+    skip_link(mut v)
+    site_header("checkout", a, mut v)
+    ascii_sky(a, mut v)
+    main_island("checkout", a, mut v)
+    site_footer(a, mut v)
+    let h = page_head("Checkout — OmaControl", "Pay for OmaControl: €24 once, or pay it off month by month from €2 until it is yours forever.", a, false)
+    web.Document.from_view(move h, v)
+}
+
+pub fn signin_page(a: Assets) -> web.Document {
+    let v = web.View.new<web.NoMsg>()
+    ascii_sky(a, mut v)
+    main_island("signin", a, mut v)
+    let h = page_head("Sign in — OmaControl", "Sign in to OmaControl or create an account to manage your license, devices and remotes.", a, false)
+    web.Document.from_view(move h, v)
+}
+
+pub fn console_page(mode: str, title: str, a: Assets) -> web.Document {
+    let v = web.View.new<web.NoMsg>()
+    main_island(mode, a, mut v)
+    let h = page_head("$title — OmaControl", "", a, true)
+    web.Document.from_view(move h, v)
+}

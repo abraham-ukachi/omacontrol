@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Channels — OmaControl</title>
+  <meta name="theme-color" content="#2c2525">
+  <script>try{var s=JSON.parse(localStorage.getItem('omacontrol.demo.v1')||'{}');if(s.theme&&s.theme!=='ristretto')document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
+  <link rel="icon" type="image/png" href="../assets/omacontrol-icon.png">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../app.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="app-side">
+      <a class="brand app-brand" href="../index.html" aria-label="OmaControl — home">
+        <img class="brand__icon" src="../assets/omacontrol-icon.png" alt="" width="28" height="28">
+        <span class="brand__name">OmaControl</span>
+      </a>
+      <nav class="app-nav" aria-label="Console">
+        <a href="devices.html" data-page="devices"><span data-icon="devices"></span>Devices</a>
+        <a href="remote.html" data-page="remote"><span data-icon="remote"></span>TV remote</a>
+        <a href="channels.html" data-page="channels"><span data-icon="channels"></span>Channels</a>
+        <a href="ac.html" data-page="ac"><span data-icon="ac"></span>Air conditioner</a>
+        <a href="laptop.html" data-page="laptop"><span data-icon="laptop"></span>Oomarchy laptop</a>
+        <a href="account.html" data-page="account"><span data-icon="account"></span>Account &amp; license</a>
+        <a href="settings.html" data-page="settings"><span data-icon="settings"></span>Settings</a>
+      </nav>
+      <div class="app-side__foot">
+        <div class="plan-mini" id="planMini"></div>
+        <div class="user-mini" id="userMini"></div>
+        <a class="app-back" href="../index.html">← Back to site</a>
+      </div>
+    </aside>
+
+    <div class="app-body">
+      <main class="app-main">
+        <div class="scr">
+          <header class="scr-head">
+            <div class="scr-head__top">
+              <h1 id="chTitle">Samsung TV</h1>
+              <span class="select-wrap"><select class="scr-switch" id="tvSelect" aria-label="Choose TV"></select></span>
+            </div>
+            <p class="scr-sub">Channel</p>
+          </header>
+
+          <p class="ch-now" id="chNow" aria-live="polite">042</p>
+          <div class="ch-app"><span class="ch-chip" id="chChip">Channel 42</span></div>
+          <div class="ch-divider" aria-hidden="true"></div>
+
+          <div class="ch-apps" role="group" aria-label="Apps">
+            <button class="ch-appbtn" type="button" data-app="Netflix">Netflix</button>
+            <button class="ch-appbtn" type="button" data-app="YouTube">YouTube</button>
+            <button class="ch-appbtn" type="button" data-app="Prime">Prime</button>
+            <button class="ch-appbtn" type="button" data-app="Disney+">Disney+</button>
+            <button class="ch-appbtn" type="button" data-app="Canal+">Canal+</button>
+            <button class="ch-appbtn" type="button" data-app="Spotify">Spotify</button>
+          </div>
+
+          <div class="ch-pad">
+            <div class="ch-numpad" role="group" aria-label="Number pad">
+              <button class="ch-key" type="button" data-digit="1">1</button>
+              <button class="ch-key" type="button" data-digit="2">2</button>
+              <button class="ch-key" type="button" data-digit="3">3</button>
+              <button class="ch-key" type="button" data-digit="4">4</button>
+              <button class="ch-key" type="button" data-digit="5">5</button>
+              <button class="ch-key" type="button" data-digit="6">6</button>
+              <button class="ch-key" type="button" data-digit="7">7</button>
+              <button class="ch-key" type="button" data-digit="8">8</button>
+              <button class="ch-key" type="button" data-digit="9">9</button>
+              <button class="ch-key ch-key--sm" type="button" data-digit="clear" aria-label="Clear">—</button>
+              <button class="ch-key" type="button" data-digit="0">0</button>
+              <button class="ch-key ch-key--sm" type="button" data-digit="back" aria-label="Backspace"><span data-icon="backspace"></span></button>
+            </div>
+            <div class="ch-side" role="group" aria-label="Channel and volume">
+              <button type="button" data-act="ch-up" aria-label="Channel up">CH+</button>
+              <button type="button" data-act="ch-dn" aria-label="Channel down">CH−</button>
+              <button type="button" data-act="vol-up" aria-label="Volume up">VOL+</button>
+              <button type="button" data-act="vol-dn" aria-label="Volume down">VOL−</button>
+            </div>
+          </div>
+
+          <form class="ch-type" id="typeForm" autocomplete="off">
+            <input id="typeInput" placeholder="Type to TV…" autocomplete="off" aria-label="Type to TV">
+            <button class="abtn abtn--cream" type="submit">GO</button>
+          </form>
+
+          <p class="rc-hint" id="chHint" role="status" aria-live="polite">Enter a channel, pick an app, or type to Samsung TV.</p>
+        </div>
+      </main>
+    </div>
+
+    <nav class="app-tabs" aria-label="App">
+      <a href="devices.html" data-page="devices"><span data-icon="devices"></span><span>Devices</span></a>
+      <a href="remote.html" data-page="remote"><span data-icon="remote"></span><span>Remote</span></a>
+      <a href="channels.html" data-page="channels"><span data-icon="channels"></span><span>Channels</span></a>
+      <a href="settings.html" data-page="settings"><span data-icon="settings"></span><span>Settings</span></a>
+    </nav>
+  </div>
+
+  <script src="../oc.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      var state = OC.initApp("channels");
+      if (!state) return;
+
+      var padEl = document.querySelector(".ch-pad");
+      var appsEl = document.querySelector(".ch-apps");
+      var hintEl = document.getElementById("chHint");
+      var tvs = (state.devices || []).filter(function (d) { return (d.kind === "tv" || d.kind === "ir") && !d.archived; });
+
+      if (!tvs.length) {
+        padEl.outerHTML =
+          '<div class="dev-empty"><p>No TV paired yet. Add a TV on the Devices screen, then come back here.</p>' +
+          '<a class="abtn abtn--cream" href="devices.html">Go to devices</a></div>';
+        return;
+      }
+
+      var params = new URLSearchParams(location.search);
+      var id = params.get("id");
+      if (!tvs.some(function (t) { return t.id === id; })) id = tvs[0].id;
+
+      var selectEl = document.getElementById("tvSelect");
+      tvs.forEach(function (dev) {
+        var opt = document.createElement("option");
+        opt.value = dev.id;
+        opt.textContent = dev.name;
+        selectEl.appendChild(opt);
+      });
+      selectEl.value = id;
+
+      var titleEl = document.getElementById("chTitle");
+      var nowEl = document.getElementById("chNow");
+      var chipEl = document.getElementById("chChip");
+      var typeForm = document.getElementById("typeForm");
+      var typeInput = document.getElementById("typeInput");
+      var appBtns = Array.prototype.slice.call(document.querySelectorAll(".ch-appbtn"));
+      var entry = "";
+
+      function device() {
+        return tvs.filter(function (t) { return t.id === id; })[0];
+      }
+
+      function tstate() {
+        if (!state.tv || typeof state.tv !== "object") state.tv = {};
+        if (!state.tv[id]) {
+          state.tv[id] = { power: true, channel: 42, volume: 20, muted: false, input: "HDMI 1", app: "", sub: false };
+        }
+        var t = state.tv[id];
+        if (typeof t.power !== "boolean") t.power = true;
+        if (typeof t.channel !== "number") t.channel = 42;
+        if (typeof t.volume !== "number") t.volume = 20;
+        if (typeof t.app !== "string") t.app = "";
+        return t;
+      }
+
+      function pad(n) { return n < 10 ? "00" + n : n < 100 ? "0" + n : String(n); }
+
+      function hint(msg) { hintEl.textContent = msg; }
+
+      function render() {
+        var t = tstate();
+        var dev = device();
+        titleEl.textContent = dev.name;
+        nowEl.textContent = entry ? entry : pad(t.channel);
+        nowEl.classList.toggle("is-typing", !!entry);
+        chipEl.textContent = entry
+          ? "Press GO for channel " + entry
+          : (t.app ? "Playing · " + t.app : "Channel " + t.channel);
+        appBtns.forEach(function (b) {
+          b.setAttribute("aria-pressed", t.app === b.getAttribute("data-app") ? "true" : "false");
+        });
+        typeInput.placeholder = "Type to " + dev.name.split(" ")[0] + "…";
+      }
+
+      function save() {
+        OC.save(state);
+        render();
+      }
+
+      function pressDigit(key) {
+        if (key === "clear") entry = "";
+        else if (key === "back") entry = entry.slice(0, -1);
+        else if (entry.length < 3) entry += key;
+        render();
+      }
+
+      function pressAct(name) {
+        var t = tstate();
+        if (name === "ch-up") {
+          t.app = "";
+          entry = "";
+          t.channel = t.channel >= 999 ? 1 : t.channel + 1;
+          hint("Channel → " + pad(t.channel));
+        } else if (name === "ch-dn") {
+          t.app = "";
+          entry = "";
+          t.channel = t.channel <= 1 ? 999 : t.channel - 1;
+          hint("Channel → " + pad(t.channel));
+        } else if (name === "vol-up") {
+          t.volume = Math.min(100, t.volume + 2);
+          t.muted = false;
+          hint("Volume → " + t.volume);
+        } else if (name === "vol-dn") {
+          t.volume = Math.max(0, t.volume - 2);
+          t.muted = false;
+          hint("Volume → " + t.volume);
+        }
+        save();
+      }
+
+      padEl.addEventListener("click", function (event) {
+        var digit = event.target.closest("[data-digit]");
+        if (digit) { pressDigit(digit.getAttribute("data-digit")); return; }
+        var act = event.target.closest("[data-act]");
+        if (act) pressAct(act.getAttribute("data-act"));
+      });
+
+      appsEl.addEventListener("click", function (event) {
+        var btn = event.target.closest("[data-app]");
+        if (!btn) return;
+        var t = tstate();
+        t.app = btn.getAttribute("data-app");
+        entry = "";
+        hint("Opened " + t.app.toLowerCase());
+        save();
+      });
+
+      typeForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        var t = tstate();
+        var text = typeInput.value.trim();
+        if (entry) {
+          var n = parseInt(entry, 10);
+          if (!n || n < 1) n = 1;
+          if (n > 999) n = 999;
+          t.channel = n;
+          t.app = "";
+          entry = "";
+          hint("Channel → " + pad(n));
+          save();
+          return;
+        }
+        if (!text) {
+          hint("Type digits for a channel, or text to send to the TV.");
+          return;
+        }
+        typeInput.value = "";
+        hint('Sent "' + text + '" to ' + device().name + ".");
+      });
+
+      Array.prototype.forEach.call(padEl.querySelectorAll("[data-digit]"), function (b) {
+        b.addEventListener("contextmenu", function (event) { event.preventDefault(); });
+      });
+
+      selectEl.addEventListener("change", function () {
+        id = selectEl.value;
+        entry = "";
+        render();
+        hint("Now controlling " + device().name + ".");
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

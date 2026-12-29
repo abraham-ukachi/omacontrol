@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Air conditioner — OmaControl</title>
+  <meta name="theme-color" content="#2c2525">
+  <script>try{var s=JSON.parse(localStorage.getItem('omacontrol.demo.v1')||'{}');if(s.theme&&s.theme!=='ristretto')document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
+  <link rel="icon" type="image/png" href="../assets/omacontrol-icon.png">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../app.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="app-side">
+      <a class="brand app-brand" href="../index.html" aria-label="OmaControl — home">
+        <img class="brand__icon" src="../assets/omacontrol-icon.png" alt="" width="28" height="28">
+        <span class="brand__name">OmaControl</span>
+      </a>
+      <nav class="app-nav" aria-label="Console">
+        <a href="devices.html" data-page="devices"><span data-icon="devices"></span>Devices</a>
+        <a href="remote.html" data-page="remote"><span data-icon="remote"></span>TV remote</a>
+        <a href="channels.html" data-page="channels"><span data-icon="channels"></span>Channels</a>
+        <a href="ac.html" data-page="ac"><span data-icon="ac"></span>Air conditioner</a>
+        <a href="laptop.html" data-page="laptop"><span data-icon="laptop"></span>Oomarchy laptop</a>
+        <a href="account.html" data-page="account"><span data-icon="account"></span>Account &amp; license</a>
+        <a href="settings.html" data-page="settings"><span data-icon="settings"></span>Settings</a>
+      </nav>
+      <div class="app-side__foot">
+        <div class="plan-mini" id="planMini"></div>
+        <div class="user-mini" id="userMini"></div>
+        <a class="app-back" href="../index.html">← Back to site</a>
+      </div>
+    </aside>
+
+    <div class="app-body">
+      <main class="app-main">
+        <div class="scr" id="acScreen">
+          <header class="scr-head scr-head--back">
+            <a class="round-btn" href="devices.html" aria-label="Back to devices"><span data-icon="chevron-left"></span></a>
+            <div>
+              <h1 id="acName">Cecotec AC</h1>
+              <p class="scr-status"><span class="dot" id="acDot"></span><span id="acProto">NEC 00FF02FD · IR</span></p>
+            </div>
+          </header>
+
+          <p class="ac-line" id="acStatus">Cool · fan High</p>
+
+          <p class="ac-big" id="acBig" role="status" aria-live="polite" aria-label="25 degrees"><span id="acTemp">25</span><span class="ac-deg" aria-hidden="true">°</span></p>
+
+          <div class="ac-row3" role="group" aria-label="Power, mode and fan">
+            <button class="abtn abtn--cream" type="button" id="acPower" aria-label="Power" aria-pressed="true"><span data-icon="power"></span></button>
+            <button class="ac-mode" type="button" id="acMode" aria-label="Mode: Cool"><span id="acModeTxt">Cool</span></button>
+            <button class="ac-fan" type="button" id="acFan" aria-label="Fan speed: High"><span data-icon="fan"></span></button>
+          </div>
+
+          <div class="ac-plusminus">
+            <button class="ac-step" type="button" id="acDown" aria-label="Lower temperature">−</button>
+            <button class="ac-step" type="button" id="acUp" aria-label="Raise temperature">+</button>
+          </div>
+
+          <div class="ac-row3 ac-row3--sm" role="group" aria-label="Comfort">
+            <button class="dot-flag" type="button" id="acTimer" aria-label="Timer" aria-pressed="false"><span data-icon="timer"></span></button>
+            <button class="dot-flag" type="button" id="acSleep" aria-label="Sleep" aria-pressed="false"><span data-icon="moon"></span></button>
+            <button class="dot-flag" type="button" id="acSwing" aria-label="Swing" aria-pressed="true"><span data-icon="swing"></span></button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="../oc.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      var state = OC.initApp("ac");
+      if (!state) return;
+
+      var screen = document.getElementById("acScreen");
+      var acDevices = (state.devices || []).filter(function (d) { return d.kind === "ac" && !d.archived; });
+
+      if (!acDevices.length) {
+        screen.innerHTML =
+          '<header class="scr-head scr-head--back"><a class="round-btn" href="devices.html" aria-label="Back to devices">' + OC.icon("chevron-left") + "</a><div><h1>Air conditioner</h1></div></header>" +
+          '<div class="dev-empty"><p>No air conditioner paired yet. Add an AC on the Devices screen. Phones with an IR blaster can control it.</p>' +
+          '<a class="abtn abtn--cream" href="devices.html">Go to devices</a></div>';
+        return;
+      }
+
+      var params = new URLSearchParams(location.search);
+      var dev = acDevices.filter(function (d) { return d.id === params.get("id"); })[0] || acDevices[0];
+
+      var MODES = ["Cool", "Heat", "Dry", "Fan", "Auto"];
+      var FANS = ["Auto", "Low", "Med", "High"];
+      var nameEl = document.getElementById("acName");
+      var protoEl = document.getElementById("acProto");
+      var dotEl = document.getElementById("acDot");
+      var statusEl = document.getElementById("acStatus");
+      var bigEl = document.getElementById("acBig");
+      var tempEl = document.getElementById("acTemp");
+      var powerBtn = document.getElementById("acPower");
+      var modeBtn = document.getElementById("acMode");
+      var modeTxt = document.getElementById("acModeTxt");
+      var fanBtn = document.getElementById("acFan");
+      var downBtn = document.getElementById("acDown");
+      var upBtn = document.getElementById("acUp");
+      var timerBtn = document.getElementById("acTimer");
+      var sleepBtn = document.getElementById("acSleep");
+      var swingBtn = document.getElementById("acSwing");
+
+      function astate() {
+        if (!state.ac || typeof state.ac !== "object") state.ac = {};
+        var a = state.ac;
+        if (typeof a.on !== "boolean") a.on = true;
+        if (typeof a.target !== "number") a.target = 25;
+        if (!a.mode) a.mode = "Cool";
+        if (!a.fan) a.fan = "High";
+        if (typeof a.swing !== "boolean") a.swing = true;
+        if (typeof a.timer !== "boolean") a.timer = false;
+        if (typeof a.sleep !== "boolean") a.sleep = false;
+        if (typeof a.room !== "number") a.room = 24;
+        return a;
+      }
+
+      function render() {
+        var a = astate();
+        nameEl.textContent = dev.name;
+        protoEl.textContent = dev.proto || dev.detail || "IR";
+        dotEl.classList.toggle("dot--off", !a.on);
+        statusEl.textContent = a.on
+          ? a.mode + " · fan " + a.fan + (a.timer ? " · timer" : "") + (a.sleep ? " · sleep" : "")
+          : "Off";
+        tempEl.textContent = String(a.target);
+        bigEl.setAttribute("aria-label", a.target + " degrees");
+        bigEl.classList.toggle("is-off", !a.on);
+        powerBtn.classList.toggle("abtn--cream", a.on);
+        powerBtn.setAttribute("aria-pressed", a.on ? "true" : "false");
+        modeTxt.textContent = a.mode;
+        modeBtn.setAttribute("aria-label", "Mode: " + a.mode + ". Tap for next mode.");
+        fanBtn.setAttribute("aria-label", "Fan speed: " + a.fan + ". Tap for next speed.");
+        downBtn.disabled = !a.on || a.target <= 16;
+        upBtn.disabled = !a.on || a.target >= 30;
+        timerBtn.setAttribute("aria-pressed", a.timer ? "true" : "false");
+        sleepBtn.setAttribute("aria-pressed", a.sleep ? "true" : "false");
+        swingBtn.setAttribute("aria-pressed", a.swing ? "true" : "false");
+      }
+
+      function change(fn, msg) {
+        var a = astate();
+        if (!a.on) {
+          OC.toast("Standby · press power first.");
+          return;
+        }
+        fn(a);
+        OC.save(state);
+        render();
+        if (msg) OC.toast(typeof msg === "function" ? msg(a) : msg);
+      }
+
+      powerBtn.addEventListener("click", function () {
+        var a = astate();
+        a.on = !a.on;
+        OC.save(state);
+        render();
+        OC.toast(a.on ? "Air conditioner on." : "Air conditioner off.");
+      });
+
+      downBtn.addEventListener("click", function () {
+        change(function (a) { a.target = Math.max(16, a.target - 1); }, function (a) { return "Target " + a.target + "°"; });
+      });
+      upBtn.addEventListener("click", function () {
+        change(function (a) { a.target = Math.min(30, a.target + 1); }, function (a) { return "Target " + a.target + "°"; });
+      });
+
+      modeBtn.addEventListener("click", function () {
+        change(function (a) { a.mode = MODES[(MODES.indexOf(a.mode) + 1) % MODES.length]; }, function (a) { return "Mode " + a.mode; });
+      });
+
+      fanBtn.addEventListener("click", function () {
+        change(function (a) { a.fan = FANS[(FANS.indexOf(a.fan) + 1) % FANS.length]; }, function (a) { return "Fan " + a.fan; });
+      });
+
+      timerBtn.addEventListener("click", function () {
+        change(function (a) { a.timer = !a.timer; }, function (a) { return a.timer ? "Timer on · 1 hour" : "Timer off"; });
+      });
+
+      sleepBtn.addEventListener("click", function () {
+        change(function (a) { a.sleep = !a.sleep; }, function (a) { return a.sleep ? "Sleep on" : "Sleep off"; });
+      });
+
+      swingBtn.addEventListener("click", function () {
+        change(function (a) { a.swing = !a.swing; }, function (a) { return a.swing ? "Swing on" : "Swing off"; });
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
