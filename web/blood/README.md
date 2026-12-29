@@ -17,6 +17,7 @@ AC, laptop, account and settings (theme, language, host, updates and about sheet
 | `js/blood-dom.min.js` | — | blood-web browser runtime. |
 | `public/` | — | Icon and fonts copied into `dist/assets/`. |
 | `fx/` | — | ASCII sky art (`far.txt`, `mid.txt`, `near.txt`) that `build/` puts into the marketing pages. |
+| `site-controls.js`, `site-controls.css` | — | Quick controls under the site header: account / sign in, 10 languages, 23 themes. Shared state with the demo app. |
 | `dist/` | — | Built site. Serve this folder. |
 | `target/` | — | Local build output (ignored by git). |
 
@@ -37,12 +38,12 @@ blood build omacontrol_island.root -o target/omacontrol.wasm \
 
 blood build omacontrol_web.main -o target/omacontrol-web-build
 rm -rf dist && ./target/omacontrol-web-build dist
-cp vercel.json dist/
+cp vercel.json site-controls.js site-controls.css dist/
 ```
 
 The last two commands write all 14 pages and the hashed assets to `dist/`, then copy
-`vercel.json` into it. `vercel.json` redirects trailing-slash URLs (for example
-`/pricing/` and `/app/devices/`) to the matching `.html` page.
+`vercel.json` and the quick controls into it. `vercel.json` redirects trailing-slash
+URLs (for example `/pricing/` and `/app/devices/`) to the matching `.html` page.
 
 ## Run
 

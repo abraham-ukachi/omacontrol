@@ -172,6 +172,8 @@ fn page_head(title: str, desc: str, a: Assets, with_app_css: bool) -> web.Head {
     h.preload_font(a.font_geist.clone())
     h.preload_font(a.font_mono.clone())
     h.stylesheet(a.css_url.clone())
+    h.stylesheet("/site-controls.css")
+    h.module_script("/site-controls.js")
     if with_app_css { h.stylesheet(a.app_url.clone()) }
     h
 }
