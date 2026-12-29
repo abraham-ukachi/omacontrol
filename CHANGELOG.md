@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file. Versions fo
 
 ## [Unreleased]
 
+## [0.14.5] - 2026-12-29
+
+### Added
+- :hand: **Four- and five-finger trackpad gestures (Android).** Four fingers: tap toggles the Omarchy menu (`Super+Space`), swipe up toggles fullscreen (`Super+F`), swipe down toggles the scratchpad (`Super+S`). Five fingers: tap opens Apps (`Super+Alt+Space`), swipe up toggles fullscreen (`Super+F`), swipe down minimizes the focused window (`Super+M`). Sideways swipes still switch workspaces, and scroll ticks are suppressed once four or five fingers are down.
+- :memo: **Desktop controls and host limits documentation.** Added `docs/desktop-controls.md` and refreshed `README.md` to match the bottom-tab / sidebar navigation and 1–5 finger gestures.
+
+### Fixed
+- :iphone: **Landscape fullscreen rotation on Android.** Unlocked the activity manifest (`orientation = "unspecified"`, while locking non-desktop pages to portrait at runtime) so HyperOS / Android 14+ honour runtime orientation requests, requested landscape before entering fullscreen from the rotate button, and added a fixed `LANDSCAPE` / `REVERSE_LANDSCAPE` fallback if `SENSOR_LANDSCAPE` leaves the window upright.
+- :bug: **Serialized gesture unit tests.** Guarded the global gesture recognizer state with a test mutex to stop parallel CI races.
+
 ## [0.14.4] - 2026-12-28
 
 ### Fixed

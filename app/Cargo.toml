@@ -103,7 +103,9 @@ label = "OmaControl"
 icon = "@mipmap/ic_launcher"
 
 [package.metadata.android.application.activity]
-orientation = "portrait"
+# Leave the manifest unlocked so HyperOS / Android 14+ honour runtime orientation
+# requests on the desktop page; `Screen.java` locks every other page to portrait.
+orientation = "unspecified"
 # The app turns itself on the desktop page (landscape fullscreen): handling these changes
 # in-process keeps the NativeActivity (and the Rust app inside it) alive through a rotation.
 config_changes = "orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation"

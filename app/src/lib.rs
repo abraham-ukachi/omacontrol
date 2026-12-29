@@ -687,6 +687,9 @@ enum DesktopJob {
     /// A horizontal three-finger swipe: `1` switches to the next workspace, `-1`
     /// to the previous one.
     WorkspaceSwitch(i32),
+    /// A multi-finger shortcut chord played on the host (keys pressed in order,
+    /// released in reverse).
+    Shortcut(&'static [&'static str]),
     /// The paired host's audio on the phone: `true` opens the audio stream and
     /// starts playing it, `false` stops both.
     Audio(bool),
@@ -1239,6 +1242,10 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
     // The rotate button needs the activity's orientation, so Android only (iOS keeps
     // the app upright for now).
     ui.set_rotate_supported(cfg!(target_os = "android"));
+    // The manifest leaves orientation unlocked so Android 14+/HyperOS honour runtime
+    // landscape requests on the desktop page; lock portrait here for every other page.
+    #[cfg(target_os = "android")]
+    android_ui::reset();
     // The air mouse: the gyroscope's samples accumulate here, and a fast timer turns
     // the radians into relative pointer moves for the desktop session.
     #[cfg(target_os = "android")]
@@ -1299,6 +1306,13 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
             omacontrol_gestures::Gesture::Scroll(ticks) => DesktopJob::PointerScroll(0, ticks),
             omacontrol_gestures::Gesture::MiddleClick => DesktopJob::MiddleClick,
             omacontrol_gestures::Gesture::Workspace(step) => DesktopJob::WorkspaceSwitch(step),
+            omacontrol_gestures::Gesture::Menu => DesktopJob::Shortcut(&["super", "space"]),
+            omacontrol_gestures::Gesture::Fullscreen => DesktopJob::Shortcut(&["super", "f"]),
+            omacontrol_gestures::Gesture::Scratchpad => DesktopJob::Shortcut(&["super", "s"]),
+            omacontrol_gestures::Gesture::Apps => {
+                DesktopJob::Shortcut(&["super", "leftalt", "space"])
+            }
+            omacontrol_gestures::Gesture::Minimize => DesktopJob::Shortcut(&["super", "m"]),
         };
         if let Some(sender) = DESKTOP_JOBS.lock().unwrap().as_ref() {
             let _ = sender.send(job);
@@ -3275,6 +3289,7 @@ fn run_desktop_session(
                     | DesktopJob::PointerScroll(..)
                     | DesktopJob::MiddleClick
                     | DesktopJob::WorkspaceSwitch(..)
+                    | DesktopJob::Shortcut(..)
                     | DesktopJob::SendText(..)
                     | DesktopJob::FocusMonitor(..)
                         if live.is_lost() =>
@@ -3323,6 +3338,27 @@ fn run_desktop_session(
                             }
                         })
                         .and_then(|_| session.key("super", false)),
+                    DesktopJob::Shortcut(keys) => {
+                        let mut pressed: Vec<&str> = Vec::with_capacity(keys.len());
+                        let mut res = Ok(());
+                        for key in keys {
+                            match session.key(key, true) {
+                                Ok(()) => pressed.push(key),
+                                Err(err) => {
+                                    res = Err(err);
+                                    break;
+                                }
+                            }
+                        }
+                        for key in pressed.into_iter().rev() {
+                            if let Err(err) = session.key(key, false) {
+                                if res.is_ok() {
+                                    res = Err(err);
+                                }
+                            }
+                        }
+                        res
+                    }
                     DesktopJob::Audio(on) => {
                         if on {
                             // A fresh player thread per toggle; the old one died with

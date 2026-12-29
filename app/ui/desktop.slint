@@ -530,9 +530,9 @@ export component DesktopPage inherits Rectangle {
             root.landscape-toggled(false);
         } else {
             root.landscape = true;
-            root.fullscreen = true;
             root.rotation-dismissed = false;
             root.landscape-toggled(true);
+            root.fullscreen = true;
         }
     }
     function toggle-fullscreen() {

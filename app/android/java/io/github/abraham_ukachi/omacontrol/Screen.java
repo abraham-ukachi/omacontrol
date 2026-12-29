@@ -24,13 +24,16 @@ import android.view.WindowManager;
  * <li>{@link #AUTO}: the desktop page. It turns with the phone when the system's
  * auto-rotate is on ({@code FULL_USER}, which honours the rotation lock). Some
  * builds (HyperOS on the POCO X6 Pro among them) were seen not to turn a
- * NativeActivity that asks for a sensor orientation at run time after declaring
- * {@code portrait} in its manifest, so a watchdog backs it up: while auto-rotate is
- * on, the phone held sideways for a moment with the window still upright asks for
- * {@code SENSOR_LANDSCAPE} outright (which every build honours), and held upright
- * again goes back to {@code FULL_USER}.</li>
+ * NativeActivity that asks for a sensor orientation at run time, so a watchdog
+ * backs it up: while auto-rotate is on, the phone held sideways for a moment with
+ * the window still upright asks for {@code SENSOR_LANDSCAPE} outright, and if the
+ * window still stays upright, falls back to fixed {@code LANDSCAPE} or
+ * {@code REVERSE_LANDSCAPE} matching the tilt. Held upright again, it goes back
+ * to {@code FULL_USER}.</li>
  * <li>{@link #LANDSCAPE}: the rotate button. {@code SENSOR_LANDSCAPE}: landscape
- * (either way round) even with the rotation lock on.</li>
+ * (either way round) even with the rotation lock on, with the same fixed
+ * {@code LANDSCAPE} / {@code REVERSE_LANDSCAPE} fallback if the window stays
+ * upright.</li>
  * <li>{@link #DISMISSED}: fullscreen was left while sideways. Upright until the
  * phone is held upright, then back to {@link #AUTO}, so turning it sideways again
  * fills the phone again.</li>
@@ -54,6 +57,9 @@ public final class Screen {
     private static int originalCutoutMode = -1;
     private static int mode = PORTRAIT;
     private static boolean watchdogForced = false;
+    private static boolean fallbackTried = false;
+    private static int lastSideOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+    private static long requestedAt = 0;
     private static OrientationEventListener listener;
     /** Since when the phone has been held sideways / upright (0: it isn't). */
     private static long sidewaysSince = 0;
@@ -100,6 +106,8 @@ public final class Screen {
     private static void setMode(Activity activity, int newMode) {
         mode = newMode;
         watchdogForced = false;
+        fallbackTried = false;
+        requestedAt = SystemClock.uptimeMillis();
         sidewaysSince = 0;
         uprightSince = 0;
         switch (newMode) {
@@ -109,7 +117,7 @@ public final class Screen {
                 break;
             case LANDSCAPE:
                 request(activity, ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, "landscape");
-                listen(activity, false);
+                listen(activity, true);
                 break;
             case DISMISSED:
                 request(activity, ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT, "dismissed");
@@ -152,14 +160,34 @@ public final class Screen {
         if (degrees == OrientationEventListener.ORIENTATION_UNKNOWN) {
             return;
         }
-        boolean sideways = (degrees > 60 && degrees < 120) || (degrees > 240 && degrees < 300);
+        boolean sidewaysRight = degrees > 60 && degrees < 120;
+        boolean sidewaysLeft = degrees > 240 && degrees < 300;
+        boolean sideways = sidewaysRight || sidewaysLeft;
         boolean upright = degrees < 30 || degrees > 330 || (degrees > 150 && degrees < 210);
+        // Android degrees increase clockwise: 90 is right-side down (REVERSE_LANDSCAPE),
+        // 270 is left-side down (LANDSCAPE).
+        if (sidewaysRight) {
+            lastSideOrientation = ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE;
+        } else if (sidewaysLeft) {
+            lastSideOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+        }
         long now = SystemClock.uptimeMillis();
         sidewaysSince = sideways ? (sidewaysSince == 0 ? now : sidewaysSince) : 0;
         uprightSince = upright ? (uprightSince == 0 ? now : uprightSince) : 0;
         if (mode == DISMISSED) {
             if (uprightSince != 0 && now - uprightSince >= SETTLE_MS) {
                 setMode(activity, AUTO);
+            }
+            return;
+        }
+        if (mode == LANDSCAPE) {
+            if (!windowLandscape(activity) && !fallbackTried && now - requestedAt >= SETTLE_MS) {
+                fallbackTried = true;
+                requestedAt = now;
+                request(activity, lastSideOrientation, "landscape fallback");
+            } else if (fallbackTried && sideways
+                    && activity.getRequestedOrientation() != lastSideOrientation) {
+                request(activity, lastSideOrientation, "landscape flip");
             }
             return;
         }
@@ -170,9 +198,18 @@ public final class Screen {
         if (!watchdogForced && auto && sidewaysSince != 0 && now - sidewaysSince >= SETTLE_MS
                 && !windowLandscape(activity)) {
             watchdogForced = true;
+            fallbackTried = false;
+            requestedAt = now;
             request(activity, ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, "watchdog: sideways");
+        } else if (watchdogForced && !fallbackTried && auto && sideways
+                && !windowLandscape(activity) && now - requestedAt >= SETTLE_MS) {
+            fallbackTried = true;
+            requestedAt = now;
+            request(activity, lastSideOrientation, "watchdog: fixed landscape");
         } else if (watchdogForced && ((uprightSince != 0 && now - uprightSince >= SETTLE_MS) || !auto)) {
             watchdogForced = false;
+            fallbackTried = false;
+            requestedAt = now;
             request(activity, ActivityInfo.SCREEN_ORIENTATION_FULL_USER, "watchdog: upright");
         }
     }
