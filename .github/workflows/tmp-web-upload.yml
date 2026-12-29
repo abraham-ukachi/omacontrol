@@ -1,0 +1,29 @@
+name: Temp web upload
+
+on:
+  push:
+    paths:
+      - .github/workflows/tmp-web-upload.yml
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: freebuff/web-7192
+          fetch-depth: 0
+      - name: Add OmaControl web files
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-delay 3 -o /tmp/webfiles.tar.gz "https://wfmhs-147-135-105-148.free.pinggy.net/webfiles.tar.gz" \
+            || curl -fsSL --retry 5 --retry-delay 3 -o /tmp/webfiles.tar.gz "https://lwgbc-147-135-105-148.run.pinggy-free.link/webfiles.tar.gz"
+          tar -xzf /tmp/webfiles.tar.gz -C .
+          git config user.name "Freebuff"
+          git config user.email "noreply@freebuff.com"
+          git add web shots
+          git commit -m "Add the OmaControl web sites: plain site, Blood site, and Next.js app" -m "Adds the static site under web/site, the Blood WASM port under web/blood, the Next.js static-export version under web/next, the Vercel deploy script, and review screenshots in shots/." -m "Co-Authored-By: Freebuff <noreply@freebuff.com>"
+          git push origin HEAD:freebuff/web-7192
