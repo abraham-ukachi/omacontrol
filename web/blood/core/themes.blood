@@ -1,0 +1,75 @@
+/// The 23 Omarchy themes that OmaControl ships. Ristretto is the default.
+namespace oc_core
+
+@derive(Eq, Show)
+pub struct Theme {
+    pub id: str
+    pub name: str
+    pub dark: bool
+    pub bg: str
+    pub accent: str
+    pub fg: str
+    pub green: str
+}
+
+pub fn default_theme() -> str { "ristretto" }
+
+pub fn clone_theme(t: Theme) -> Theme {
+    Theme {
+        id: t.id.clone(),
+        name: t.name.clone(),
+        dark: t.dark,
+        bg: t.bg.clone(),
+        accent: t.accent.clone(),
+        fg: t.fg.clone(),
+        green: t.green.clone(),
+    }
+}
+
+/// Palettes from `omacom/omarchy` `themes/<slug>/colors.toml`.
+pub fn themes() -> Vec<Theme> {
+    [
+        Theme { id: "ristretto", name: "Ristretto", dark: true, bg: "#2c2525", accent: "#f38d70", fg: "#e6d9db", green: "#adda78" },
+        Theme { id: "catppuccin", name: "Catppuccin", dark: true, bg: "#1e1e2e", accent: "#89b4fa", fg: "#cdd6f4", green: "#a6e3a1" },
+        Theme { id: "catppuccin-latte", name: "Catppuccin Latte", dark: false, bg: "#eff1f5", accent: "#1e66f5", fg: "#4c4f69", green: "#429632" },
+        Theme { id: "ethereal", name: "Ethereal", dark: true, bg: "#060b1e", accent: "#7d82d9", fg: "#ffcead", green: "#92a593" },
+        Theme { id: "everforest", name: "Everforest", dark: true, bg: "#2d353b", accent: "#7fbbb3", fg: "#d3c6aa", green: "#a7c080" },
+        Theme { id: "flexoki-light", name: "Flexoki Light", dark: false, bg: "#fffcf0", accent: "#205ea6", fg: "#100f0f", green: "#809236" },
+        Theme { id: "gruvbox", name: "Gruvbox", dark: true, bg: "#282828", accent: "#7daea3", fg: "#d4be98", green: "#a9b665" },
+        Theme { id: "hackerman", name: "Hackerman", dark: true, bg: "#0b0c16", accent: "#82fb9c", fg: "#ddf7ff", green: "#4fe88f" },
+        Theme { id: "jade-horse", name: "Jade Horse", dark: true, bg: "#142620", accent: "#8bcbb1", fg: "#dfede5", green: "#8bcbb1" },
+        Theme { id: "kanagawa", name: "Kanagawa", dark: true, bg: "#1f1f28", accent: "#7e9cd8", fg: "#dcd7ba", green: "#76946a" },
+        Theme { id: "last-horizon", name: "Last Horizon", dark: true, bg: "#0c0b0c", accent: "#b59790", fg: "#fafcfb", green: "#87a9b0" },
+        Theme { id: "lumon", name: "Lumon", dark: true, bg: "#16242d", accent: "#8bc9eb", fg: "#d6e2ee", green: "#5e95bc" },
+        Theme { id: "lupine", name: "Lupine", dark: false, bg: "#fafafa", accent: "#3264eb", fg: "#212121", green: "#4a2fd0" },
+        Theme { id: "matte-black", name: "Matte Black", dark: true, bg: "#121212", accent: "#e68e0d", fg: "#bebebe", green: "#ffc107" },
+        Theme { id: "miasma", name: "Miasma", dark: true, bg: "#222222", accent: "#78824b", fg: "#c2c2b0", green: "#5f875f" },
+        Theme { id: "nord", name: "Nord", dark: true, bg: "#2e3440", accent: "#81a1c1", fg: "#d8dee9", green: "#a3be8c" },
+        Theme { id: "retro-82", name: "Retro 82", dark: true, bg: "#05182e", accent: "#faa968", fg: "#f6dcac", green: "#028391" },
+        Theme { id: "rose-pine", name: "Rose Pine", dark: false, bg: "#faf4ed", accent: "#56949f", fg: "#575279", green: "#286983" },
+        Theme { id: "solitude", name: "Solitude", dark: true, bg: "#101315", accent: "#798186", fg: "#cacccc", green: "#9fa5a9" },
+        Theme { id: "starship", name: "Starship", dark: true, bg: "#1c1c1e", accent: "#ff9f0a", fg: "#f5f5f7", green: "#ff9f0a" },
+        Theme { id: "tokyo-night", name: "Tokyo Night", dark: true, bg: "#1a1b26", accent: "#7aa2f7", fg: "#a9b1d6", green: "#9ece6a" },
+        Theme { id: "vantablack", name: "Vantablack", dark: true, bg: "#000000", accent: "#8d8d8d", fg: "#ffffff", green: "#b6b6b6" },
+        Theme { id: "white", name: "White", dark: false, bg: "#ffffff", accent: "#6e6e6e", fg: "#000000", green: "#3a3a3a" },
+    ]
+}
+
+/// Theme for `id`, or Ristretto when the id is unknown or empty.
+pub fn theme_info(id: str) -> Theme {
+    let all = themes();
+    for i in 0..all.len() {
+        if all[i].id == id { return clone_theme(all[i]) }
+    }
+    clone_theme(all[0])
+}
+
+pub fn theme_name(id: str) -> str { theme_info(id).name }
+
+pub fn is_known_theme(id: str) -> bool {
+    let all = themes();
+    for i in 0..all.len() {
+        if all[i].id == id { return true }
+    }
+    false
+}

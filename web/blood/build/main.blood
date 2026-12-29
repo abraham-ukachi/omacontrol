@@ -1,0 +1,97 @@
+/// Native Blood static-site builder for the OmaControl site.
+/// Run from `web/blood/`:
+///   blood build omacontrol_web.main -o target/omacontrol-web-build
+///   ./target/omacontrol-web-build dist
+namespace omacontrol_web
+
+priv fn require_file(path: str, hint: str) -> bool needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    if std.sys.Fs.exists(path)? { return true }
+    std.sys.Stdio.eprintln("omacontrol build failed: missing required file '$path'")
+    std.sys.Stdio.eprintln("  hint: $hint")
+    false
+}
+
+priv fn run_build() -> bool needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let args = std.os.args()
+    let out_dir = if args.len() > 0u64 { args[0].clone() } else { "dist" }
+
+    let has_runtime = require_file("js/blood-dom.min.js", "the blood-web runtime must sit at js/blood-dom.min.js")?
+    let has_wasm = require_file("target/omacontrol.wasm", "blood build omacontrol_island.root -o target/omacontrol.wasm --emit cdylib --target wasm32-unknown-unknown --opt z")?
+    let has_css = require_file("styles.css", "styles.css must sit in web/blood")?
+    let has_app_css = require_file("app.css", "app.css must sit in web/blood")?
+    if !has_runtime || !has_wasm || !has_css || !has_app_css { return false }
+
+    let site = web_build.Site.new(out_dir)
+    site.public_dir = "public"
+    site.runtime_file = "js/blood-dom.min.js"
+    site.emit_sitemap = false
+    site.emit_robots = false
+    site.emit_cf_headers = false
+    site.emit_manifest = false
+
+    let icon_url = site.url("/assets/omacontrol-icon.png")
+    let font_geist = site.url("/assets/fonts/geist-latin.woff2")
+    let font_mono = site.url("/assets/fonts/jetbrains-mono-latin.woff2")
+
+    // CSS is content-hashed into /assets/, so font URLs move from assets/... to fonts/...
+    let css_raw = std.sys.Fs.read("styles.css")?
+    let css_text = std.text.from_utf8_lossy(css_raw)
+    let css_re = web_build.rewrite_css_urls(css_text, "assets/", "")
+    let css_url = site.add_asset_bytes("styles.css", std.bytes.of_str(css_re))
+    let app_raw = std.sys.Fs.read("app.css")?
+    let app_text = std.text.from_utf8_lossy(app_raw)
+    let app_url = site.add_asset_bytes("app.css", std.bytes.of_str(app_text))
+    let wasm_url = site.add_asset("omacontrol.wasm", "target/omacontrol.wasm")?
+
+    // ASCII sky plates (rendered into the page by the views; moved in 3D by CSS on scroll)
+    let fx_far_raw = std.sys.Fs.read("fx/far.txt")?
+    let fx_mid_raw = std.sys.Fs.read("fx/mid.txt")?
+    let fx_near_raw = std.sys.Fs.read("fx/near.txt")?
+    let fx_far = std.text.from_utf8_lossy(fx_far_raw).trim_end().clone()
+    let fx_mid = std.text.from_utf8_lossy(fx_mid_raw).trim_end().clone()
+    let fx_near = std.text.from_utf8_lossy(fx_near_raw).trim_end().clone()
+
+    let a = Assets {
+        css_url,
+        app_url,
+        wasm_url,
+        icon_url,
+        font_geist,
+        font_mono,
+        fx_far,
+        fx_mid,
+        fx_near,
+    }
+
+    site.add_page("/", home_page(a))
+    site.add_page("/pricing.html", pricing_page(a))
+    site.add_page("/download.html", download_page(a))
+    site.add_page("/support.html", support_page(a))
+    site.add_page("/legal.html", legal_page(a))
+    site.add_page("/signin.html", signin_page(a))
+    site.add_page("/checkout.html", checkout_page(a))
+    site.add_page("/app/devices.html", console_page("devices", "Devices", a))
+    site.add_page("/app/remote.html", console_page("remote", "TV remote", a))
+    site.add_page("/app/channels.html", console_page("channels", "Channels", a))
+    site.add_page("/app/ac.html", console_page("ac", "Air conditioner", a))
+    site.add_page("/app/laptop.html", console_page("laptop", "Omarchy laptop", a))
+    site.add_page("/app/account.html", console_page("account", "Account & license", a))
+    site.add_page("/app/settings.html", console_page("settings", "Settings", a))
+
+    let rep = site.build()?
+    std.sys.Stdio.write_out(rep.format_table())?
+    std.sys.Stdio.write_out("OmaControl Blood build written to $out_dir\n")?
+    true
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let ok = try { run_build()? } catch {
+            e => {
+                std.sys.Stdio.eprintln("omacontrol build failed: $e")
+                false
+            }
+        }
+        if ok { 0u8 } else { 1u8 }
+    }
+}

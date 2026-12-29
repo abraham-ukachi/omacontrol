@@ -1,0 +1,805 @@
+/// Event handlers and host notifications for every island mode.
+namespace omacontrol_island
+
+
+pub fn apply_theme_attr(mut cmds: web.Cmds<Msg>, theme: str) {
+    let t = oc_core.theme_info(theme)
+    if t.id == oc_core.default_theme() {
+        cmds.remove_doc_attr("data-theme")
+    } else {
+        cmds.set_doc_attr("data-theme", t.id)
+    }
+}
+
+pub fn persist(s: State, mut cmds: web.Cmds<Msg>) {
+    let text = oc_core.encode_demo(oc_core.clone_demo(s.demo))
+    cmds.storage_set(KEY, text)
+}
+
+fn set_toast(mut s: State, mut cmds: web.Cmds<Msg>, msg: str) {
+    s.toast = msg.clone()
+    cmds.timeout(REQ_TOAST, 2600u32)
+}
+
+fn parse_num(text: str, fallback: u64) -> u64 {
+    std.num.parse_u64(text.trim()) ?? fallback
+}
+
+fn round_even(n: u64) -> u64 { ((n + 1u64) / 2u64) * 2u64 }
+
+fn clamp_pricing(n: u64) -> u64 {
+    let x = round_even(n)
+    if x < 2u64 { 2u64 } else if x > 24u64 { 24u64 } else { x }
+}
+
+fn clamp_checkout(n: u64) -> u64 {
+    let x = round_even(n)
+    if x < 2u64 { 2u64 } else if x > 22u64 { 22u64 } else { x }
+}
+
+fn has_tv(d: oc_core.Demo, id: str) -> bool { tv_device_valid(d, id) }
+
+/// Called once when the island mounts or resumes. Asks for clock, URL query and saved state.
+pub fn init_island(mut s: State, mut cmds: web.Cmds<Msg>) {
+    if s.mode != .Theme { cmds.clock(REQ_CLOCK) }
+    if s.mode == .Checkout || s.mode == .Remote || s.mode == .Channels || s.mode == .Ac || s.mode == .Laptop {
+        cmds.location(REQ_LOCATION)
+    }
+    cmds.storage_get(REQ_LOAD, KEY)
+}
+
+fn apply_query(mut s: State, target: str) {
+    let n = target.len()
+    let qi: u64 = n
+    for i in 0..n {
+        if target.byte(i) == '?' { qi = i; break }
+    }
+    let q = if qi < n { target[qi + 1u64..n].clone() } else { "" }
+    s.query_done = true
+    if s.mode == .Checkout {
+        let plan = "lifetime"
+        let monthly = 10u64
+        let p = oc_core.query_value(q, "plan") ?? ""
+        if p == "monthly" { plan = "monthly" }
+        let ms = oc_core.query_value(q, "m") ?? ""
+        if !ms.is_empty() { monthly = parse_num(ms, 10u64) }
+        monthly = clamp_checkout(monthly)
+        if parse_num(ms, 0u64) >= 24u64 { plan = "lifetime" }
+        s.co_plan = plan
+        s.co_monthly = monthly
+        s.co_query_done = true
+    } else if s.mode == .Remote || s.mode == .Channels || s.mode == .Ac || s.mode == .Laptop {
+        let id = oc_core.query_value(q, "id") ?? ""
+        if (s.mode == .Remote || s.mode == .Channels) && has_tv(s.demo, id) {
+            s.selected_id = id
+            s.tv = oc_core.tv_state(s.demo, s.selected_id)
+        } else if s.mode == .Ac && kind_valid(s.demo, id, "ac") {
+            s.selected_id = id
+        } else if s.mode == .Laptop && kind_valid(s.demo, id, "laptop") {
+            s.selected_id = id
+        }
+    }
+}
+
+fn load_demo(mut s: State, text: str, mut cmds: web.Cmds<Msg>) {
+    let today = today_of(s)
+    let d = match oc_core.decode_demo(text) {
+        .Some(x) => x,
+        .None => oc_core.seed_demo(today, s.epoch_ms),
+    }
+    s.demo = d
+    s.loaded = true
+    apply_theme_attr(mut cmds, s.demo.theme)
+
+    match s.mode {
+        .Checkout => {
+            if !s.co_query_done {
+                s.co_plan = "lifetime"
+                s.co_monthly = 10u64
+            }
+            if s.co_email.is_empty() {
+                if s.demo.account is .Some(a) { s.co_email = a.email.clone() }
+            }
+        }
+        .Signin => {
+            if s.demo.account is .Some(a) {
+                if !s.demo.signed_out {
+                    if s.auth_email.is_empty() { s.auth_email = a.email.clone() }
+                    if s.auth_name.is_empty() { s.auth_name = a.name.clone() }
+                }
+            }
+        }
+        .Remote | .Channels => {
+            let id = if has_tv(s.demo, s.selected_id) { s.selected_id.clone() } else { first_tv_id(s.demo) }
+            s.selected_id = id.clone()
+            s.tv = if id.is_empty() { oc_core.default_tv() } else { oc_core.tv_state(s.demo, id) }
+        }
+        .Ac => {
+            let id = if kind_valid(s.demo, s.selected_id, "ac") { s.selected_id.clone() } else { first_of_kind(s.demo, "ac") }
+            s.selected_id = id
+        }
+        .Laptop => {
+            let id = if kind_valid(s.demo, s.selected_id, "laptop") { s.selected_id.clone() } else { first_of_kind(s.demo, "laptop") }
+            s.selected_id = id
+        }
+        _ => (),
+    }
+}
+
+fn finish_payment(mut s: State, mut cmds: web.Cmds<Msg>) {
+    if !s.co_processing { return }
+    let today = today_of(s)
+    let email = oc_core.lower_text(s.co_email)
+    let d = oc_core.clone_demo(s.demo)
+
+    let existing = match d.account {
+        .Some(a) => oc_core.eq_ci(a.email, email),
+        .None => false,
+    }
+    if existing {
+        d.account = match d.account {
+            .Some(a) => Option.Some(oc_core.Account { name: a.name.clone(), email: a.email.clone() }),
+            .None => Option.None,
+        }
+    } else {
+        d.account = Option.Some(oc_core.Account { name: oc_core.pretty_name(email), email: email.clone() })
+    }
+    d.signed_out = false
+
+    let act = oc_core.apply_activate(mut d, s.co_plan, s.co_monthly, today, s.epoch_ms)
+    let info = oc_core.license_info(d.license, today)
+    let key = d.license.key.clone()
+    s.demo = d
+
+    s.co_result_plan = act.plan
+    s.co_result_first = act.first
+    s.co_result_remaining = info.remaining
+    s.co_result_next = info.next_amount
+    s.co_result_date = info.next_date
+    s.co_result_key = key
+    s.co_success = true
+    s.co_processing = false
+    persist(s, mut cmds)
+}
+
+pub fn notify(mut s: State, ev: web.HostEvent, mut cmds: web.Cmds<Msg>) -> bool {
+    match ev {
+        .Clock(id, c) if id == REQ_CLOCK => {
+            s.has_clock = true
+            s.epoch_ms = c.epoch_ms.to_i64()
+            s.tz_offset_min = c.tz_offset_min.to_i64()
+            s.clock_h = c.hour.to_u64()
+            s.clock_m = c.minute.to_u64()
+            s.clock_s = c.second.to_u64()
+            let stamp = oc_core.format_clock(s.clock_h, s.clock_m, s.clock_s)
+            for i in 0..s.tv_logs.len() {
+                if s.tv_logs[i].at.is_empty() { s.tv_logs[i].at = stamp.clone() }
+            }
+            for i in 0..s.ac_logs.len() {
+                if s.ac_logs[i].at.is_empty() { s.ac_logs[i].at = stamp.clone() }
+            }
+            true
+        }
+        .PopState(target) => {
+            apply_query(mut s, target)
+            true
+        }
+        .Storage(id, text) if id == REQ_LOAD => {
+            load_demo(mut s, text, mut cmds)
+            true
+        }
+        .Timeout(id) if id == REQ_TOAST => {
+            s.toast = ""
+            true
+        }
+        .Timeout(id) if id == REQ_PAY => {
+            finish_payment(mut s, mut cmds)
+            true
+        }
+        .Timeout(id) if id == REQ_SCAN => {
+            s.scanning = false
+            let n: u64 = 0u64
+            for i in 0..s.demo.devices.len() {
+                let x = s.demo.devices[i]
+                if !oc_core.in_archived(s.demo.archived.clone(), x.id.clone()) { n += 1u64 }
+            }
+            set_toast(mut s, mut cmds, "$n devices found on 192.168.1.147.")
+            true
+        }
+        _ => false,
+    }
+}
+
+fn device_kind_name(k: u64) -> str {
+    if k == 1u64 { "ac" } else if k == 2u64 { "laptop" } else if k == 3u64 { "ir" } else { "tv" }
+}
+
+fn input_next(cur: str) -> str {
+    if cur == "HDMI 1" { "HDMI 2" } else if cur == "HDMI 2" { "HDMI 3" } else if cur == "HDMI 3" { "TV" } else { "HDMI 1" }
+}
+
+fn app_name(i: u64) -> str {
+    if i == 1u64 { "YouTube" } else if i == 2u64 { "Prime" } else if i == 3u64 { "Disney+" } else if i == 4u64 { "Canal+" } else if i == 5u64 { "Spotify" } else { "Netflix" }
+}
+
+fn channel_pad(n: u64) -> str { oc_core.pad3(n) }
+
+fn ac_mode_name(i: u64) -> str {
+    if i == 1u64 { "Heat" } else if i == 2u64 { "Dry" } else if i == 3u64 { "Fan" } else if i == 4u64 { "Auto" } else { "Cool" }
+}
+
+fn ac_fan_name(i: u64) -> str {
+    if i == 1u64 { "Low" } else if i == 2u64 { "Med" } else if i == 3u64 { "High" } else { "Auto" }
+}
+
+fn tv_log(mut s: State, mut cmds: web.Cmds<Msg>, line: str) {
+    s.tv_logs = push_log(s.tv_logs, line)
+    cmds.clock(REQ_CLOCK)
+}
+
+fn ac_log(mut s: State, mut cmds: web.Cmds<Msg>, line: str) {
+    s.ac_logs = push_log(s.ac_logs, line)
+    cmds.clock(REQ_CLOCK)
+}
+
+fn laptop_online(s: State) -> bool { s.demo.laptop.connected }
+
+fn laptop_guard(mut s: State, mut cmds: web.Cmds<Msg>) -> bool {
+    if laptop_online(s) { return true }
+    set_toast(mut s, mut cmds, "Reconnect the laptop first.")
+    false
+}
+
+pub fn on(mut s: State, move msg: Msg, ev: web.Event, mut cmds: web.Cmds<Msg>) -> bool {
+    match msg {
+        // ── Theme ──────────────────────────────────────────────────────────
+        .ThemePick(i) => {
+            let all = oc_core.themes()
+            if i < all.len() {
+                let t = oc_core.clone_theme(all[i])
+                s.demo.theme = t.id.clone()
+                apply_theme_attr(mut cmds, t.id.clone())
+                persist(s, mut cmds)
+                set_toast(mut s, mut cmds, "Theme set to ${t.name}.")
+            }
+        }
+
+        // ── Pricing ────────────────────────────────────────────────────────
+        .PricingSlide => { s.pricing_monthly = clamp_pricing(parse_num(ev.value, 4u64)) }
+        .PricingQuick(n) => { s.pricing_monthly = clamp_pricing(n) }
+
+        // ── Checkout ───────────────────────────────────────────────────────
+        .CoPlan(k) => {
+            s.co_plan = if k == 1u64 { "monthly" } else { "lifetime" }
+            s.co_error = ""
+        }
+        .CoMonthly => { s.co_monthly = clamp_checkout(parse_num(ev.value, 10u64)) }
+        .CoEmail => { s.co_email = ev.value.clone() }
+        .CoPay => {
+            if s.co_processing { return true }
+            let email = oc_core.lower_text(s.co_email)
+            if !oc_core.valid_email(email) {
+                s.co_error = "Enter a valid email so we can link your license."
+                return true
+            }
+            s.co_error = ""
+            s.co_processing = true
+            cmds.timeout(REQ_PAY, 800u32)
+        }
+
+        // ── Sign in ────────────────────────────────────────────────────────
+        .AuthTab(k) => {
+            s.auth_signup = k == 1u64
+            s.auth_error = ""
+        }
+        .AuthName => { s.auth_name = ev.value.clone() }
+        .AuthEmail => { s.auth_email = ev.value.clone() }
+        .AuthPassword => { s.auth_password = ev.value.clone() }
+        .AuthSubmit => {
+            let email = oc_core.lower_text(s.auth_email)
+            if !oc_core.valid_email(email) {
+                s.auth_error = "Enter a valid email address."
+                cmds.prevent_default()
+                return true
+            }
+            if s.auth_password.len() < 4u64 {
+                s.auth_error = "Use at least 4 characters for the password."
+                cmds.prevent_default()
+                return true
+            }
+            s.auth_error = ""
+            let existing = match s.demo.account {
+                .Some(a) => oc_core.eq_ci(a.email, email),
+                .None => false,
+            }
+            if existing {
+                s.demo.account = match s.demo.account {
+                    .Some(a) => Option.Some(oc_core.Account { name: a.name.clone(), email: a.email.clone() }),
+                    .None => Option.None,
+                }
+            } else {
+                let nm = s.auth_name.trim().clone()
+                let name = if nm.is_empty() { oc_core.pretty_name(email) } else { nm }
+                let prev_key = if s.demo.license.key.is_empty() { oc_core.new_key(s.epoch_ms) } else { s.demo.license.key.clone() }
+                let today = today_of(s)
+                s.demo.account = Option.Some(oc_core.Account { name, email: email.clone() })
+                s.demo.license = oc_core.License {
+                    plan: "trial",
+                    monthly: 0u64,
+                    started_at: oc_core.iso_date(today),
+                    key: prev_key,
+                    payments: [],
+                }
+            }
+            s.demo.signed_out = false
+            persist(s, mut cmds)
+            // No prevent_default: the form submits to app/devices.html after the save.
+        }
+
+        // ── Devices ────────────────────────────────────────────────────────
+        .AddOpen => {
+            s.add_kind = "tv"
+            s.add_name = ""
+            s.add_brand = ""
+            s.add_detail = ""
+            s.add_error = ""
+            s.add_search = ""
+        }
+        .AddSearch => { s.add_search = ev.value.clone() }
+        .AddNear(i) => {
+            let nm = if i == 1u64 { "Freebox Player POP".clone() } else { "Oomarchy".clone() }
+            let did = if i == 1u64 { "tv-freebox".clone() } else { "laptop".clone() }
+            let exists = false
+            for j in 0..s.demo.devices.len() {
+                let x = s.demo.devices[j]
+                if x.id == did && !oc_core.in_archived(s.demo.archived.clone(), x.id.clone()) { exists = true }
+            }
+            if exists {
+                set_toast(mut s, mut cmds, "$nm is already on your network.")
+            } else {
+                if i == 1u64 {
+                    s.demo.devices.push(oc_core.Device { id: "tv-freebox", name: "Freebox Player POP", kind: "tv", brand: "Google TV", detail: "Android TV", status: "online" })
+                } else {
+                    s.demo.devices.push(oc_core.Device { id: "laptop", name: "Oomarchy", kind: "laptop", brand: "Omarchy", detail: "192.168.1.110", status: "online" })
+                }
+                s.demo.archived = oc_core.archived_remove(s.demo.archived.clone(), did)
+                persist(s, mut cmds)
+                set_toast(mut s, mut cmds, "$nm added.")
+            }
+        }
+        .Archive(idx) => {
+            if idx < s.demo.devices.len() {
+                let x = s.demo.devices[idx]
+                if !oc_core.in_archived(s.demo.archived.clone(), x.id.clone()) {
+                    s.demo.archived.push(x.id.clone())
+                    persist(s, mut cmds)
+                    set_toast(mut s, mut cmds, "${x.name} archived.")
+                }
+            }
+        }
+        .Restore(idx) => {
+            if idx < s.demo.devices.len() {
+                let x = s.demo.devices[idx]
+                s.demo.archived = oc_core.archived_remove(s.demo.archived.clone(), x.id.clone())
+                persist(s, mut cmds)
+                set_toast(mut s, mut cmds, "${x.name} restored.")
+            }
+        }
+        .Rescan => {
+            if !s.scanning {
+                s.scanning = true
+                cmds.timeout(REQ_SCAN, 900u32)
+            }
+        }
+        .AddKind(k) => { s.add_kind = device_kind_name(k).clone() }
+        .AddName => { s.add_name = ev.value.clone() }
+        .AddBrand => { s.add_brand = ev.value.clone() }
+        .AddDetail => { s.add_detail = ev.value.clone() }
+        .AddCancel => { s.add_error = "" }
+        .AddSubmit => {
+            let nm = s.add_name.trim().clone()
+            if nm.is_empty() {
+                s.add_error = "Give the device a name."
+                cmds.prevent_default()
+                return true
+            }
+            s.add_error = ""
+            let kind = s.add_kind.clone()
+            let detail = if s.add_detail.trim().is_empty() { oc_core.default_detail(kind).clone() } else { s.add_detail.trim().clone() }
+            let id = "$kind-${s.epoch_ms.to_u64()}-${s.demo.devices.len()}"
+            let dev = oc_core.Device {
+                id: id.clone(),
+                name: nm.clone(),
+                kind: kind.clone(),
+                brand: s.add_brand.trim().clone(),
+                detail,
+                status: "online",
+            }
+            s.demo.devices.push(dev)
+            s.demo.archived = oc_core.archived_remove(s.demo.archived.clone(), id.clone())
+            s.add_kind = "tv"
+            s.add_name = ""
+            s.add_brand = ""
+            s.add_detail = ""
+            s.add_search = ""
+            persist(s, mut cmds)
+            set_toast(mut s, mut cmds, "$nm added.")
+            // No prevent_default: the dialog's method="dialog" form closes itself.
+        }
+        .RemoveDevice(idx) => {
+            if idx < s.demo.devices.len() {
+                let name = s.demo.devices[idx].name.clone()
+                let kept = Vec.with_capacity<oc_core.Device>(s.demo.devices.len() - 1u64)
+                for j in 0..s.demo.devices.len() {
+                    if j != idx {
+                        let x = s.demo.devices[j]
+                        kept.push(oc_core.Device { id: x.id.clone(), name: x.name.clone(), kind: x.kind.clone(), brand: x.brand.clone(), detail: x.detail.clone(), status: x.status.clone() })
+                    }
+                }
+                s.demo.devices = move kept
+                persist(s, mut cmds)
+                set_toast(mut s, mut cmds, "$name removed.")
+            }
+        }
+
+        // ── Shell ──────────────────────────────────────────────────────────
+        .SignOut => {
+            s.demo.account = Option.None
+            s.demo.signed_out = true
+            persist(s, mut cmds)
+        }
+        .CopyKey => {
+            let key = s.demo.license.key.clone()
+            if !key.is_empty() {
+                cmds.clipboard_write(key)
+                set_toast(mut s, mut cmds, "License key copied.")
+            }
+        }
+
+        // ── TV remote ──────────────────────────────────────────────────────
+        .TvSelect => {
+            let id = ev.value.trim().clone()
+            if has_tv(s.demo, id) {
+                s.selected_id = id.clone()
+                s.tv = oc_core.tv_state(s.demo, id)
+                s.tv_logs = []
+                s.ch_entry = ""
+            }
+        }
+        .TvAct(code) => {
+            if s.selected_id.is_empty() || !has_tv(s.demo, s.selected_id) { return true }
+            let t = oc_core.clone_tv(s.tv)
+            let line = ""
+            if code != 0u64 && !t.power {
+                s.tv_logs = push_log(s.tv_logs, "Standby · press power first")
+                return true
+            }
+            if code == 0u64 {
+                t.power = !t.power
+                line = if t.power { "Power on" } else { "Power off" }
+            } else if code == 1u64 {
+                t.input = input_next(t.input).clone()
+                t.app = ""
+                line = "Source → ${t.input}"
+            } else if code == 2u64 {
+                t.muted = !t.muted
+                line = if t.muted { "Mute on" } else { "Mute off" }
+            } else if code == 3u64 {
+                if t.volume < 100u64 { t.volume += 2u64 }
+                if t.volume > 100u64 { t.volume = 100u64 }
+                t.muted = false
+                line = "Volume → ${t.volume}"
+            } else if code == 4u64 {
+                t.volume = if t.volume <= 2u64 { 0u64 } else { t.volume - 2u64 }
+                t.muted = false
+                line = "Volume → ${t.volume}"
+            } else if code == 5u64 {
+                t.app = ""
+                s.ch_entry = ""
+                t.channel = if t.channel >= 999u64 { 1u64 } else { t.channel + 1u64 }
+                line = "Channel → ${channel_pad(t.channel)}"
+            } else if code == 6u64 {
+                t.app = ""
+                s.ch_entry = ""
+                t.channel = if t.channel <= 1u64 { 999u64 } else { t.channel - 1u64 }
+                line = "Channel → ${channel_pad(t.channel)}"
+            } else if code == 7u64 {
+                line = "Nav up"
+            } else if code == 8u64 {
+                line = "Nav down"
+            } else if code == 9u64 {
+                line = "Nav left"
+            } else if code == 10u64 {
+                line = "Nav right"
+            } else if code == 11u64 {
+                line = if t.app.is_empty() { "OK" } else { "Opened ${oc_core.lower_text(t.app)}" }
+            } else if code == 12u64 {
+                t.app = ""
+                line = "Back"
+            } else if code == 13u64 {
+                t.app = ""
+                t.channel = 1u64
+                line = "Home · channel → 001"
+            } else if code == 14u64 {
+                line = "Menu"
+            } else if code == 15u64 {
+                line = "Previous"
+            } else if code == 16u64 {
+                line = "Play / pause"
+            } else if code == 17u64 {
+                line = "Next"
+            } else if code == 18u64 {
+                t.subs = !t.subs
+                line = if t.subs { "Subtitles on" } else { "Subtitles off" }
+            } else if code == 19u64 {
+                line = "Magic remote ready · point and click"
+            }
+            s.tv = oc_core.clone_tv(t)
+            oc_core.set_tv_state(mut s.demo, s.selected_id, oc_core.clone_tv(t))
+            persist(s, mut cmds)
+            tv_log(mut s, mut cmds, line)
+        }
+        .TvApp(idx) => {
+            if s.selected_id.is_empty() || !has_tv(s.demo, s.selected_id) { return true }
+            let t = oc_core.clone_tv(s.tv)
+            if !t.power {
+                tv_log(mut s, mut cmds, "Standby · press power first")
+                return true
+            }
+            let app = app_name(idx).clone()
+            t.app = app.clone()
+            s.ch_entry = ""
+            s.tv = oc_core.clone_tv(t)
+            oc_core.set_tv_state(mut s.demo, s.selected_id, oc_core.clone_tv(t))
+            persist(s, mut cmds)
+            tv_log(mut s, mut cmds, "Opened ${oc_core.lower_text(app)}")
+        }
+
+        // ── Channels ───────────────────────────────────────────────────────
+        .ChDigit(k) => {
+            if s.ch_entry.len() < 3u64 {
+                s.ch_entry = "${s.ch_entry}${k}".clone()
+            }
+        }
+        .ChClear => { s.ch_entry = "" }
+        .ChBack => {
+            let n = s.ch_entry.len()
+            if n > 0u64 { s.ch_entry = s.ch_entry[0u64..(n - 1u64)].clone() }
+        }
+        .ChInput => { s.ch_text = ev.value.clone() }
+        .ChGo => {
+            cmds.prevent_default()
+            if s.selected_id.is_empty() || !has_tv(s.demo, s.selected_id) { return true }
+            let t = oc_core.clone_tv(s.tv)
+            if !t.power {
+                s.tv_logs = push_log(s.tv_logs, "Standby · press power first")
+                return true
+            }
+            let dev = pick_device(s.demo, s.selected_id.clone())
+            if !s.ch_entry.is_empty() {
+                let n = parse_num(s.ch_entry.clone(), 1u64)
+                if n < 1u64 { n = 1u64 }
+                if n > 999u64 { n = 999u64 }
+                t.channel = n
+                t.app = ""
+                s.ch_entry = ""
+                s.tv = oc_core.clone_tv(t)
+                oc_core.set_tv_state(mut s.demo, s.selected_id, oc_core.clone_tv(t))
+                persist(s, mut cmds)
+                s.tv_logs = push_log(s.tv_logs, "Channel → ${channel_pad(n)}")
+                return true
+            }
+            let text = s.ch_text.trim().clone()
+            if text.is_empty() {
+                s.tv_logs = push_log(s.tv_logs, "type digits for a channel, or text to send to the TV.")
+                return true
+            }
+            s.ch_text = ""
+            s.tv_logs = push_log(s.tv_logs, "Sent \"${text}\" to ${dev.name}.")
+        }
+        .ChApp(idx) => {
+            if s.selected_id.is_empty() || !has_tv(s.demo, s.selected_id) { return true }
+            let t = oc_core.clone_tv(s.tv)
+            if !t.power {
+                s.tv_logs = push_log(s.tv_logs, "Standby · press power first")
+                return true
+            }
+            let app = app_name(idx).clone()
+            t.app = app.clone()
+            s.ch_entry = ""
+            s.ch_text = ""
+            s.tv = oc_core.clone_tv(t)
+            oc_core.set_tv_state(mut s.demo, s.selected_id, oc_core.clone_tv(t))
+            persist(s, mut cmds)
+            s.tv_logs = push_log(s.tv_logs, "Opened ${oc_core.lower_text(app)}")
+        }
+
+        // ── Air conditioner ────────────────────────────────────────────────
+        .AcPower => {
+            s.demo.ac.on = !s.demo.ac.on
+            let on = s.demo.ac.on
+            persist(s, mut cmds)
+            set_toast(mut s, mut cmds, if on { "Air conditioner on." } else { "Air conditioner off." })
+        }
+        .AcDown => {
+            if !s.demo.ac.on { set_toast(mut s, mut cmds, "Standby · press power first."); return true }
+            if s.demo.ac.target > 16u64 { s.demo.ac.target -= 1u64 }
+            let target = s.demo.ac.target
+            persist(s, mut cmds)
+            set_toast(mut s, mut cmds, "Target ${target}°")
+        }
+        .AcUp => {
+            if !s.demo.ac.on { set_toast(mut s, mut cmds, "Standby · press power first."); return true }
+            if s.demo.ac.target < 30u64 { s.demo.ac.target += 1u64 }
+            let target = s.demo.ac.target
+            persist(s, mut cmds)
+            set_toast(mut s, mut cmds, "Target ${target}°")
+        }
+        .AcModeCycle => {
+            if !s.demo.ac.on { set_toast(mut s, mut cmds, "Standby · press power first."); return true }
+            let cur = s.demo.ac.mode.clone()
+            let next = if cur == "Cool" { "Heat" } else if cur == "Heat" { "Dry" } else if cur == "Dry" { "Fan" } else if cur == "Fan" { "Auto" } else { "Cool" }
+            s.demo.ac.mode = next.clone()
+            persist(s, mut cmds)
+            set_toast(mut s, mut cmds, "Mode $next")
+        }
+        .AcFanCycle => {
+            if !s.demo.ac.on { set_toast(mut s, mut cmds, "Standby · press power first."); return true }
+            let cur = s.demo.ac.fan.clone()
+            let next = if cur == "Auto" { "Low" } else if cur == "Low" { "Med" } else if cur == "Med" { "High" } else { "Auto" }
+            s.demo.ac.fan = next.clone()
+            persist(s, mut cmds)
+            set_toast(mut s, mut cmds, "Fan $next")
+        }
+        .AcTimer => {
+            if !s.demo.ac.on { set_toast(mut s, mut cmds, "Standby · press power first."); return true }
+            s.demo.ac.timer = !s.demo.ac.timer
+            let on = s.demo.ac.timer
+            persist(s, mut cmds)
+            set_toast(mut s, mut cmds, if on { "Timer on · 1 hour" } else { "Timer off" })
+        }
+        .AcSleep => {
+            if !s.demo.ac.on { set_toast(mut s, mut cmds, "Standby · press power first."); return true }
+            s.demo.ac.sleep = !s.demo.ac.sleep
+            let on = s.demo.ac.sleep
+            persist(s, mut cmds)
+            set_toast(mut s, mut cmds, if on { "Sleep on" } else { "Sleep off" })
+        }
+        .AcSwing => {
+            if !s.demo.ac.on { set_toast(mut s, mut cmds, "Standby · press power first."); return true }
+            s.demo.ac.swing = !s.demo.ac.swing
+            let on = s.demo.ac.swing
+            persist(s, mut cmds)
+            set_toast(mut s, mut cmds, if on { "Swing on" } else { "Swing off" })
+        }
+
+        // ── Omarchy laptop ─────────────────────────────────────────────────
+        .LapBright => {
+            if !laptop_guard(mut s, mut cmds) { return true }
+            let v = parse_num(ev.value, 23u64)
+            if v < 10u64 { v = 10u64 }
+            if v > 100u64 { v = 100u64 }
+            s.demo.laptop.brightness = v
+            persist(s, mut cmds)
+        }
+        .LapVol => {
+            if !laptop_guard(mut s, mut cmds) { return true }
+            let v = parse_num(ev.value, 45u64)
+            if v > 100u64 { v = 100u64 }
+            s.demo.laptop.volume = v
+            persist(s, mut cmds)
+        }
+        .LapToggle(i) => {
+            if !laptop_guard(mut s, mut cmds) { return true }
+            let label = "Type"
+            if i == 1u64 { label = "Audio" } else if i == 2u64 { label = "Mic" } else if i == 3u64 { label = "Air mouse" }
+            let on = false
+            if i == 0u64 { s.demo.laptop.typing = !s.demo.laptop.typing; on = s.demo.laptop.typing }
+            else if i == 1u64 { s.demo.laptop.audio = !s.demo.laptop.audio; on = s.demo.laptop.audio }
+            else if i == 2u64 { s.demo.laptop.mic = !s.demo.laptop.mic; on = s.demo.laptop.mic }
+            else if i == 3u64 { s.demo.laptop.air = !s.demo.laptop.air; on = s.demo.laptop.air }
+            persist(s, mut cmds)
+            set_toast(mut s, mut cmds, if on { "$label on" } else { "$label off" })
+        }
+        .LapFull => {
+            if !laptop_guard(mut s, mut cmds) { return true }
+            s.demo.laptop.full = !s.demo.laptop.full
+            let on = s.demo.laptop.full
+            persist(s, mut cmds)
+            set_toast(mut s, mut cmds, if on { "Fullscreen preview on · Esc to exit" } else { "Preview back in the panel" })
+        }
+        .LapDisconnect => {
+            s.demo.laptop.connected = false
+            s.demo.laptop.full = false
+            persist(s, mut cmds)
+            set_toast(mut s, mut cmds, "Laptop disconnected.")
+        }
+        .LapPair => {
+            s.demo.laptop.connected = true
+            persist(s, mut cmds)
+            set_toast(mut s, mut cmds, "Laptop paired again.")
+        }
+        .LapClick => {
+            if !laptop_guard(mut s, mut cmds) { return true }
+            let dev = pick_device(s.demo, s.selected_id.clone())
+            let nm = if dev.id.is_empty() { "the laptop".clone() } else { dev.name.clone() }
+            set_toast(mut s, mut cmds, "Click sent to $nm.")
+        }
+        .LapCast => {
+            if !laptop_guard(mut s, mut cmds) { return true }
+            let dev = pick_device(s.demo, s.selected_id.clone())
+            let nm = if dev.id.is_empty() { "the laptop".clone() } else { dev.name.clone() }
+            set_toast(mut s, mut cmds, "Casting to $nm.")
+        }
+        .LapScroll(dir) => {
+            if !laptop_guard(mut s, mut cmds) { return true }
+            if dir == 1u64 {
+                if s.demo.laptop.volume <= 95u64 { s.demo.laptop.volume += 5u64 } else { s.demo.laptop.volume = 100u64 }
+            } else {
+                if s.demo.laptop.volume >= 5u64 { s.demo.laptop.volume -= 5u64 } else { s.demo.laptop.volume = 0u64 }
+            }
+            let vol = s.demo.laptop.volume
+            persist(s, mut cmds)
+            let word = if dir == 1u64 { "down".clone() } else { "up".clone() }
+            set_toast(mut s, mut cmds, "Scrolled $word · volume ${vol}%")
+        }
+        .HostToggle => {
+            s.demo.host_connected = !s.demo.host_connected
+            let on = s.demo.host_connected
+            persist(s, mut cmds)
+            set_toast(mut s, mut cmds, if on { "Connected to omarchy.local." } else { "Oomarchy host disconnected." })
+        }
+        .LangPick(i) => {
+            let name = language_at(i)
+            s.demo.language = name.clone()
+            persist(s, mut cmds)
+            set_toast(mut s, mut cmds, "Language set to $name.")
+        }
+
+        // ── Account ────────────────────────────────────────────────────────
+        .PayRest => {
+            let today = today_of(s)
+            let amount = oc_core.pay_remaining(mut s.demo, today, s.epoch_ms)
+            if amount > 0u64 {
+                persist(s, mut cmds)
+                set_toast(mut s, mut cmds, "Paid €$amount — OmaControl is yours forever.")
+            }
+        }
+
+        // ── Settings ───────────────────────────────────────────────────────
+        .Language => {
+            s.demo.language = ev.value.trim().clone()
+            persist(s, mut cmds)
+            set_toast(mut s, mut cmds, "Language set to ${s.demo.language}.")
+        }
+        .Channel(k) => {
+            s.demo.channel = if k == 1u64 { "beta" } else { "stable" }
+            persist(s, mut cmds)
+        }
+        .CheckUpdates => {
+            let name = if s.demo.channel == "beta" { "Beta" } else { "Stable" }
+            persist(s, mut cmds)
+            set_toast(mut s, mut cmds, "You are on the latest $name build.")
+        }
+        .ResetDemo => {
+            let today = today_of(s)
+            let demo = oc_core.seed_demo(today, s.epoch_ms)
+            s.demo = demo
+            s.add_kind = "tv"
+            s.add_name = ""
+            s.add_brand = ""
+            s.add_detail = ""
+            s.add_error = ""
+            s.add_search = ""
+            s.ch_entry = ""
+            s.ch_text = ""
+            s.selected_id = ""
+            s.tv = oc_core.default_tv()
+            s.scanning = false
+            apply_theme_attr(mut cmds, "ristretto")
+            persist(s, mut cmds)
+            set_toast(mut s, mut cmds, "Demo data reset.")
+        }
+    }
+    true
+}

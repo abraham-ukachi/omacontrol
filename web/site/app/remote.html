@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>TV remote — OmaControl</title>
+  <meta name="theme-color" content="#2c2525">
+  <script>try{var s=JSON.parse(localStorage.getItem('omacontrol.demo.v1')||'{}');if(s.theme&&s.theme!=='ristretto')document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
+  <link rel="icon" type="image/png" href="../assets/omacontrol-icon.png">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../app.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="app-side">
+      <a class="brand app-brand" href="../index.html" aria-label="OmaControl — home">
+        <img class="brand__icon" src="../assets/omacontrol-icon.png" alt="" width="28" height="28">
+        <span class="brand__name">OmaControl</span>
+      </a>
+      <nav class="app-nav" aria-label="Console">
+        <a href="devices.html" data-page="devices"><span data-icon="devices"></span>Devices</a>
+        <a href="remote.html" data-page="remote"><span data-icon="remote"></span>TV remote</a>
+        <a href="channels.html" data-page="channels"><span data-icon="channels"></span>Channels</a>
+        <a href="ac.html" data-page="ac"><span data-icon="ac"></span>Air conditioner</a>
+        <a href="laptop.html" data-page="laptop"><span data-icon="laptop"></span>Oomarchy laptop</a>
+        <a href="account.html" data-page="account"><span data-icon="account"></span>Account &amp; license</a>
+        <a href="settings.html" data-page="settings"><span data-icon="settings"></span>Settings</a>
+      </nav>
+      <div class="app-side__foot">
+        <div class="plan-mini" id="planMini"></div>
+        <div class="user-mini" id="userMini"></div>
+        <a class="app-back" href="../index.html">← Back to site</a>
+      </div>
+    </aside>
+
+    <div class="app-body">
+      <main class="app-main">
+        <div class="scr">
+          <header class="scr-head">
+            <div class="scr-head__top">
+              <h1 id="tvTitle">Samsung TV</h1>
+              <span class="select-wrap"><select class="scr-switch" id="tvSelect" aria-label="Choose TV"></select></span>
+            </div>
+            <p class="scr-status">
+              <span class="dot" id="tvDot"></span>
+              <span id="tvStatus">Connected</span> · <span id="tvBrand">Samsung</span> · <span id="tvProto">Tizen · IR</span>
+            </p>
+          </header>
+
+          <div class="rc" id="remoteCard" role="group" aria-label="Remote control">
+            <div class="rc-row rc-row--4">
+              <button class="rc-btn" type="button" data-act="power" aria-label="Power"><span data-icon="power"></span></button>
+              <button class="rc-btn" type="button" data-act="source" aria-label="Source"><span data-icon="input"></span></button>
+              <button class="rc-btn" type="button" data-act="mute" aria-label="Mute"><span data-icon="mute"></span></button>
+              <button class="rc-btn rc-btn--on" type="button" data-act="apps" aria-label="Apps"><span data-icon="apps"></span></button>
+            </div>
+
+            <div class="dpad-ring" role="group" aria-label="Navigation">
+              <button class="dpad-seg dpad-seg--up" type="button" data-act="up" aria-label="Up"><span data-icon="chevron-up"></span></button>
+              <button class="dpad-seg dpad-seg--right" type="button" data-act="right" aria-label="Right"><span data-icon="chevron-right"></span></button>
+              <button class="dpad-seg dpad-seg--down" type="button" data-act="down" aria-label="Down"><span data-icon="chevron-down"></span></button>
+              <button class="dpad-seg dpad-seg--left" type="button" data-act="left" aria-label="Left"><span data-icon="chevron-left"></span></button>
+              <button class="dpad-ok" type="button" data-act="ok">OK</button>
+            </div>
+
+            <div class="rc-row rc-row--3">
+              <button class="rc-btn" type="button" data-act="back" aria-label="Back"><span data-icon="back"></span></button>
+              <button class="rc-btn" type="button" data-act="home" aria-label="Home"><span data-icon="home"></span></button>
+              <button class="rc-btn" type="button" data-act="menu" aria-label="Menu"><span data-icon="menu"></span></button>
+            </div>
+
+            <div class="rc-pad">
+              <div class="rc-rocker" role="group" aria-label="Volume">
+                <button type="button" data-act="vol-up" aria-label="Volume up">+</button>
+                <span>VOL</span>
+                <button type="button" data-act="vol-dn" aria-label="Volume down">−</button>
+              </div>
+              <div class="rc-mid">
+                <div class="rc-row rc-row--3">
+                  <button class="rc-btn" type="button" data-act="prev" aria-label="Previous"><span data-icon="prev"></span></button>
+                  <button class="rc-btn" type="button" data-act="play" aria-label="Play or pause"><span data-icon="play"></span></button>
+                  <button class="rc-btn" type="button" data-act="next" aria-label="Next"><span data-icon="next"></span></button>
+                </div>
+                <div class="rc-row rc-row--3">
+                  <button class="rc-btn" type="button" data-act="sub" aria-label="Subtitles"><span data-icon="subs"></span></button>
+                  <button class="rc-btn" type="button" data-act="wand" aria-label="Magic remote"><span data-icon="wand"></span></button>
+                  <a class="rc-btn rc-btn--num" id="numLink" href="channels.html" aria-label="Open channels and number pad">123</a>
+                </div>
+              </div>
+              <div class="rc-rocker" role="group" aria-label="Channel">
+                <button type="button" data-act="ch-up" aria-label="Channel up">+</button>
+                <span>CH</span>
+                <button type="button" data-act="ch-dn" aria-label="Channel down">−</button>
+              </div>
+            </div>
+          </div>
+
+          <p class="rc-hint" id="rcHint" role="status" aria-live="polite">Arrow keys, Enter, + and − drive the remote.</p>
+        </div>
+      </main>
+    </div>
+
+    <nav class="app-tabs" aria-label="App">
+      <a href="devices.html" data-page="devices"><span data-icon="devices"></span><span>Devices</span></a>
+      <a href="remote.html" data-page="remote"><span data-icon="remote"></span><span>Remote</span></a>
+      <a href="channels.html" data-page="channels"><span data-icon="channels"></span><span>Channels</span></a>
+      <a href="settings.html" data-page="settings"><span data-icon="settings"></span><span>Settings</span></a>
+    </nav>
+  </div>
+
+  <script src="../oc.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      var state = OC.initApp("remote");
+      if (!state) return;
+
+      var card = document.getElementById("remoteCard");
+      var hintEl = document.getElementById("rcHint");
+      var tvs = (state.devices || []).filter(function (d) { return (d.kind === "tv" || d.kind === "ir") && !d.archived; });
+
+      if (!tvs.length) {
+        card.outerHTML =
+          '<div class="dev-empty"><p>No TV paired yet. Add a TV on the Devices screen, then come back here.</p>' +
+          '<a class="abtn abtn--cream" href="devices.html">Go to devices</a></div>';
+        return;
+      }
+
+      var params = new URLSearchParams(location.search);
+      var id = params.get("id");
+      if (!tvs.some(function (t) { return t.id === id; })) id = tvs[0].id;
+
+      var selectEl = document.getElementById("tvSelect");
+      tvs.forEach(function (dev) {
+        var opt = document.createElement("option");
+        opt.value = dev.id;
+        opt.textContent = dev.name;
+        selectEl.appendChild(opt);
+      });
+      selectEl.value = id;
+
+      var titleEl = document.getElementById("tvTitle");
+      var dotEl = document.getElementById("tvDot");
+      var statusEl = document.getElementById("tvStatus");
+      var brandEl = document.getElementById("tvBrand");
+      var protoEl = document.getElementById("tvProto");
+      var numLink = document.getElementById("numLink");
+      var INPUTS = ["HDMI 1", "HDMI 2", "HDMI 3", "TV"];
+      var HINT_DEFAULT = "Arrow keys, Enter, + and − drive the remote.";
+
+      function device() {
+        return tvs.filter(function (t) { return t.id === id; })[0];
+      }
+
+      function tstate() {
+        if (!state.tv || typeof state.tv !== "object") state.tv = {};
+        if (!state.tv[id]) {
+          state.tv[id] = { power: true, channel: 42, volume: 20, muted: false, input: "HDMI 1", app: "", sub: false };
+        }
+        var t = state.tv[id];
+        if (typeof t.power !== "boolean") t.power = true;
+        if (typeof t.channel !== "number") t.channel = 42;
+        if (typeof t.volume !== "number") t.volume = 20;
+        if (typeof t.muted !== "boolean") t.muted = false;
+        if (!t.input) t.input = "HDMI 1";
+        if (typeof t.app !== "string") t.app = "";
+        if (typeof t.sub !== "boolean") t.sub = false;
+        return t;
+      }
+
+      function pad(n) { return n < 10 ? "00" + n : n < 100 ? "0" + n : String(n); }
+
+      function hint(msg) {
+        hintEl.textContent = msg;
+      }
+
+      function render() {
+        var t = tstate();
+        var dev = device();
+        titleEl.textContent = dev.name;
+        brandEl.textContent = dev.brand || "TV";
+        protoEl.textContent = dev.proto || dev.detail || "Wi-Fi";
+        statusEl.textContent = t.power ? "Connected" : "Standby";
+        dotEl.classList.toggle("dot--off", !t.power);
+        numLink.href = "channels.html?id=" + encodeURIComponent(id);
+      }
+
+      function act(name, app) {
+        var t = tstate();
+        if (name !== "power" && !t.power) {
+          hint("Standby · press power first");
+          return;
+        }
+        switch (name) {
+          case "power":
+            t.power = !t.power;
+            hint(t.power ? "Power on" : "Power off");
+            break;
+          case "source":
+            t.input = INPUTS[(INPUTS.indexOf(t.input) + 1) % INPUTS.length];
+            hint("Source → " + t.input);
+            break;
+          case "mute":
+            t.muted = !t.muted;
+            hint(t.muted ? "Mute on" : "Mute off");
+            break;
+          case "vol-up":
+            t.volume = Math.min(100, t.volume + 2);
+            t.muted = false;
+            hint("Volume → " + t.volume);
+            break;
+          case "vol-dn":
+            t.volume = Math.max(0, t.volume - 2);
+            t.muted = false;
+            hint("Volume → " + t.volume);
+            break;
+          case "ch-up":
+            t.app = "";
+            t.channel = t.channel >= 999 ? 1 : t.channel + 1;
+            hint("Channel → " + pad(t.channel));
+            break;
+          case "ch-dn":
+            t.app = "";
+            t.channel = t.channel <= 1 ? 999 : t.channel - 1;
+            hint("Channel → " + pad(t.channel));
+            break;
+          case "up":
+          case "down":
+          case "left":
+          case "right":
+            hint("Nav " + name);
+            break;
+          case "ok":
+            hint(t.app ? "Opened " + t.app : "OK");
+            break;
+          case "back":
+            t.app = "";
+            hint("Back");
+            break;
+          case "home":
+            t.app = "";
+            t.channel = 1;
+            hint("Home · channel → 001");
+            break;
+          case "menu":
+            hint("Menu");
+            break;
+          case "prev":
+            hint("Previous");
+            break;
+          case "play":
+            hint("Play / pause");
+            break;
+          case "next":
+            hint("Next");
+            break;
+          case "sub":
+            t.sub = !t.sub;
+            hint(t.sub ? "Subtitles on" : "Subtitles off");
+            break;
+          case "wand":
+            hint("Magic remote ready · point and click");
+            break;
+          case "app":
+            t.app = app;
+            hint("Opened " + String(app).toLowerCase());
+            break;
+        }
+        OC.save(state);
+        render();
+      }
+
+      function flash(name) {
+        var btn = card.querySelector('[data-act="' + name + '"]');
+        if (!btn) return;
+        btn.classList.add("is-pressed");
+        window.setTimeout(function () { btn.classList.remove("is-pressed"); }, 140);
+      }
+
+      card.addEventListener("click", function (event) {
+        var btn = event.target.closest("[data-act]");
+        if (!btn) return;
+        act(btn.getAttribute("data-act"), btn.getAttribute("data-app"));
+      });
+
+      document.addEventListener("keydown", function (event) {
+        if (event.metaKey || event.ctrlKey || event.altKey) return;
+        var tag = event.target && event.target.tagName ? event.target.tagName : "";
+        if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+
+        var map = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
+        var name = map[event.key];
+        if (name) {
+          event.preventDefault();
+          act(name);
+          flash(name);
+          return;
+        }
+        if (event.key === "+" || event.key === "=") {
+          act("vol-up"); flash("vol-up");
+        } else if (event.key === "-") {
+          act("vol-dn"); flash("vol-dn");
+        } else if (event.key === "Enter" && tag !== "BUTTON" && tag !== "A" && tag !== "SUMMARY") {
+          act("ok"); flash("ok");
+        }
+      });
+
+      selectEl.addEventListener("change", function () {
+        id = selectEl.value;
+        hint(HINT_DEFAULT);
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

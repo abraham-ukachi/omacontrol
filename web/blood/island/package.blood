@@ -1,0 +1,13 @@
+/// Interactive OmaControl pages and widgets, compiled to a zero-import wasm32 module.
+Package {
+    name: "omacontrol_island"
+    src: "."
+    entry: "omacontrol_island.root"
+    deps: [
+        Dep { name: "web", caps: [] }
+        Dep { name: "oc_core", caps: [] }
+    ]
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["bw_*"] }
+}

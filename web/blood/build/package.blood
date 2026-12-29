@@ -1,0 +1,14 @@
+/// Native static-site builder: renders every OmaControl page with Blood + web_build.
+Package {
+    name: "omacontrol_web"
+    src: "."
+    entry: "omacontrol_web.main"
+    deps: [
+        Dep { name: "web", caps: [] }
+        Dep { name: "web_build", caps: [.Fs, .Stdio] }
+        Dep { name: "oc_core", caps: [] }
+        Dep { name: "omacontrol_island", caps: [] }
+    ]
+    caps: [.Fs, .Stdio, .Env]
+    test_caps: []
+}

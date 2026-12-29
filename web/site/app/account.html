@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Account &amp; license — OmaControl</title>
+  <meta name="theme-color" content="#2c2525">
+  <script>try{var s=JSON.parse(localStorage.getItem('omacontrol.demo.v1')||'{}');if(s.theme&&s.theme!=='ristretto')document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
+  <link rel="icon" type="image/png" href="../assets/omacontrol-icon.png">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../app.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="app-side">
+      <a class="brand app-brand" href="../index.html" aria-label="OmaControl — home">
+        <img class="brand__icon" src="../assets/omacontrol-icon.png" alt="" width="28" height="28">
+        <span class="brand__name">OmaControl</span>
+      </a>
+      <nav class="app-nav" aria-label="Console">
+        <a href="devices.html" data-page="devices"><span data-icon="devices"></span>Devices</a>
+        <a href="remote.html" data-page="remote"><span data-icon="remote"></span>TV remote</a>
+        <a href="channels.html" data-page="channels"><span data-icon="channels"></span>Channels</a>
+        <a href="ac.html" data-page="ac"><span data-icon="ac"></span>Air conditioner</a>
+        <a href="laptop.html" data-page="laptop"><span data-icon="laptop"></span>Oomarchy laptop</a>
+        <a href="account.html" data-page="account"><span data-icon="account"></span>Account &amp; license</a>
+        <a href="settings.html" data-page="settings"><span data-icon="settings"></span>Settings</a>
+      </nav>
+      <div class="app-side__foot">
+        <div class="plan-mini" id="planMini"></div>
+        <div class="user-mini" id="userMini"></div>
+        <a class="app-back" href="../index.html">← Back to site</a>
+      </div>
+    </aside>
+
+    <div class="app-body">
+      <header class="app-top">
+        <div class="app-mobile-head">
+          <a class="brand" href="../index.html" aria-label="OmaControl — home">
+            <img class="brand__icon" src="../assets/omacontrol-icon.png" alt="" width="26" height="26">
+            <span class="brand__name">OmaControl</span>
+          </a>
+          <div class="app-actions">
+            <a class="icon-btn" href="settings.html" aria-label="Back to settings"><span data-icon="chevron-left"></span></a>
+          </div>
+        </div>
+        <div class="app-top__inner">
+          <div>
+            <p class="app-eyebrow">Account</p>
+            <h1>Account &amp; license</h1>
+          </div>
+        </div>
+      </header>
+
+      <main class="app-main">
+        <div class="acct-grid">
+          <div class="acct-stack">
+            <section class="panel panel--accent" id="licensePanel" aria-labelledby="licTitle"></section>
+
+            <section class="panel" aria-labelledby="histTitle">
+              <div class="panel__head">
+                <h2 id="histTitle">Payment history</h2>
+                <span class="chip" id="histCount">2 payments</span>
+              </div>
+              <ul class="pay-hist" id="payHist"></ul>
+            </section>
+          </div>
+
+          <div class="acct-stack">
+            <section class="panel" aria-labelledby="profileTitle">
+              <h2 id="profileTitle">Profile</h2>
+              <div class="profile-row">
+                <span class="avatar" id="acctAvatar" aria-hidden="true">AR</span>
+                <div>
+                  <strong id="acctName">Alex Rivera</strong>
+                  <small id="acctEmail">alex@omacontrol.app</small>
+                </div>
+              </div>
+              <p class="panel__text">Your license is tied to this account. Sign in on Android, iOS or Linux and OmaControl unlocks itself.</p>
+              <button class="btn btn--outline btn--block" type="button" data-signout>Sign out</button>
+            </section>
+
+            <section class="panel" aria-labelledby="devTitle">
+              <div class="panel__head">
+                <h2 id="devTitle">Devices</h2>
+                <a class="btn btn--outline btn--sm" href="devices.html">Manage</a>
+              </div>
+              <p class="panel__text" id="acctDevices"></p>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <nav class="app-tabs" aria-label="App">
+      <a href="devices.html" data-page="devices"><span data-icon="devices"></span><span>Devices</span></a>
+      <a href="remote.html" data-page="remote"><span data-icon="remote"></span><span>Remote</span></a>
+      <a href="channels.html" data-page="channels"><span data-icon="channels"></span><span>Channels</span></a>
+      <a href="settings.html" data-page="settings"><span data-icon="settings"></span><span>Settings</span></a>
+    </nav>
+  </div>
+
+  <script src="../oc.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      var state = OC.initApp("account");
+      if (!state) return;
+
+      var licensePanel = document.getElementById("licensePanel");
+      var payHist = document.getElementById("payHist");
+      var histCount = document.getElementById("histCount");
+
+      function paymentsText(p) {
+        if (p.months === 1) return "One payment";
+        if (p.last === p.monthly) return p.months + " × " + OC.euro(p.monthly);
+        return p.pays.map(OC.euro).join(" + ");
+      }
+
+      function scheduleOf(monthly) {
+        var pays = OC.schedule(monthly);
+        return { monthly: monthly, months: pays.length, last: pays[pays.length - 1], pays: pays };
+      }
+
+      function renderLicense() {
+        var i = OC.info(state);
+        var html = "";
+
+        if (i.status === "monthly") {
+          var schedHtml = i.schedule.map(function (amt, idx) {
+            var cls = idx < i.paidCount ? "sched--paid" : (idx === i.paidCount ? "sched--next" : "sched--todo");
+            var label = idx < i.paidCount ? "Paid ✓" : (idx === i.paidCount ? "Next" : "M" + (idx + 1));
+            return '<li class="sched ' + cls + '"><span class="sched__n">' + label + '</span><span class="sched__amt">' + OC.euro(amt) + "</span></li>";
+          }).join("");
+
+          html =
+            '<div class="panel__head"><div><p class="panel__label">Your license</p><h2 id="licTitle">You are paying it off.</h2></div><span class="chip chip--ok">Pay at your pace</span></div>' +
+            '<div class="meter meter--lg" role="progressbar" aria-valuemin="0" aria-valuemax="24" aria-valuenow="' + i.paid + '" aria-label="Paid so far"><span style="width:' + i.percent + '%"></span></div>' +
+            '<div class="big-nums">' +
+              '<div class="big-num"><span>Paid</span><strong>' + OC.euro(i.paid) + "</strong></div>" +
+              '<div class="big-num"><span>Goal</span><strong>€24</strong></div>' +
+              '<div class="big-num"><span>Left</span><strong>' + OC.euro(i.remaining) + "</strong></div>" +
+            "</div>" +
+            '<ol class="schedule" aria-label="Payment schedule">' + schedHtml + "</ol>" +
+            '<p class="panel__text">Next payment: <strong>' + OC.euro(i.nextAmount) + "</strong> on <strong>" + OC.date(i.nextDate) + "</strong>. After that, billing stops by itself and this license becomes lifetime.</p>" +
+            '<button class="btn btn--primary btn--block" type="button" id="payRest">Pay the remaining ' + OC.euro(i.remaining) + " now</button>" +
+            '<a class="btn btn--outline btn--block" href="../pricing.html">See other plans</a>';
+        } else if (i.status === "lifetime") {
+          html =
+            '<div class="panel__head"><div><p class="panel__label">Your license</p><h2 id="licTitle">You own OmaControl.</h2></div><span class="chip chip--ok">Lifetime</span></div>' +
+            '<p class="panel__text">Paid in full. No renewals, no ads, yours forever.</p>' +
+            '<div class="key-box"><div><p class="panel__label">License key</p><code id="licKey">' + OC.esc(i.key) + "</code></div>" +
+            '<button class="btn btn--outline btn--sm" type="button" id="copyKey">' + OC.icon("copy") + " Copy</button></div>" +
+            '<p class="panel__text">Linked to <strong>' + OC.esc(state.account.email) + "</strong>. Sign in on Android, iOS or Linux to unlock the app.</p>" +
+            '<a class="btn btn--outline btn--block" href="../pricing.html">Compare plans</a>';
+        } else if (i.status === "trial") {
+          html =
+            '<div class="panel__head"><div><p class="panel__label">Your license</p><h2 id="licTitle">Your free month is running.</h2></div><span class="chip">Free trial</span></div>' +
+            '<div class="meter meter--lg" role="progressbar" aria-valuemin="0" aria-valuemax="30" aria-valuenow="' + (30 - i.daysLeft) + '" aria-label="Trial days used"><span style="width:' + i.percent + '%"></span></div>' +
+            '<div class="big-nums">' +
+              '<div class="big-num"><span>Days left</span><strong>' + i.daysLeft + "</strong></div>" +
+              '<div class="big-num"><span>Plan</span><strong>Trial</strong></div>' +
+              '<div class="big-num"><span>Ads</span><strong>Off</strong></div>' +
+            "</div>" +
+            '<p class="panel__text">Every feature is open, with no ads. On day 31 the app keeps working with ads, or you can start a plan and own it forever.</p>' +
+            '<a class="btn btn--primary btn--block" href="../pricing.html">See plans</a>';
+        } else {
+          html =
+            '<div class="panel__head"><div><p class="panel__label">Your license</p><h2 id="licTitle">Free with ads.</h2></div><span class="chip chip--warn">Ads on</span></div>' +
+            '<p class="panel__text">The app still works. Ads show several times a day. Start any plan and ads stop for good.</p>' +
+            '<a class="btn btn--primary btn--block" href="../pricing.html">Stop the ads</a>';
+        }
+
+        licensePanel.innerHTML = html;
+      }
+
+      function renderHistory() {
+        var i = OC.info(state);
+        var pays = (state.license && state.license.payments) || [];
+        var rows = [];
+
+        if (pays.length) {
+          var running = 0;
+          pays.forEach(function (p, idx) {
+            running += p.amount;
+            var label;
+            if (i.status === "lifetime" && pays.length === 1) label = "Lifetime license";
+            else if (running >= 24) label = "Monthly payment · final payment";
+            else label = "Monthly payment · " + (idx === 0 ? "first payment" : "payment " + (idx + 1));
+            rows.push(
+              '<li><div><small>' + label + "</small>" + OC.esc(OC.date(p.at)) + "</div><strong>" + OC.euro(p.amount) + "</strong></li>"
+            );
+          });
+          if (i.status === "monthly") {
+            rows.push(
+              '<li class="is-next"><div><small>Scheduled · last payment, billing then stops</small>' + OC.esc(OC.date(i.nextDate)) + "</div><strong>" + OC.euro(i.nextAmount) + "</strong></li>"
+            );
+          }
+          histCount.textContent = pays.length + (pays.length === 1 ? " payment" : " payments");
+        } else {
+          rows.push('<li><div><small>No payments yet</small>Start a plan when your trial ends.</div><strong class="muted">—</strong></li>');
+          histCount.textContent = "No payments";
+        }
+        payHist.innerHTML = rows.join("");
+      }
+
+      function renderProfile() {
+        var a = state.account;
+        document.getElementById("acctAvatar").textContent = OC.initials(a.name);
+        document.getElementById("acctName").textContent = a.name;
+        document.getElementById("acctEmail").textContent = a.email;
+        var devices = state.devices || [];
+        document.getElementById("acctDevices").textContent = devices.length
+          ? devices.length + (devices.length === 1 ? " device: " : " devices: ") + devices.map(function (d) { return d.name; }).join(", ") + "."
+          : "No devices yet. Add one on the Devices page.";
+      }
+
+      function renderAll() {
+        renderLicense();
+        renderHistory();
+        renderProfile();
+      }
+
+      licensePanel.addEventListener("click", function (event) {
+        var pay = event.target.closest("#payRest");
+        if (pay) {
+          var before = OC.info(state);
+          OC.payRemaining(state);
+          OC.save(state);
+          renderAll();
+          OC.fillShell(state);
+          OC.toast("Paid " + OC.euro(before.remaining) + " — OmaControl is yours forever.");
+          return;
+        }
+        var copy = event.target.closest("#copyKey");
+        if (copy) {
+          var key = document.getElementById("licKey").textContent;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(key).then(function () {
+              OC.toast("License key copied.");
+            }, function () {
+              OC.toast("Could not copy. Select the key and copy it.");
+            });
+          } else {
+            OC.toast("Select the key and copy it.");
+          }
+        }
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

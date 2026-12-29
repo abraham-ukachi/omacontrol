@@ -1,0 +1,1073 @@
+/// Console pages: air conditioner, Oomarchy laptop, account & license, settings.
+namespace omacontrol_island
+
+// ── Air conditioner ────────────────────────────────────────────────────────
+
+fn body_ac(s: State, mut v: web.View<Msg>) {
+    let dev = pick_device(s.demo, s.selected_id.clone())
+    let has_ac = !dev.id.is_empty()
+    let a = oc_core.clone_ac(s.demo.ac)
+    let proto_txt = if dev.detail.is_empty() { "IR".clone() } else { dev.detail.clone() }
+    let dot_cls = if a.on { "dot".clone() } else { "dot dot--off".clone() }
+    let status_txt = "Off".clone()
+    if a.on {
+        status_txt = "${a.mode} · fan ${a.fan}".clone()
+        if a.timer { status_txt = "${status_txt} · timer".clone() }
+        if a.sleep { status_txt = "${status_txt} · sleep".clone() }
+    }
+    let big_cls = if a.on { "ac-big".clone() } else { "ac-big is-off".clone() }
+    let power_cls = if a.on { "abtn abtn--cream".clone() } else { "abtn".clone() }
+    let name_txt = if has_ac { dev.name.clone() } else { "Air conditioner".clone() }
+
+    v.main_el { v =>
+        v.class("app-main")
+        v.div { v =>
+            v.class("scr")
+            v.id("acScreen")
+            v.header { v =>
+                v.class("scr-head scr-head--back")
+                v.a("devices.html", { v =>
+                    v.class("round-btn")
+                    v.aria_label("Back to devices")
+                    icon(mut v, "chevron-left")
+                })
+                v.div { v =>
+                    v.h1 { v => v.id("acName"); v.text(name_txt.clone()) }
+                    v.p { v =>
+                        v.class("scr-status")
+                        v.span { v => v.class(dot_cls.clone()); v.id("acDot") }
+                        v.span { v => v.id("acProto"); v.text(proto_txt.clone()) }
+                    }
+                }
+            }
+            if !has_ac {
+                v.div { v =>
+                    v.class("dev-empty")
+                    v.p { v => v.text("No air conditioner paired yet. Add an AC on the Devices screen. Phones with an IR blaster can control it.") }
+                    v.a("devices.html", { v => v.class("abtn abtn--cream"); v.text("Go to devices") })
+                }
+            } else {
+                v.p { v => v.class("ac-line"); v.id("acStatus"); v.text(status_txt.clone()) }
+                v.p { v =>
+                    v.class(big_cls.clone())
+                    v.id("acBig")
+                    v.attr("role", "status")
+                    v.attr("aria-live", "polite")
+                    v.aria_label("${a.target} degrees")
+                    v.span { v => v.id("acTemp"); v.text("${a.target}") }
+                    v.span { v => v.class("ac-deg"); v.aria_hidden(); v.text("°") }
+                }
+                v.div { v =>
+                    v.class("ac-row3")
+                    v.attr("role", "group")
+                    v.aria_label("Power, mode and fan")
+                    v.button { v =>
+                        v.class(power_cls.clone())
+                        v.type_attr("button")
+                        v.id("acPower")
+                        v.aria_label("Power")
+                        v.attr("aria-pressed", if a.on { "true" } else { "false" })
+                        v.on_click(.AcPower)
+                        v.span { v => v.aria_hidden(); icon(mut v, "power") }
+                    }
+                    v.button { v =>
+                        v.class("ac-mode")
+                        v.type_attr("button")
+                        v.id("acMode")
+                        v.aria_label("Mode: ${a.mode}. Tap for next mode.")
+                        v.on_click(.AcModeCycle)
+                        v.span { v => v.id("acModeTxt"); v.text(a.mode.clone()) }
+                    }
+                    v.button { v =>
+                        v.class("ac-fan")
+                        v.type_attr("button")
+                        v.id("acFan")
+                        v.aria_label("Fan speed: ${a.fan}. Tap for next speed.")
+                        v.on_click(.AcFanCycle)
+                        v.span { v => v.aria_hidden(); icon(mut v, "fan") }
+                    }
+                }
+                v.div { v =>
+                    v.class("ac-plusminus")
+                    v.button { v =>
+                        v.class("ac-step")
+                        v.type_attr("button")
+                        v.id("acDown")
+                        v.aria_label("Lower temperature")
+                        v.bool_attr("disabled", !a.on || a.target <= 16u64)
+                        v.on_click(.AcDown)
+                        v.text("−")
+                    }
+                    v.button { v =>
+                        v.class("ac-step")
+                        v.type_attr("button")
+                        v.id("acUp")
+                        v.aria_label("Raise temperature")
+                        v.bool_attr("disabled", !a.on || a.target >= 30u64)
+                        v.on_click(.AcUp)
+                        v.text("+")
+                    }
+                }
+                v.div { v =>
+                    v.class("ac-row3 ac-row3--sm")
+                    v.attr("role", "group")
+                    v.aria_label("Comfort")
+                    v.button { v =>
+                        v.class("dot-flag")
+                        v.type_attr("button")
+                        v.id("acTimer")
+                        v.aria_label("Timer")
+                        v.attr("aria-pressed", if a.timer { "true" } else { "false" })
+                        v.on_click(.AcTimer)
+                        v.span { v => v.aria_hidden(); icon(mut v, "timer") }
+                    }
+                    v.button { v =>
+                        v.class("dot-flag")
+                        v.type_attr("button")
+                        v.id("acSleep")
+                        v.aria_label("Sleep")
+                        v.attr("aria-pressed", if a.sleep { "true" } else { "false" })
+                        v.on_click(.AcSleep)
+                        v.span { v => v.aria_hidden(); icon(mut v, "moon") }
+                    }
+                    v.button { v =>
+                        v.class("dot-flag")
+                        v.type_attr("button")
+                        v.id("acSwing")
+                        v.aria_label("Swing")
+                        v.attr("aria-pressed", if a.swing { "true" } else { "false" })
+                        v.on_click(.AcSwing)
+                        v.span { v => v.aria_hidden(); icon(mut v, "swing") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ── Oomarchy laptop ────────────────────────────────────────────────────────
+
+fn lap_tool(label: str, ic: str, idx: u64, aria: str, on: bool, mut v: web.View<Msg>) {
+    v.button { v =>
+        v.class("tool")
+        v.type_attr("button")
+        v.data("t", label)
+        v.aria_label(aria)
+        v.attr("aria-pressed", if on { "true" } else { "false" })
+        v.on_click(.LapToggle(idx))
+        v.span { v =>
+            v.class("tool__ic")
+            v.aria_hidden()
+            icon(mut v, ic)
+        }
+        v.span { v => v.text(label) }
+    }
+}
+
+fn body_laptop(s: State, mut v: web.View<Msg>) {
+    let dev = pick_device(s.demo, s.selected_id.clone())
+    let has_lap = !dev.id.is_empty()
+    let l = oc_core.clone_laptop(s.demo.laptop)
+    let dot_cls = if l.connected { "dot".clone() } else { "dot dot--off".clone() }
+    let chip_txt = if l.connected { "Connected".clone() } else { "Disconnected".clone() }
+    let fps_txt = if l.connected { "8 fps".clone() } else { "0 fps".clone() }
+    let mirror_cls = "mirror".clone()
+    if !l.connected { mirror_cls = "mirror is-off".clone() } else if l.full { mirror_cls = "mirror is-full".clone() }
+    let bright_fill = oc_core.percent_2(l.brightness - 10u64, 90u64)
+    let name_txt = if has_lap { dev.name.clone() } else { "Oomarchy".clone() }
+    let audio_txt = if l.audio { "on".clone() } else { "off".clone() }
+    let mic_txt = if l.mic { "on".clone() } else { "off".clone() }
+
+    v.main_el { v =>
+        v.class("app-main")
+        v.div { v =>
+            v.class("scr scr--wide")
+            v.id("laptopScreen")
+            v.header { v =>
+                v.class("scr-head scr-head--back")
+                v.a("devices.html", { v =>
+                    v.class("round-btn")
+                    v.aria_label("Back to devices")
+                    icon(mut v, "chevron-left")
+                })
+                v.div { v =>
+                    v.h1 { v => v.id("lapName"); v.text(name_txt.clone()) }
+                    v.p { v =>
+                        v.class("scr-status")
+                        v.span { v => v.class(dot_cls.clone()); v.id("lapDot") }
+                        v.span { v => v.id("lapChip"); v.text(chip_txt.clone()) }
+                        v.text(" · ")
+                        v.span { v => v.id("lapFps"); v.text(fps_txt.clone()) }
+                    }
+                }
+            }
+            if !has_lap {
+                v.div { v =>
+                    v.class("dev-empty")
+                    v.p { v => v.text("No Omarchy laptop paired yet. Add your laptop on the Devices screen, then pair it here.") }
+                    v.a("devices.html", { v => v.class("abtn abtn--cream"); v.text("Go to devices") })
+                }
+            } else {
+                v.section { v =>
+                    v.class(mirror_cls.clone())
+                    v.id("lapMirror")
+                    v.aria_label("Live preview of the laptop screen")
+                    v.div { v =>
+                        v.class("mirror__shot")
+                        v.aria_hidden()
+                        v.div { v =>
+                            v.class("mirror__bar")
+                            v.custom("i", { v => () })
+                            v.span { v => v.text("omarchy") }
+                            v.span { v => v.text("ristretto") }
+                        }
+                        v.div { v =>
+                            v.class("mirror__desk")
+                            v.div { v =>
+                                v.class("mirror__win")
+                                v.pre { v =>
+                                    v.span { v => v.class("t-accent"); v.text("~") }
+                                    v.text(" $$ omarchy theme current\n")
+                                    v.span { v => v.class("t-strong"); v.text("ristretto") }
+                                    v.text("\n\n")
+                                    v.span { v => v.class("t-accent"); v.text("~") }
+                                    v.text(" $$ omacontrol status\npaired · ")
+                                    v.span { v => v.class("t-ok"); v.text("connected") }
+                                    v.text("\nscreen · 1920×1080\nbrightness · ")
+                                    v.span { v => v.id("miniBright"); v.text("${l.brightness}") }
+                                    v.text("%\naudio · ")
+                                    v.span { v =>
+                                        if l.audio { v.class("t-ok") }
+                                        v.id("miniAudio")
+                                        v.text(audio_txt.clone())
+                                    }
+                                    v.text("\nmic · $mic_txt")
+                                }
+                            }
+                            v.div { v =>
+                                v.class("mirror__win")
+                                v.pre { v =>
+                                    v.span { v => v.class("t-strong"); v.text("Oomarchy") }
+                                    v.text("\n──────────\n~/Music\n~/Pictures\n~/Downloads\nnotes.md\nscreenshots/\n\n")
+                                    v.span { v => v.class("t-accent"); v.text("devices") }
+                                    v.text("\n192.168.1.110\n\n")
+                                    v.span { v => v.class("t-accent"); v.text("trackpad") }
+                                    v.text("\n2-finger scroll")
+                                }
+                            }
+                        }
+                    }
+                    v.div { v =>
+                        v.class("mirror__tools")
+                        v.button { v =>
+                            v.class("round-btn round-btn--glass")
+                            v.type_attr("button")
+                            v.id("lapCast")
+                            v.aria_label("Cast to laptop")
+                            v.title_attr("Cast")
+                            v.on_click(.LapCast)
+                            v.span { v => v.aria_hidden(); icon(mut v, "cast") }
+                        }
+                        v.button { v =>
+                            v.class("round-btn round-btn--glass")
+                            v.type_attr("button")
+                            v.id("lapFull")
+                            v.aria_label(if l.full { "Exit fullscreen preview" } else { "Fullscreen preview" })
+                            v.attr("aria-pressed", if l.full { "true" } else { "false" })
+                            v.title_attr("Fullscreen preview")
+                            v.on_click(.LapFull)
+                            v.span { v => v.aria_hidden(); icon(mut v, "expand") }
+                        }
+                    }
+                    v.div { v =>
+                        v.class("mirror__off")
+                        v.p { v => v.text("Laptop disconnected.") }
+                        v.button { v =>
+                            v.class("abtn abtn--cream")
+                            v.type_attr("button")
+                            v.id("lapPair")
+                            v.on_click(.LapPair)
+                            v.text("Pair again")
+                        }
+                    }
+                }
+                v.div { v =>
+                    v.class("lap-tools")
+                    v.attr("role", "group")
+                    v.aria_label("Phone as laptop input")
+                    lap_tool("Type", "keyboard", 0u64, "Type", l.typing, mut v)
+                    lap_tool("Audio", "speaker", 1u64, "Audio", l.audio, mut v)
+                    lap_tool("Mic", "mic", 2u64, "Microphone", l.mic, mut v)
+                    lap_tool("Air", "air", 3u64, "Air mouse", l.air, mut v)
+                    v.button { v =>
+                        v.class("tool")
+                        v.type_attr("button")
+                        v.id("lapMore")
+                        v.data("bw-dialog-open", "moreSheet")
+                        v.span { v =>
+                            v.class("tool__ic")
+                            v.aria_hidden()
+                            icon(mut v, "settings")
+                        }
+                        v.span { v => v.text("More") }
+                    }
+                }
+                v.div { v =>
+                    v.class("trackpad")
+                    v.id("trackpad")
+                    v.attr("role", "button")
+                    v.attr("tabindex", "0")
+                    v.aria_label("Trackpad. Tap for click, two fingers to scroll.")
+                    v.on_click(.LapClick)
+                    v.div { v =>
+                        v.class("trackpad__hint")
+                        v.p { v => v.text("tap click · hold right-click") }
+                        v.p { v => v.text("tap-tap drag · 2-finger scroll") }
+                        v.p { v => v.text("3-finger swipe: workspaces") }
+                    }
+                    v.div { v =>
+                        v.class("trackpad__scroll")
+                        v.attr("role", "group")
+                        v.aria_label("Scroll")
+                        v.button { v =>
+                            v.type_attr("button")
+                            v.id("lapScrollUp")
+                            v.aria_label("Scroll up")
+                            v.on_click(.LapScroll(0u64))
+                            v.span { v => v.aria_hidden(); icon(mut v, "chevron-up") }
+                        }
+                        v.span { v => v.text("SCROLL") }
+                        v.button { v =>
+                            v.type_attr("button")
+                            v.id("lapScrollDown")
+                            v.aria_label("Scroll down")
+                            v.on_click(.LapScroll(1u64))
+                            v.span { v => v.aria_hidden(); icon(mut v, "chevron-down") }
+                        }
+                    }
+                }
+                v.div { v =>
+                    v.class("lap-foot")
+                    v.span { v => v.class("lap-grip"); v.aria_hidden() }
+                    v.div { v =>
+                        v.class("lap-foot__row")
+                        v.span { v =>
+                            v.span { v => v.aria_hidden(); icon(mut v, "sun") }
+                            v.text(" ")
+                            v.span { v => v.id("lapBrightOut"); v.text("${l.brightness}%") }
+                        }
+                        v.span { v =>
+                            v.span { v => v.aria_hidden(); icon(mut v, "monitor") }
+                            v.text(" eDP-1")
+                        }
+                        v.span { v => v.text("swipe up") }
+                    }
+                }
+            }
+        }
+    }
+
+    if has_lap {
+        v.dialog { v =>
+            v.class("sheet")
+            v.id("moreSheet")
+            v.aria("labelledby", "moreTitle")
+            v.div { v =>
+                v.class("sheet__panel")
+                v.div { v => v.class("sheet__grip"); v.aria_hidden() }
+                v.div { v =>
+                    v.class("sheet__head")
+                    v.div { v =>
+                        v.h2 { v => v.id("moreTitle"); v.text("More") }
+                        v.p { v => v.text("Brightness, sound and the pairing for ${name_txt}.") }
+                    }
+                    v.button { v =>
+                        v.class("round-btn")
+                        v.type_attr("button")
+                        v.id("moreClose")
+                        v.aria_label("Close")
+                        v.data("bw-dialog-close", "moreSheet")
+                        v.text("×")
+                    }
+                }
+                v.div { v =>
+                    v.class("more-row")
+                    v.div { v =>
+                        v.class("more-row__head")
+                        v.label { v => v.class("field-label"); v.attr("for", "lapBright"); v.text("Brightness") }
+                        v.custom("output", { v => v.id("lapBrightVal"); v.attr("for", "lapBright"); v.text("${l.brightness}%") })
+                    }
+                    v.input { v =>
+                        v.class("range")
+                        v.type_attr("range")
+                        v.id("lapBright")
+                        v.attr("min", "10")
+                        v.attr("max", "100")
+                        v.attr("step", "1")
+                        v.value_prop("${l.brightness}")
+                        v.style_attr("--fill: ${bright_fill}%")
+                        v.on_input(.LapBright)
+                    }
+                }
+                v.div { v =>
+                    v.class("more-row")
+                    v.div { v =>
+                        v.class("more-row__head")
+                        v.label { v => v.class("field-label"); v.attr("for", "lapVol"); v.text("Volume") }
+                        v.custom("output", { v => v.id("lapVolOut"); v.attr("for", "lapVol"); v.text("${l.volume}%") })
+                    }
+                    v.input { v =>
+                        v.class("range")
+                        v.type_attr("range")
+                        v.id("lapVol")
+                        v.attr("min", "0")
+                        v.attr("max", "100")
+                        v.attr("step", "5")
+                        v.value_prop("${l.volume}")
+                        v.style_attr("--fill: ${l.volume}%")
+                        v.on_input(.LapVol)
+                    }
+                }
+                v.div { v =>
+                    v.class("sheet__actions")
+                    v.button { v =>
+                        v.class("abtn")
+                        v.type_attr("button")
+                        v.id("lapDisconnect")
+                        v.hidden(!l.connected)
+                        v.data("bw-dialog-close", "moreSheet")
+                        v.on_click(.LapDisconnect)
+                        v.text("Disconnect")
+                    }
+                    v.a("settings.html", { v =>
+                        v.class("abtn")
+                        v.text("Oomarchy host")
+                    })
+                }
+            }
+        }
+    }
+}
+
+// ── Account & license ──────────────────────────────────────────────────────
+
+fn account_license(s: State, info: oc_core.LicenseInfo, email: str, mut v: web.View<Msg>) {
+    v.section { v =>
+        v.class("panel panel--accent")
+        v.id("licensePanel")
+        v.aria("labelledby", "licTitle")
+        if info.status == "monthly" {
+            let sched = info.schedule
+            v.div { v =>
+                v.class("panel__head")
+                v.div { v =>
+                    v.p { v => v.class("panel__label"); v.text("Your license") }
+                    v.h2 { v => v.id("licTitle"); v.text("You are paying it off.") }
+                }
+                v.span { v => v.class("chip chip--ok"); v.text("Pay at your pace") }
+            }
+            v.div { v =>
+                v.class("meter meter--lg")
+                v.attr("role", "progressbar")
+                v.aria("valuemin", "0")
+                v.aria("valuemax", "24")
+                v.aria("valuenow", "${info.paid}")
+                v.aria_label("Paid so far")
+                v.span { v => v.style_attr("width: ${info.percent}%") }
+            }
+            v.div { v =>
+                v.class("big-nums")
+                v.div { v =>
+                    v.class("big-num")
+                    v.span { v => v.text("Paid") }
+                    v.strong { v => v.text(oc_core.euro(info.paid)) }
+                }
+                v.div { v =>
+                    v.class("big-num")
+                    v.span { v => v.text("Goal") }
+                    v.strong { v => v.text("€24") }
+                }
+                v.div { v =>
+                    v.class("big-num")
+                    v.span { v => v.text("Left") }
+                    v.strong { v => v.text(oc_core.euro(info.remaining)) }
+                }
+            }
+            v.ol { v =>
+                v.class("schedule")
+                v.aria_label("Payment schedule")
+                for i in 0..sched.len() {
+                    let idx = i
+                    let cls = if idx < info.paid_count { "sched sched--paid".clone() }
+                        else if idx == info.paid_count { "sched sched--next".clone() }
+                        else { "sched sched--todo".clone() }
+                    let label = if idx < info.paid_count { "Paid ✓".clone() }
+                        else if idx == info.paid_count { "Next".clone() }
+                        else { "M${idx + 1u64}".clone() }
+                    v.li { v =>
+                        v.class(cls)
+                        v.key("lic-${idx}")
+                        v.span { v => v.class("sched__n"); v.text(label) }
+                        v.span { v => v.class("sched__amt"); v.text(oc_core.euro(sched[i])) }
+                    }
+                }
+            }
+            v.p { v =>
+                v.class("panel__text")
+                v.text("Next payment: ")
+                v.strong { v => v.text(oc_core.euro(info.next_amount)) }
+                v.text(" on ")
+                v.strong { v => v.text(oc_core.format_date(info.next_date.clone())) }
+                v.text(". After that, billing stops by itself and this license becomes lifetime.")
+            }
+            v.button { v =>
+                v.class("btn btn--primary btn--block")
+                v.type_attr("button")
+                v.id("payRest")
+                v.on_click(.PayRest)
+                v.text("Pay the remaining ${oc_core.euro(info.remaining)} now")
+            }
+            v.a("../pricing.html", { v => v.class("btn btn--outline btn--block"); v.text("See other plans") })
+        } else if info.status == "lifetime" {
+            v.div { v =>
+                v.class("panel__head")
+                v.div { v =>
+                    v.p { v => v.class("panel__label"); v.text("Your license") }
+                    v.h2 { v => v.id("licTitle"); v.text("You own OmaControl.") }
+                }
+                v.span { v => v.class("chip chip--ok"); v.text("Lifetime") }
+            }
+            v.p { v => v.class("panel__text"); v.text("Paid in full. No renewals, no ads, yours forever.") }
+            v.div { v =>
+                v.class("key-box")
+                v.div { v =>
+                    v.p { v => v.class("panel__label"); v.text("License key") }
+                    v.code { v => v.id("licKey"); v.text(info.key.clone()) }
+                }
+                v.button { v =>
+                    v.class("btn btn--outline btn--sm")
+                    v.type_attr("button")
+                    v.id("copyKey")
+                    v.on_click(.CopyKey)
+                    icon(mut v, "copy")
+                    v.text(" Copy")
+                }
+            }
+            v.p { v =>
+                v.class("panel__text")
+                v.text("Linked to ")
+                v.strong { v => v.text(email) }
+                v.text(". Sign in on Android, iOS or Linux to unlock the app.")
+            }
+            v.a("../pricing.html", { v => v.class("btn btn--outline btn--block"); v.text("Compare plans") })
+        } else if info.status == "trial" {
+            let used = 30u64 - info.days_left
+            v.div { v =>
+                v.class("panel__head")
+                v.div { v =>
+                    v.p { v => v.class("panel__label"); v.text("Your license") }
+                    v.h2 { v => v.id("licTitle"); v.text("Your free month is running.") }
+                }
+                v.span { v => v.class("chip"); v.text("Free trial") }
+            }
+            v.div { v =>
+                v.class("meter meter--lg")
+                v.attr("role", "progressbar")
+                v.aria("valuemin", "0")
+                v.aria("valuemax", "30")
+                v.aria("valuenow", "$used")
+                v.aria_label("Trial days used")
+                v.span { v => v.style_attr("width: ${info.percent}%") }
+            }
+            v.div { v =>
+                v.class("big-nums")
+                v.div { v => v.class("big-num"); v.span { v => v.text("Days left") }; v.strong { v => v.text("${info.days_left}") } }
+                v.div { v => v.class("big-num"); v.span { v => v.text("Plan") }; v.strong { v => v.text("Trial") } }
+                v.div { v => v.class("big-num"); v.span { v => v.text("Ads") }; v.strong { v => v.text("Off") } }
+            }
+            v.p { v => v.class("panel__text"); v.text("Every feature is open, with no ads. On day 31 the app keeps working with ads, or you can start a plan and own it forever.") }
+            v.a("../pricing.html", { v => v.class("btn btn--primary btn--block"); v.text("See plans") })
+        } else {
+            v.div { v =>
+                v.class("panel__head")
+                v.div { v =>
+                    v.p { v => v.class("panel__label"); v.text("Your license") }
+                    v.h2 { v => v.id("licTitle"); v.text("Free with ads.") }
+                }
+                v.span { v => v.class("chip chip--warn"); v.text("Ads on") }
+            }
+            v.p { v => v.class("panel__text"); v.text("The app still works. Ads show several times a day. Start any plan and ads stop for good.") }
+            v.a("../pricing.html", { v => v.class("btn btn--primary btn--block"); v.text("Stop the ads") })
+        }
+    }
+}
+
+fn account_history(s: State, info: oc_core.LicenseInfo, mut v: web.View<Msg>) {
+    let npays = s.demo.license.payments.len()
+    let count_txt = if npays == 0u64 {
+        "No payments".clone()
+    } else if npays == 1u64 {
+        "1 payment".clone()
+    } else {
+        "$npays payments".clone()
+    }
+    v.section { v =>
+        v.class("panel")
+        v.aria("labelledby", "histTitle")
+        v.div { v =>
+            v.class("panel__head")
+            v.h2 { v => v.id("histTitle"); v.text("Payment history") }
+            v.span { v => v.class("chip"); v.id("histCount"); v.text(count_txt) }
+        }
+        v.ul { v =>
+            v.class("pay-hist")
+            v.id("payHist")
+            if npays == 0u64 {
+                v.li { v =>
+                    v.div { v =>
+                        v.small { v => v.text("No payments yet") }
+                        v.text("Start a plan when your trial ends.")
+                    }
+                    v.strong { v => v.class("muted"); v.text("—") }
+                }
+            } else {
+                let running: u64 = 0u64
+                for i in 0..npays {
+                    let p = s.demo.license.payments[i]
+                    running += p.amount
+                    let label = if info.status == "lifetime" && npays == 1u64 {
+                        "Lifetime license".clone()
+                    } else if running >= 24u64 {
+                        "Monthly payment · final payment".clone()
+                    } else if i == 0u64 {
+                        "Monthly payment · first payment".clone()
+                    } else {
+                        "Monthly payment · payment ${i + 1u64}".clone()
+                    }
+                    v.li { v =>
+                        v.key("pay-${i}")
+                        v.div { v =>
+                            v.small { v => v.text(label) }
+                            v.text(oc_core.format_date(oc_core.parse_iso_date(p.at.clone())))
+                        }
+                        v.strong { v => v.text(oc_core.euro(p.amount)) }
+                    }
+                }
+                if info.status == "monthly" {
+                    v.li { v =>
+                        v.class("is-next")
+                        v.div { v =>
+                            v.small { v => v.text("Scheduled · last payment, billing then stops") }
+                            v.text(oc_core.format_date(info.next_date.clone()))
+                        }
+                        v.strong { v => v.text(oc_core.euro(info.next_amount)) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn devices_summary(s: State) -> str {
+    let count = s.demo.devices.len()
+    if count == 0u64 { return "No devices yet. Add one on the Devices page." }
+    let out = std.bytes.Bytes.with_capacity(80u64)
+    out.push_str("$count device")
+    if count != 1u64 { out.push_str("s") }
+    out.push_str(": ")
+    for i in 0..count {
+        if i > 0u64 { out.push_str(", ") }
+        out.push_str(s.demo.devices[i].name.clone())
+    }
+    out.push_str(".")
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+fn body_account(s: State, info: oc_core.LicenseInfo, mut v: web.View<Msg>) {
+    let acct_name = match s.demo.account { .Some(a) => a.name.clone(), .None => "".clone() }
+    let acct_email = match s.demo.account { .Some(a) => a.email.clone(), .None => "".clone() }
+    let dev_txt = devices_summary(s)
+
+    v.header { v =>
+        v.class("app-top")
+        mobile_head(s.icon_url.clone(), mut v)
+        v.div { v =>
+            v.class("app-top__inner")
+            v.div { v =>
+                v.p { v => v.class("app-eyebrow"); v.text("Account") }
+                v.h1 { v => v.text("Account & license") }
+            }
+        }
+    }
+    v.main_el { v =>
+        v.class("app-main")
+        v.div { v =>
+            v.class("acct-grid")
+            v.div { v =>
+                v.class("acct-stack")
+                account_license(s, info, acct_email.clone(), mut v)
+                account_history(s, info, mut v)
+            }
+            v.div { v =>
+                v.class("acct-stack")
+                v.section { v =>
+                    v.class("panel")
+                    v.aria("labelledby", "profileTitle")
+                    v.h2 { v => v.id("profileTitle"); v.text("Profile") }
+                    v.div { v =>
+                        v.class("profile-row")
+                        v.span { v => v.class("avatar"); v.id("acctAvatar"); v.aria_hidden(); v.text(oc_core.initials(acct_name.clone())) }
+                        v.div { v =>
+                            v.strong { v => v.id("acctName"); v.text(acct_name) }
+                            v.small { v => v.id("acctEmail"); v.text(acct_email) }
+                        }
+                    }
+                    v.p { v => v.class("panel__text"); v.text("Your license is tied to this account. Sign in on Android, iOS or Linux and OmaControl unlocks itself.") }
+                    v.a("../signin.html", { v =>
+                        v.class("btn btn--outline btn--block")
+                        v.on_click(.SignOut)
+                        v.text("Sign out")
+                    })
+                }
+                v.section { v =>
+                    v.class("panel")
+                    v.aria("labelledby", "devTitle")
+                    v.div { v =>
+                        v.class("panel__head")
+                        v.h2 { v => v.id("devTitle"); v.text("Devices") }
+                        v.a("devices.html", { v => v.class("btn btn--outline btn--sm"); v.text("Manage") })
+                    }
+                    v.p { v => v.class("panel__text"); v.id("acctDevices"); v.text(dev_txt) }
+                }
+            }
+        }
+    }
+}
+
+// ── Settings ───────────────────────────────────────────────────────────────
+
+pub fn language_at(i: u64) -> str {
+    if i == 1u64 { "Français" }
+    else if i == 2u64 { "Deutsch" }
+    else if i == 3u64 { "Español" }
+    else if i == 4u64 { "Português" }
+    else if i == 5u64 { "Italiano" }
+    else if i == 6u64 { "Nederlands" }
+    else if i == 7u64 { "Polski" }
+    else if i == 8u64 { "Čeština" }
+    else if i == 9u64 { "日本語" }
+    else { "English" }
+}
+
+fn channel_btn(label: str, channel: str, idx: u64, current: str, mut v: web.View<Msg>) {
+    v.button { v =>
+        v.type_attr("button")
+        v.data("channel", channel)
+        v.attr("aria-pressed", if current == channel { "true" } else { "false" })
+        v.on_click(.Channel(idx))
+        v.text(label)
+    }
+}
+
+fn theme_row(t: oc_core.Theme, idx: u64, active: bool, mut v: web.View<Msg>) {
+    v.button { v =>
+        v.class("list__row")
+        v.type_attr("button")
+        v.key(t.id.clone())
+        v.data("theme-pick", t.id.clone())
+        v.attr("aria-pressed", if active { "true" } else { "false" })
+        v.on_click(.ThemePick(idx))
+        v.span { v => v.text(t.name.clone()) }
+        v.custom("i", { v => v.class("list__dot"); v.aria_hidden() })
+    }
+}
+
+fn lang_row(name: str, idx: u64, active: bool, mut v: web.View<Msg>) {
+    v.button { v =>
+        v.class("list__row")
+        v.type_attr("button")
+        v.data("lang", name)
+        v.attr("aria-pressed", if active { "true" } else { "false" })
+        v.data("bw-dialog-close", "langSheet")
+        v.on_click(.LangPick(idx))
+        v.span { v => v.text(name) }
+        v.custom("i", { v => v.class("list__dot"); v.aria_hidden() })
+    }
+}
+
+fn sheet_close(id: str, mut v: web.View<Msg>) {
+    v.button { v =>
+        v.class("round-btn")
+        v.type_attr("button")
+        v.data("bw-dialog-close", id)
+        v.aria_label("Close")
+        v.text("×")
+    }
+}
+
+fn body_settings(s: State, mut v: web.View<Msg>) {
+    let all = oc_core.themes()
+    let cur = oc_core.theme_info(s.demo.theme.clone())
+    let is_beta = s.demo.channel == "beta"
+    let channel_name = if is_beta { "Beta".clone() } else { "Stable".clone() }
+    let lang = if s.demo.language.is_empty() { "English".clone() } else { s.demo.language.clone() }
+    let host_on = s.demo.host_connected
+    let host_txt = if host_on { "Connected".clone() } else { "Not connected".clone() }
+    let host_status = if host_on { "Connected · omarchy.local".clone() } else { "Not connected".clone() }
+    let host_btn_txt = if host_on { "Disconnect".clone() } else { "Connect".clone() }
+    let host_btn_cls = if host_on { "abtn".clone() } else { "abtn abtn--cream".clone() }
+    let acct_name = match s.demo.account { .Some(a) => a.name.clone(), .None => "".clone() }
+    let info = oc_core.license_info(s.demo.license, today_of(s))
+    let about_plan = if info.status == "monthly" {
+        "${info.label} · ${oc_core.euro(info.paid)} of €24".clone()
+    } else {
+        info.label.clone()
+    }
+
+    v.main_el { v =>
+        v.class("app-main")
+        v.div { v =>
+            v.class("scr")
+            v.header { v =>
+                v.class("scr-head")
+                v.h1 { v => v.text("Settings") }
+                v.p { v => v.class("scr-sub"); v.text("v0.14.5") }
+            }
+            v.div { v =>
+                v.class("set-list")
+                v.button { v =>
+                    v.class("set-row")
+                    v.type_attr("button")
+                    v.id("openTheme")
+                    v.data("bw-dialog-open", "themeSheet")
+                    v.span { v => v.text("Theme") }
+                    v.span { v => v.class("set-row__val"); v.id("themeChip"); v.text(cur.name.clone()) }
+                }
+                v.button { v =>
+                    v.class("set-row")
+                    v.type_attr("button")
+                    v.id("openLang")
+                    v.data("bw-dialog-open", "langSheet")
+                    v.span { v => v.text("Language") }
+                    v.span { v => v.class("set-row__val"); v.id("langChip"); v.text(lang.clone()) }
+                }
+                v.button { v =>
+                    v.class("set-row")
+                    v.type_attr("button")
+                    v.id("openHost")
+                    v.data("bw-dialog-open", "hostSheet")
+                    v.span { v => v.text("Oomarchy host") }
+                    v.span { v => v.class("set-row__val"); v.id("hostChip"); v.text(host_txt.clone()) }
+                }
+                v.button { v =>
+                    v.class("set-row")
+                    v.type_attr("button")
+                    v.id("openUpdates")
+                    v.data("bw-dialog-open", "updSheet")
+                    v.span { v => v.text("Updates") }
+                    v.span { v => v.class("set-row__val"); v.id("updChip"); v.text(channel_name.clone()) }
+                }
+                v.a("../support.html", { v =>
+                    v.class("set-row")
+                    v.span { v => v.text("Feedback") }
+                    v.span { v => v.class("set-row__go"); v.aria_hidden(); v.text("›") }
+                })
+                v.button { v =>
+                    v.class("set-row")
+                    v.type_attr("button")
+                    v.id("openAbout")
+                    v.data("bw-dialog-open", "aboutSheet")
+                    v.span { v => v.text("About") }
+                    v.span { v => v.class("set-row__val"); v.text("v0.14.5") }
+                }
+                v.a("account.html", { v =>
+                    v.class("set-row")
+                    v.span { v => v.text("Account & license") }
+                    v.span { v => v.class("set-row__val"); v.id("acctChip"); v.text(acct_name.clone()) }
+                })
+            }
+            v.p { v => v.class("set-note"); v.text("OmaControl v0.14.5 (demo) · Ristretto is the default theme · 23 themes included") }
+        }
+    }
+
+    // Theme picker sheet
+    v.dialog { v =>
+        v.class("sheet")
+        v.id("themeSheet")
+        v.aria("labelledby", "themeSheetTitle")
+        v.div { v =>
+            v.class("sheet__panel")
+            v.div { v => v.class("sheet__grip"); v.aria_hidden() }
+            v.div { v =>
+                v.class("sheet__head")
+                v.h2 { v => v.class("sheet__title"); v.id("themeSheetTitle"); v.style_attr("margin: 0.35rem 0 0.6rem;"); v.text("Theme") }
+                sheet_close("themeSheet", mut v)
+            }
+            v.div { v =>
+                v.class("list")
+                v.id("themeList")
+                v.attr("role", "group")
+                v.aria_label("Theme")
+                for i in 0..all.len() {
+                    let t = oc_core.clone_theme(all[i])
+                    let active = t.id == cur.id
+                    theme_row(t, i, active, mut v)
+                }
+            }
+            v.p { v => v.class("sheet__note"); v.text("All 23 are Omarchy themes. This setting changes the whole site too. On Linux, OmaControl can follow your live theme.") }
+        }
+    }
+
+    // Language sheet
+    v.dialog { v =>
+        v.class("sheet")
+        v.id("langSheet")
+        v.aria("labelledby", "langSheetTitle")
+        v.div { v =>
+            v.class("sheet__panel")
+            v.div { v => v.class("sheet__grip"); v.aria_hidden() }
+            v.div { v =>
+                v.class("sheet__head")
+                v.h2 { v => v.class("sheet__title"); v.id("langSheetTitle"); v.style_attr("margin: 0.35rem 0 0.6rem;"); v.text("Language") }
+                sheet_close("langSheet", mut v)
+            }
+            v.div { v =>
+                v.class("list")
+                v.id("langList")
+                v.attr("role", "group")
+                v.aria_label("Language")
+                for i in 0..10u64 {
+                    let nm = language_at(i)
+                    lang_row(nm.clone(), i, nm == lang, mut v)
+                }
+            }
+        }
+    }
+
+    // Oomarchy host sheet
+    v.dialog { v =>
+        v.class("sheet")
+        v.id("hostSheet")
+        v.aria("labelledby", "hostSheetTitle")
+        v.div { v =>
+            v.class("sheet__panel")
+            v.div { v => v.class("sheet__grip"); v.aria_hidden() }
+            v.div { v =>
+                v.class("sheet__head")
+                v.div { v =>
+                    v.h2 { v => v.id("hostSheetTitle"); v.text("Oomarchy host") }
+                    v.p { v => v.text("The laptop that sends your phone its screen, keyboard and sound.") }
+                }
+                sheet_close("hostSheet", mut v)
+            }
+            v.p { v =>
+                v.class("set-row")
+                v.style_attr("cursor: default; margin-bottom: 0.6rem;")
+                v.span { v => v.text("Status") }
+                v.span { v => v.class("set-row__val"); v.id("hostStatus"); v.text(host_status.clone()) }
+            }
+            v.p { v => v.class("sheet__note"); v.text("Demo: connecting here shows how OmaControl pairs with your Omarchy desktop. Nothing leaves this browser.") }
+            v.div { v =>
+                v.class("sheet__actions")
+                v.button { v =>
+                    v.class(host_btn_cls.clone())
+                    v.type_attr("button")
+                    v.id("hostToggle")
+                    v.on_click(.HostToggle)
+                    v.text(host_btn_txt.clone())
+                }
+                v.a("laptop.html", { v =>
+                    v.class("abtn")
+                    v.text("Open laptop")
+                })
+            }
+        }
+    }
+
+    // Updates sheet
+    v.dialog { v =>
+        v.class("sheet")
+        v.id("updSheet")
+        v.aria("labelledby", "updSheetTitle")
+        v.div { v =>
+            v.class("sheet__panel")
+            v.div { v => v.class("sheet__grip"); v.aria_hidden() }
+            v.div { v =>
+                v.class("sheet__head")
+                v.div { v =>
+                    v.h2 { v => v.id("updSheetTitle"); v.text("Updates") }
+                    v.p { v => v.text("Pick a channel, then check for a new build.") }
+                }
+                sheet_close("updSheet", mut v)
+            }
+            v.div { v =>
+                v.class("chips")
+                v.attr("role", "group")
+                v.aria_label("Update channel")
+                channel_btn("Stable", "stable", 0u64, s.demo.channel.clone(), mut v)
+                channel_btn("Beta", "beta", 1u64, s.demo.channel.clone(), mut v)
+            }
+            v.p { v =>
+                v.class("sheet__note")
+                v.id("updateNote")
+                v.style_attr("margin: 0.9rem 0.2rem 0.2rem;")
+                v.text("You are on the $channel_name channel.")
+            }
+            v.div { v =>
+                v.class("sheet__actions")
+                v.button { v =>
+                    v.class("abtn abtn--cream")
+                    v.type_attr("button")
+                    v.id("checkUpdates")
+                    v.on_click(.CheckUpdates)
+                    v.text("Check for updates")
+                }
+            }
+        }
+    }
+
+    // About sheet
+    v.dialog { v =>
+        v.class("sheet")
+        v.id("aboutSheet")
+        v.aria("labelledby", "aboutSheetTitle")
+        v.div { v =>
+            v.class("sheet__panel")
+            v.div { v => v.class("sheet__grip"); v.aria_hidden() }
+            v.div { v =>
+                v.class("sheet__head")
+                v.div { v =>
+                    v.h2 { v => v.id("aboutSheetTitle"); v.text("About") }
+                    v.p { v => v.text("OmaControl v0.14.5 (demo) · Ristretto default") }
+                }
+                sheet_close("aboutSheet", mut v)
+            }
+            v.p { v =>
+                v.class("set-row")
+                v.style_attr("cursor: default;")
+                v.span { v => v.text("Your license") }
+                v.span { v => v.class("set-row__val"); v.id("aboutPlan"); v.text(about_plan.clone()) }
+            }
+            v.div { v =>
+                v.class("sheet__actions")
+                v.a("account.html", { v =>
+                    v.class("abtn")
+                    v.text("Account & license")
+                })
+                v.button { v =>
+                    v.class("abtn")
+                    v.type_attr("button")
+                    v.id("resetDemo")
+                    v.on_click(.ResetDemo)
+                    v.text("Reset demo data")
+                }
+                v.a("../signin.html", { v =>
+                    v.class("abtn")
+                    v.on_click(.SignOut)
+                    v.text("Sign out")
+                })
+            }
+            v.p { v => v.class("sheet__note"); v.text("Everything in this demo stays in this browser. OmaControl is an independent app with Omarchy's look & feel.") }
+        }
+    }
+}

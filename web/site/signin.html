@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sign in — OmaControl</title>
+  <meta name="description" content="Sign in to OmaControl or create an account to manage your license, devices and remotes.">
+  <meta name="theme-color" content="#2c2525">
+  <script>try{var s=JSON.parse(localStorage.getItem('omacontrol.demo.v1')||'{}');if(s.theme&&s.theme!=='ristretto')document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
+  <link rel="icon" type="image/png" href="assets/omacontrol-icon.png">
+  <link rel="preload" href="assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="auth">
+    <aside class="auth__aside">
+      <a class="brand" href="index.html" aria-label="OmaControl — home">
+        <img class="brand__icon" src="assets/omacontrol-icon.png" alt="" width="28" height="28">
+        <span class="brand__name">OmaControl</span>
+      </a>
+
+      <div>
+        <h2>One remote.<br><span>Yours forever.</span></h2>
+        <p>Sign in to open your console: devices, TV and AC remotes, your Omarchy laptop, and your license.</p>
+      </div>
+
+      <figure class="terminal" aria-label="Example OmaControl account status">
+        <div class="terminal__bar">
+          <span class="terminal__dots" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span class="terminal__title">omacontrol — license</span>
+        </div>
+        <div class="terminal__body">
+          <p class="term-cmd"><span class="term-cmd__sigil" aria-hidden="true">$</span> omacontrol license</p>
+          <div class="term-row"><span class="term-k">plan</span><span class="term-v">pay at your pace</span></div>
+          <div class="term-row"><span class="term-k">paying</span><span class="term-v term-v--accent">€10 / month</span></div>
+          <div class="term-row"><span class="term-k">paid</span><span class="term-v">€20 of €24</span></div>
+          <div class="term-row"><span class="term-k">ads</span><span class="term-v term-v--ok">none</span></div>
+          <div class="term-row"><span class="term-k">license</span><span class="term-v">linked to your account</span></div>
+        </div>
+      </figure>
+
+      <p class="form-note">Ristretto is the default. All 23 Omarchy themes live inside the app.</p>
+    </aside>
+
+    <div class="auth__main">
+      <div class="auth__card">
+        <a class="brand" href="index.html" aria-label="OmaControl — home">
+          <img class="brand__icon" src="assets/omacontrol-icon.png" alt="" width="26" height="26">
+          <span class="brand__name">OmaControl</span>
+        </a>
+
+        <div>
+          <h1 id="authTitle">Welcome back</h1>
+          <p class="form-note" id="authSub" style="margin-top: 0.35rem;">Sign in to open your console.</p>
+        </div>
+
+        <div class="auth__tabs" role="group" aria-label="Account mode">
+          <button type="button" id="tabSignin" aria-pressed="true">Sign in</button>
+          <button type="button" id="tabSignup" aria-pressed="false">Create account</button>
+        </div>
+
+        <form class="auth__form" id="authForm" novalidate>
+          <label class="field" id="nameField" hidden>
+            <span class="field-label">Name</span>
+            <input class="input" id="authName" name="name" type="text" autocomplete="name" maxlength="40" placeholder="Alex Rivera">
+          </label>
+          <label class="field">
+            <span class="field-label">Email</span>
+            <input class="input" id="authEmail" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+          </label>
+          <label class="field">
+            <span class="field-label">Password</span>
+            <input class="input" id="authPassword" name="password" type="password" autocomplete="current-password" required minlength="4" placeholder="At least 4 characters">
+          </label>
+          <p class="form-error" id="authError" role="alert"></p>
+          <button class="btn btn--primary btn--lg btn--block" type="submit" id="authSubmit">Sign in</button>
+        </form>
+
+        <p class="form-note">Demo mode: any email and password work, and nothing leaves this browser. A new account starts a 30-day free trial. The demo account already has a monthly plan in progress.</p>
+
+        <p class="auth__foot"><a href="index.html">← Back to home</a> · <a href="legal.html">Terms</a></p>
+      </div>
+    </div>
+  </main>
+
+  <script src="oc.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      var state = OC.load();
+      var mode = "signin";
+
+      var tabs = { signin: document.getElementById("tabSignin"), signup: document.getElementById("tabSignup") };
+      var titleEl = document.getElementById("authTitle");
+      var subEl = document.getElementById("authSub");
+      var nameField = document.getElementById("nameField");
+      var nameEl = document.getElementById("authName");
+      var emailEl = document.getElementById("authEmail");
+      var passEl = document.getElementById("authPassword");
+      var errorEl = document.getElementById("authError");
+      var submitEl = document.getElementById("authSubmit");
+      var form = document.getElementById("authForm");
+
+      if (state.account && !state.signedOut) {
+        emailEl.value = state.account.email;
+        nameEl.value = state.account.name;
+      }
+
+      function setMode(next) {
+        mode = next;
+        tabs.signin.setAttribute("aria-pressed", next === "signin" ? "true" : "false");
+        tabs.signup.setAttribute("aria-pressed", next === "signup" ? "true" : "false");
+        nameField.hidden = next !== "signup";
+        titleEl.textContent = next === "signup" ? "Create your account" : "Welcome back";
+        subEl.textContent = next === "signup"
+          ? "New here? Start with 30 free days."
+          : "Sign in to open your console.";
+        submitEl.textContent = next === "signup" ? "Create account" : "Sign in";
+        passEl.setAttribute("autocomplete", next === "signup" ? "new-password" : "current-password");
+        errorEl.textContent = "";
+        emailEl.removeAttribute("aria-invalid");
+      }
+
+      tabs.signin.addEventListener("click", function () { setMode("signin"); });
+      tabs.signup.addEventListener("click", function () { setMode("signup"); });
+
+      function prettyName(email) {
+        return email.split("@")[0]
+          .replace(/[._-]+/g, " ")
+          .replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+      }
+
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        var email = emailEl.value.trim().toLowerCase();
+        var name = nameEl.value.trim();
+        var validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+        if (!validEmail) {
+          emailEl.setAttribute("aria-invalid", "true");
+          errorEl.textContent = "Enter a valid email address.";
+          emailEl.focus();
+          return;
+        }
+        if (passEl.value.length < 4) {
+          errorEl.textContent = "Use at least 4 characters for the password.";
+          passEl.focus();
+          return;
+        }
+        emailEl.removeAttribute("aria-invalid");
+        errorEl.textContent = "";
+
+        var existing = state.account && state.account.email.toLowerCase() === email;
+        if (existing) {
+          state.account = { name: state.account.name, email: state.account.email };
+        } else {
+          state.account = { name: name || prettyName(email), email: email };
+          state.license = { plan: "trial", startedAt: new Date().toISOString(), payments: [], key: state.license && state.license.key ? state.license.key : OC.newKey() };
+        }
+        state.signedOut = false;
+        OC.save(state);
+
+        submitEl.disabled = true;
+        submitEl.textContent = "Opening your console…";
+        window.setTimeout(function () { location.href = "app/devices.html"; }, 350);
+      });
+    })();
+  </script>
+  <script src="fx.js" defer></script>
+</body>
+</html>

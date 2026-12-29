@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Support — OmaControl</title>
+  <meta name="description" content="Help for OmaControl: trial and pricing, TVs, air conditioners, the Omarchy laptop, updates and feedback.">
+  <meta name="theme-color" content="#2c2525">
+  <script>try{var s=JSON.parse(localStorage.getItem('omacontrol.demo.v1')||'{}');if(s.theme&&s.theme!=='ristretto')document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
+  <link rel="icon" type="image/png" href="assets/omacontrol-icon.png">
+  <link rel="preload" href="assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="index.html" aria-label="OmaControl — home">
+        <img class="brand__icon" src="assets/omacontrol-icon.png" alt="" width="28" height="28">
+        <span class="brand__name">OmaControl</span>
+      </a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="index.html">Home</a>
+        <a href="pricing.html">Pricing</a>
+        <a href="download.html">Download</a>
+        <a href="support.html" aria-current="page">Support</a>
+      </nav>
+      <div class="site-header__actions">
+        <a class="icon-btn header__gh" href="https://github.com/abraham-ukachi/omacontrol" target="_blank" rel="noopener" aria-label="OmaControl on GitHub">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        </a>
+        <a class="btn btn--primary btn--sm" href="app/devices.html">Open app</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="section" aria-labelledby="sup-title">
+      <div class="container">
+        <div class="section__head">
+          <p class="eyebrow">Support</p>
+          <h1 id="sup-title" style="font-size: clamp(2rem, 4vw, 2.8rem); letter-spacing: -0.032em; margin-top: 0.7rem;">How can we help?</h1>
+          <p class="section__desc">Short answers about the trial, paying, devices and updates. Still stuck? The links below reach a real person.</p>
+        </div>
+
+        <div class="faq" style="margin-top: 0;">
+          <details open>
+            <summary>What do I get for free?</summary>
+            <div class="faq__body">
+              <p>Your first 30 days are fully free: every feature, no ads, no card. On day 31, OmaControl keeps working for free and shows ads several times a day. Start any plan and ads stop for good.</p>
+            </div>
+          </details>
+          <details>
+            <summary>How does the monthly plan end?</summary>
+            <div class="faq__body">
+              <p>Pick an amount from €2 to €24 a month. When your payments reach €24, billing stops on its own. There is nothing to cancel. Your license becomes lifetime and stays linked to your OmaControl account.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Where is my license?</summary>
+            <div class="faq__body">
+              <p>It is tied to your account, not to one phone. Sign in on Android, iOS or Linux and OmaControl unlocks itself. You can see your license key and payment history in the app under Account.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Which TVs work?</summary>
+            <div class="faq__body">
+              <p>Samsung, LG, Roku and Android TV or Google TV, the Freebox Player included. OmaControl finds them on your Wi-Fi, pairs once, then gives you arrows, volume, channels, media keys, typing and voice search.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Can I control an air conditioner?</summary>
+            <div class="faq__body">
+              <p>Yes, if your phone has an IR blaster (most Xiaomi, POCO and Redmi phones do). OmaControl has 10 AC protocols built in, a wizard for unknown brands, Flipper-IRDB search, and it accepts Pronto, raw, Flipper .ir and LIRC codes.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Does it work with my Omarchy laptop?</summary>
+            <div class="faq__body">
+              <p>Yes. Pair the phone with the laptop from Settings › Omarchy host. The phone becomes its screen, trackpad, keyboard, speaker and microphone. On Linux you can also see paired phones and revoke them.</p>
+            </div>
+          </details>
+          <details>
+            <summary>How do updates work?</summary>
+            <div class="faq__body">
+              <p>OmaControl updates itself. Choose Stable or Beta in Settings › Updates, then press Check now to look for a build right away. Every release ships the APK, the Linux tarball and the iOS .ipa.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Which devices does the app run on?</summary>
+            <div class="faq__body">
+              <p>Android, Linux (Omarchy) and iOS. One purchase covers all of them on the same account.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Something is broken. Where do I report it?</summary>
+            <div class="faq__body">
+              <p>Use Settings › Feedback inside the app, or open an issue on GitHub. OmaControl is a work in progress until version 1.0, so clear reports about real hardware help a lot.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--line" aria-labelledby="contact-title">
+      <div class="container">
+        <div class="section__head">
+          <h2 id="contact-title">Reach us</h2>
+          <p class="section__desc">Three ways to get help or follow along.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature">
+            <span class="feature__icon"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 3h12v9H8l-3 2.5V12H2z"/></svg></span>
+            <h3>GitHub issues</h3>
+            <p>Found a bug or a device that does not answer? Open an issue with the model and what happened.</p>
+            <a class="btn btn--outline btn--sm" href="https://github.com/abraham-ukachi/omacontrol/issues" target="_blank" rel="noopener">Open an issue <span aria-hidden="true">↗</span></a>
+          </article>
+          <article class="feature">
+            <span class="feature__icon"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 4.5h12M2 8h12M2 11.5h12"/><path d="M5.5 3v3M10.5 6.5v3M6.5 10v3"/></svg></span>
+            <h3>Feedback in the app</h3>
+            <p>Settings › Feedback sends your words and app info straight from the device you are holding.</p>
+            <a class="btn btn--outline btn--sm" href="app/settings.html">Open settings</a>
+          </article>
+          <article class="feature">
+            <span class="feature__icon"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 2.5h10v11H3zM5.5 5.5h5M5.5 8h5M5.5 10.5h3"/></svg></span>
+            <h3>Changelog and roadmap</h3>
+            <p>See what changed in each version and what is still being tested on real hardware.</p>
+            <a class="btn btn--outline btn--sm" href="https://github.com/abraham-ukachi/omacontrol/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Read the changelog <span aria-hidden="true">↗</span></a>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="site-footer__grid">
+        <div class="site-footer__brand">
+          <a class="brand" href="index.html" aria-label="OmaControl — home">
+            <img class="brand__icon" src="assets/omacontrol-icon.png" alt="" width="24" height="24">
+            <span class="brand__name">OmaControl</span>
+          </a>
+          <p>One remote for your TVs, air conditioners and Omarchy laptop. Over Wi-Fi or IR.</p>
+        </div>
+        <nav class="site-footer__links" aria-label="Site">
+          <a href="index.html">Home</a>
+          <a href="pricing.html">Pricing</a>
+          <a href="download.html">Download</a>
+          <a href="support.html">Support</a>
+          <a href="legal.html">Legal</a>
+          <a href="https://github.com/abraham-ukachi/omacontrol" target="_blank" rel="noopener">GitHub</a>
+        </nav>
+      </div>
+      <div class="site-footer__legal">
+        <p>OmaControl is an independent app with Omarchy's look &amp; feel. Not affiliated with the Omarchy project.</p>
+        <p>Default theme: Ristretto</p>
+      </div>
+    </div>
+  </footer>
+  <script src="fx.js" defer></script>
+</body>
+</html>
