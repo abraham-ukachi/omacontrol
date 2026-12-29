@@ -2,7 +2,7 @@
 
 This matrix tracks every device family OmaControl supports today or plans for issue [#5](https://github.com/abraham-ukachi/omacontrol/issues/5). It separates **official, documented, or open-standard interfaces** from proprietary or reverse-engineered protocols, and marks nothing validated until tested on real hardware.
 
-## Current baseline (v0.14.6)
+## Current baseline (v0.14.7)
 
 | Family | Status | Discovery / setup | Pairing | Transport & ports | Supported commands | Limitations |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -18,7 +18,7 @@ This matrix tracks every device family OmaControl supports today or plans for is
 
 | Family | Interface class | Discovery / setup | Pairing / auth | Transport & ports | Planned baseline commands | Real-hardware validation & limits |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Projectors (PJLink)** | Open standard (JBMIA Class 1 implemented; Class 2 not implemented) | Manual IP / catalog `tv:pjlink`; probe checks TCP `4352` | None (`PJLINK 0`) or MD5 nonce + password (`PJLINK 1 <nonce>`) | TCP `4352`, ASCII terminated with `\r` | `POWR` (power/state), `INPT` / `INST` (input switch/list), `AVMT` (AV/video/audio mute), `ERST` (error status), `LAMP` (hours), `INFO` / `NAME` / `INF1` / `INF2` / `MANUF` / `MODEL`; remote: power, mute, next input | **Implemented — Beta / untested.** Verified against fake TCP servers in unit tests only; real-projector validation is pending. Class 2 (`FREZ`, speaker volume/mute, UDP search) is not implemented. No `\n` after `\r`. |
+| **Projectors (PJLink)** | Open standard (JBMIA Class 1 implemented; Class 2 not implemented) | Manual IP / Add › Projectors › PJLink (`tv:pjlink`); probe checks TCP `4352` | None (`PJLINK 0`) or MD5 nonce + password (`PJLINK 1 <nonce>`) | TCP `4352`, ASCII terminated with `\r` | `POWR` (power/state), `INPT` / `INST` (input switch/list), `AVMT` (AV/video/audio mute), `ERST` (error status), `LAMP` (hours), `INFO` / `NAME` / `INF1` / `INF2` / `MANUF` / `MODEL`; remote: power, mute, next input | **Implemented — Beta / untested.** Verified against fake TCP servers in unit tests only; real-projector validation is pending. Class 2 (`FREZ`, speaker volume/mute, UDP search) is not implemented. No `\n` after `\r`. |
 | **Projectors (Android TV / IR)** | Existing stack | Existing `_androidtvremote2._tcp` or manual IR | Same as Android TV / none for IR | Same as Android TV or IR (`NEC`, Pronto, raw, Flipper `.ir`) | Same as TV / IR remote | Android TV projectors should work via existing pairing; IR projectors need per-model code files. |
 | **Soundbars & AV devices (IR)** | Existing IR stack + Flipper-IRDB category browser | Manual IR code paste / Flipper-IRDB (`ir:irdb` category browser: SoundBars, Audio_and_Video_Receivers, Streaming_Devices, Blu-Ray, DVD_Players, Cable_Boxes, TVs, Projectors) | None | Phone IR blaster (`38 kHz` NEC / Samsung32 / Sony / Pronto / raw) | Browse a category → brand → `.ir` file, tap a supported code to copy it, paste into the IR import flow (per-code playback) | **Beta / untested as a dedicated family.** One-way; Android with IR hardware only. Codes are filtered to signals OmaControl can play over a phone IR blaster. |
 | **Soundbars (Sonos)** | Documented local UPnP/SOAP | SSDP / UPnP device description | None on LAN | HTTP/SOAP TCP `1400` (`/xml/device_description.xml`, `AVTransport`, `RenderingControl`) | Play, pause, stop, volume, mute | **Not implemented / not validated.** Needs a Sonos speaker/soundbar to validate. |

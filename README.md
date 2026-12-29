@@ -30,9 +30,9 @@ Picture your living room 🛋️: the Samsung remote is under a cushion, the bed
 
 - 📺 It finds the **TVs** on your Wi‑Fi (Samsung, LG, Roku and **Android TV / Google TV**, the Freebox Player included), pairs with them once 🤝, and turns your phone into their remote: arrows, OK, volume, channels, media keys, streaming shortcuts and even **typing** ⌨️ and **voice search** 🎙️.
 - ❄️ No Wi‑Fi on that TV, or it's an **air conditioner**? If your phone has an **IR blaster** 🔴 (most Xiaomi, POCO & Redmi phones do), OmaControl speaks infrared: 10 AC protocols built in, a wizard for when you don't know the brand, **Flipper-IRDB** search, and any Pronto, raw, Flipper `.ir` or LIRC code you paste. The IR database also opens a **category browser** for projectors, soundbars, receivers, players, cable boxes and TVs, with tap-to-copy codes.
-- 📽️ **PJLink projectors (Beta)** connect over the local network on TCP `4352` with an optional password and offer power, mute and input switching. Tested against a fake projector only so far, so treat it as Beta until real hardware confirms it.
+- 📽️ **PJLink projectors (Beta)** live under **Projectors** in the Add devices drawer and connect over the local network on TCP `4352` with an optional password, offering power, mute and input switching. Tested against a fake projector only so far, so treat it as Beta until real hardware confirms it.
 - 💻 Pair it with your **Omarchy laptop** and the phone becomes its screen, trackpad, keyboard, speaker and microphone: live screen, multi-finger gestures, an air mouse, brightness, monitors, landscape fullscreen.
-- ➕ One **Add a device** drawer for all of it: what's found nearby, six categories, a search that understands brands, IP addresses and pasted IR codes, and a live check that tells you what answers on an address before you add it.
+- ➕ One **Add a device** drawer for all of it: what's found nearby, seven categories, a search that understands brands, IP addresses and pasted IR codes, and a live check that tells you what answers on an address before you add it.
 
 And it wears every **Omarchy theme** 🎨: Tokyo Night, Gruvbox, Rose Pine, Flexoki Light... 23 of them, painted exactly like [Omacalc](https://github.com/omacom-io/omacalc): two colors, a few mixes, iA Writer Mono, nothing else. In **ten languages** 🌍, and it updates itself ⬆️.
 

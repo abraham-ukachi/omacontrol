@@ -519,6 +519,10 @@ mod tests {
     #[test]
     fn drill_ins_list_the_catalog() {
         assert_eq!(view_rows("irtv").len(), 3);
+        assert_eq!(
+            view_rows("projectors").iter().map(|r| (r.id.as_str(), r.status.as_str(), r.action.as_str())).collect::<Vec<_>>(),
+            [("pjlink", "beta", "tv:pjlink"), ("projector-irdb", "beta", "ir:irdb")]
+        );
         assert!(view_rows("laptops").iter().any(|r| r.status == "beta"));
         assert!(view_rows("nothing").is_empty());
     }

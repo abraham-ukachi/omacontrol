@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.14.6\n"
+"Project-Id-Version: OmaControl 0.14.7\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Spanish\n"
@@ -1142,3 +1142,12 @@ msgstr "Proyector · PJLink"
 
 msgid "Select a category, brand, then code"
 msgstr "Selecciona una categoría, marca y luego un código"
+
+msgid "Projectors"
+msgstr "Proyectores"
+
+msgid "Wi-Fi or infrared"
+msgstr "Wi-Fi o infrarrojos"
+
+msgid "On your network with PJLink, or over infrared"
+msgstr "En tu red con PJLink o por infrarrojos"

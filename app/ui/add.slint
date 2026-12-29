@@ -1,6 +1,6 @@
 // The Add devices drawer: one sheet for everything OmaControl can add.
 //
-// Found nearby (what the last scan saw), six category tiles, and "Add manually"
+// Found nearby (what the last scan saw), the category tiles, and "Add manually"
 // (an address with a live check, the AC auto-test, a pasted IR code). The search bar
 // finds brands and devices, and reads what is typed: an address is checked live, a pasted
 // IR code is offered for import, "auto" starts the AC auto-test.
@@ -63,6 +63,7 @@ export global AddText {
         if code == "nearby" { return @tr("Nearby"); }
         if code == "laptops" { return @tr("Laptops"); }
         if code == "tvs" { return @tr("TVs"); }
+        if code == "projectors" { return @tr("Projectors"); }
         if code == "irtv" { return @tr("IR TVs"); }
         if code == "acs" { return @tr("Air conditioners"); }
         if code == "ir" { return @tr("Any IR remote"); }
@@ -580,6 +581,7 @@ export component AddSheet inherits Rectangle {
                         text: root.view == "" ? @tr("TVs, ACs, laptops on {}", root.subnet == "your network" ? @tr("your network") : root.subnet)
                             : root.view == "laptops" ? @tr("Paired over Wi-Fi, approved on the laptop")
                             : root.view == "tvs" ? @tr("On your network, or over infrared")
+                            : root.view == "projectors" ? @tr("On your network with PJLink, or over infrared")
                             : root.view == "irtv" ? @tr("Codes built in, no pairing")
                             : root.view == "acs" ? @tr("Over infrared, from this phone")
                             : root.view == "ir" ? @tr("Fans, soundbars, anything with a remote")
@@ -740,16 +742,15 @@ export component AddSheet inherits Rectangle {
                     HorizontalLayout {
                         spacing: 10px;
                         CategoryTile {
-                            code: "acs";
-                            line1: "Midea · Gree · Daikin";
-                            line2: root.has-ir ? @tr("+ Flipper-IRDB") : @tr("needs an IR blaster");
-                            dim: !root.has-ir;
+                            code: "projectors";
+                            line1: "PJLink · Flipper-IRDB";
+                            line2: @tr("Wi-Fi or infrared");
                             tapped(c) => { root.go(c); }
                         }
                         CategoryTile {
-                            code: "ir";
-                            line1: @tr("fans, soundbars");
-                            line2: root.has-ir ? @tr("paste or scan codes") : @tr("needs an IR blaster");
+                            code: "acs";
+                            line1: "Midea · Gree · Daikin";
+                            line2: root.has-ir ? @tr("+ Flipper-IRDB") : @tr("needs an IR blaster");
                             dim: !root.has-ir;
                             tapped(c) => { root.go(c); }
                         }
@@ -757,12 +758,22 @@ export component AddSheet inherits Rectangle {
                     HorizontalLayout {
                         spacing: 10px;
                         CategoryTile {
+                            code: "ir";
+                            line1: @tr("fans, soundbars");
+                            line2: root.has-ir ? @tr("paste or scan codes") : @tr("needs an IR blaster");
+                            dim: !root.has-ir;
+                            tapped(c) => { root.go(c); }
+                        }
+                        CategoryTile {
                             code: "smart";
                             line1: @tr("lights · plugs");
                             line2: "Hue · Tuya · Matter";
                             soon: true;
                             tapped(c) => { root.go(c); }
                         }
+                    }
+                    HorizontalLayout {
+                        spacing: 10px;
                         CategoryTile {
                             code: "media";
                             line1: "Cast · Sonos";
@@ -770,6 +781,7 @@ export component AddSheet inherits Rectangle {
                             soon: true;
                             tapped(c) => { root.go(c); }
                         }
+                        Rectangle { horizontal-stretch: 1; }
                     }
                     Section { label: @tr("Add manually"); }
                     HorizontalLayout {
@@ -782,7 +794,7 @@ export component AddSheet inherits Rectangle {
             }
 
             // ── A drill-in: rows, or the TVs grid ───────────────────────────────
-            if root.view == "tvs" || root.view == "irtv": Flickable {
+            if root.view == "tvs" || root.view == "irtv" || root.view == "projectors": Flickable {
                 vertical-stretch: 1;
                 VerticalLayout {
                     alignment: start;

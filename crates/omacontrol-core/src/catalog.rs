@@ -12,6 +12,7 @@ use crate::ac::AcProtocol;
 pub enum Category {
     Laptops,
     Tvs,
+    Projectors,
     Acs,
     Ir,
     SmartHome,
@@ -19,9 +20,10 @@ pub enum Category {
 }
 
 impl Category {
-    pub const ALL: [Category; 6] = [
+    pub const ALL: [Category; 7] = [
         Category::Laptops,
         Category::Tvs,
+        Category::Projectors,
         Category::Acs,
         Category::Ir,
         Category::SmartHome,
@@ -33,6 +35,7 @@ impl Category {
         match self {
             Category::Laptops => "laptops",
             Category::Tvs => "tvs",
+            Category::Projectors => "projectors",
             Category::Acs => "acs",
             Category::Ir => "ir",
             Category::SmartHome => "smart",
@@ -54,6 +57,7 @@ impl Category {
         match self {
             Category::Laptops => &["laptop", "computer", "pc", "desktop", "host"],
             Category::Tvs => &["tv", "television", "tele"],
+            Category::Projectors => &["projector", "projectors", "beam", "pjlink", "cinema"],
             Category::Acs => &["ac", "air conditioner", "aircon", "clim", "climatiseur", "aire"],
             Category::Ir => &["ir", "infrared", "remote", "fan", "soundbar"],
             Category::SmartHome => &["smart home", "light", "plug", "lamp"],
@@ -165,12 +169,14 @@ pub fn catalog() -> Vec<Item> {
         item("panasonic", Tvs, "Panasonic", "PAN", "@soon", &["viera"], Soon, "", ""),
         item("vizio", Tvs, "Vizio", "VIZ", "@soon", &["smartcast"], Soon, "", ""),
         item("vidaa", Tvs, "VIDAA", "VDA", "@hisense", &["hisense"], Soon, "", ""),
-        item("pjlink", Tvs, "PJLink", "PJL", "@pjlink", &["pjlink", "projector", "projectors", "beam", "jbmia"], Beta, "tv:pjlink", ""),
         item("othertv", Tvs, "@other", "#more", "@ip-or-code", &[], Supported, "manual", ""),
         // IR TVs: the codes built in.
         item("irtv-samsung", Tvs, "Samsung", "SAM", "@infrared", &["infrared", "ir"], Supported, "irtv:Samsung", ""),
         item("irtv-lg", Tvs, "LG", "LG", "@infrared", &["infrared", "ir"], Supported, "irtv:LG", ""),
         item("irtv-sony", Tvs, "Sony", "SONY", "@infrared", &["infrared", "ir", "bravia"], Supported, "irtv:Sony", ""),
+        // Projectors: network control with PJLink, or infrared codes.
+        item("pjlink", Projectors, "PJLink", "PJL", "@pjlink", &["pjlink", "projector", "projectors", "beam", "jbmia"], Beta, "tv:pjlink", ""),
+        item("projector-irdb", Projectors, "@irdb", "#search", "@irdb-detail", &["flipper", "irdb", "database", "online", "projector", "projectors", "ir", "infrared"], Beta, "ir:irdb", ""),
         // Air conditioners.
         item("ac-wizard", Acs, "@ac-wizard", "#magic", "@ac-wizard-detail", &["auto", "unknown", "test", "beep"], Supported, "ac:wizard", ""),
     ];
@@ -211,6 +217,7 @@ pub fn view(name: &str) -> Vec<Item> {
     let keep = |i: &Item| match name {
         "laptops" => i.category == Category::Laptops,
         "tvs" => i.category == Category::Tvs && !i.id.starts_with("irtv-"),
+        "projectors" => i.category == Category::Projectors,
         "irtv" => i.id.starts_with("irtv-"),
         "acs" => i.category == Category::Acs,
         "ir" => i.category == Category::Ir,
@@ -313,7 +320,8 @@ mod tests {
     #[test]
     fn views_list_their_items() {
         assert_eq!(view("laptops").len(), 4);
-        assert_eq!(view("tvs").len(), 17);
+        assert_eq!(view("tvs").len(), 16);
+        assert_eq!(view("projectors").iter().map(|i| i.id.as_str()).collect::<Vec<_>>(), ["pjlink", "projector-irdb"]);
         assert_eq!(view("irtv").iter().map(|i| i.id.as_str()).collect::<Vec<_>>(), ["irtv-samsung", "irtv-lg", "irtv-sony"]);
         let acs = view("acs");
         assert_eq!(acs.first().unwrap().id, "ac-wizard");
@@ -341,7 +349,9 @@ mod tests {
         let projector = search("projector", |_| None);
         assert_eq!(titles(&projector)[0], "pjlink");
         let pjlink = catalog().into_iter().find(|i| i.id == "pjlink").unwrap();
-        assert_eq!((pjlink.status, pjlink.action.as_str()), (Status::Beta, "tv:pjlink"));
+        assert_eq!((pjlink.category, pjlink.status, pjlink.action.as_str()), (Category::Projectors, Status::Beta, "tv:pjlink"));
+        let projector_irdb = catalog().into_iter().find(|i| i.id == "projector-irdb").unwrap();
+        assert_eq!((projector_irdb.category, projector_irdb.status, projector_irdb.action.as_str()), (Category::Projectors, Status::Beta, "ir:irdb"));
         let irdb = catalog().into_iter().find(|i| i.id == "ir-irdb").unwrap();
         assert_eq!((irdb.status, irdb.action.as_str()), (Status::Beta, "ir:irdb"));
     }
@@ -354,6 +364,7 @@ mod tests {
         sorted.sort_by_key(|c| Category::ALL.iter().position(|x| x == c));
         assert_eq!(cats, sorted);
         assert_eq!(Category::from_code("acs"), Some(Category::Acs));
-        assert!(Category::Media.soon() && !Category::Tvs.soon());
+        assert_eq!(Category::from_code("projectors"), Some(Category::Projectors));
+        assert!(Category::Media.soon() && !Category::Tvs.soon() && !Category::Projectors.soon());
     }
 }

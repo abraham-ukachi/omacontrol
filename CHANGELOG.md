@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file. Versions fo
 
 ## [Unreleased]
 
+## [0.14.7] - 2026-12-29
+
+### Fixed
+- :mag: **Projectors in the Add devices grid.** Added a **Projectors** category with tiles for PJLink network projectors and Flipper-IRDB projector codes, so projectors are visible from the Add devices drawer without scrolling through the TV list.
+
 ## [0.14.6] - 2026-12-29
 
 ### Added

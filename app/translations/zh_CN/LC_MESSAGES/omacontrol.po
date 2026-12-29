@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: OmaControl 0.14.6\n"
+"Project-Id-Version: OmaControl 0.14.7\n"
 "PO-Revision-Date: 2026-11-16 00:00+0000\n"
 "Last-Translator: OmaControl contributors\n"
 "Language-Team: Simplified Chinese\n"
@@ -1142,3 +1142,12 @@ msgstr "投影仪 · PJLink"
 
 msgid "Select a category, brand, then code"
 msgstr "依次选择类别、品牌和代码"
+
+msgid "Projectors"
+msgstr "投影仪"
+
+msgid "Wi-Fi or infrared"
+msgstr "Wi-Fi 或红外"
+
+msgid "On your network with PJLink, or over infrared"
+msgstr "通过 PJLink 在网络中连接，或使用红外"
