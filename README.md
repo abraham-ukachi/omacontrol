@@ -14,6 +14,10 @@
     <a href="https://github.com/abraham-ukachi/omacontrol/releases/latest" target="_blank"><b>Download the APK, iOS .ipa or Linux build &rarr;</b></a>
 </p>
 
+<p align="center" style="margin-top:8px;">
+    <a href="https://omacontrol.vercel.app" target="_blank"><b>Visit the website &amp; open the demo app &rarr;</b></a>
+</p>
+
 
 
 
@@ -42,7 +46,27 @@ And it wears every **Omarchy theme** 🎨: Tokyo Night, Gruvbox, Rose Pine, Flex
 ---
 
 
+## Website & demo 🌐
+
+The OmaControl website is live at <https://omacontrol.vercel.app>. It is the Blood build in [`web/blood`](./web/blood), deployed to Vercel from `web/blood/dist`.
+
+- **Open demo app** buttons open a browser demo of the app in a new tab. Demo data stays in your browser.
+- Trailing-slash links (for example `/pricing/` and `/app/devices/`) redirect to the matching page.
+
+> NOTE: The demo app is a web prototype. It does not connect to real TVs, ACs or laptops.
+
+
 ## Screens 📱
+
+Real screenshots from the live demo app at <https://omacontrol.vercel.app> (phone width 390×844, Ristretto theme):
+
+| Devices | TV remote | Channels |
+|:---:|:---:|:---:|
+| ![Devices — network scan and device list](./docs/screenshots/devices.png) | ![TV remote — D-pad, volume and channel keys](./docs/screenshots/remote.png) | ![Channels and apps — number pad and typing](./docs/screenshots/channels.png) |
+| **Air conditioner** | **Omarchy laptop** | **Settings** |
+| ![Air conditioner — power, mode, fan and temperature](./docs/screenshots/ac.png) | ![Omarchy laptop — live screen, toggles and trackpad](./docs/screenshots/laptop.png) | ![Settings — theme, language, updates and about](./docs/screenshots/settings.png) |
+
+### Reference mockups
 
 <img width="800" alt="OmaControl screens in Tokyo Night" src="./docs/design/omacontrol-screens-tokyo-night.png" />
 
