@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file. Versions fo
 
 ## [Unreleased]
 
+## [0.14.6] - 2026-12-29
+
+### Added
+- :tv: **Beta PJLink Class 1 projector support (untested on real hardware).** Add a PJLink projector by IP on TCP `4352` with an optional password and control power, mute and next input; the address check now detects port `4352`, and the protocol also queries info, lamp hours and error status. Verified against fake TCP servers in unit tests only; see `docs/device-matrix.md`.
+- :mag: **Flipper-IRDB AV category browser.** Open the IR database from Any IR remote to browse ACs, projectors, soundbars, AV receivers, streaming devices, Blu-ray/DVD players, cable boxes and TVs; tap a playable code to copy it for pasting into the IR import flow.
+- :memo: **Device matrix and 1.0 release docs.** Added `docs/device-matrix.md` (families, interfaces and limits) and `docs/release-1.0.md` (support matrix, hardware validation checklist and release runbook).
+
 ## [0.14.5] - 2026-12-29
 
 ### Added

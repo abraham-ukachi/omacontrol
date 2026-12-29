@@ -7,7 +7,7 @@
 
 
 <p align="center" style="width:512px; margin:0 auto;">
-  <b>OmaControl</b> is one remote for your TVs, your air conditioners and your Omarchy laptop — over Wi-Fi or IR, written in <b>Rust</b> 🦀 with <b>Omarchy</b>'s look & feel.
+  <b>OmaControl</b> is one remote for your TVs, your air conditioners, your projectors (Beta) and your Omarchy laptop — over Wi-Fi or IR, written in <b>Rust</b> 🦀 with <b>Omarchy</b>'s look & feel.
 </p>
 
 <p align="center" style="margin-top:12px;">
@@ -29,7 +29,8 @@ Picture your living room 🛋️: the Samsung remote is under a cushion, the bed
 **OmaControl** puts them all in your pocket 📱, in one calm, beautiful app that looks like it shipped with [Omarchy](https://omarchy.org).
 
 - 📺 It finds the **TVs** on your Wi‑Fi (Samsung, LG, Roku and **Android TV / Google TV**, the Freebox Player included), pairs with them once 🤝, and turns your phone into their remote: arrows, OK, volume, channels, media keys, streaming shortcuts and even **typing** ⌨️ and **voice search** 🎙️.
-- ❄️ No Wi‑Fi on that TV, or it's an **air conditioner**? If your phone has an **IR blaster** 🔴 (most Xiaomi, POCO & Redmi phones do), OmaControl speaks infrared: 10 AC protocols built in, a wizard for when you don't know the brand, **Flipper-IRDB** search, and any Pronto, raw, Flipper `.ir` or LIRC code you paste.
+- ❄️ No Wi‑Fi on that TV, or it's an **air conditioner**? If your phone has an **IR blaster** 🔴 (most Xiaomi, POCO & Redmi phones do), OmaControl speaks infrared: 10 AC protocols built in, a wizard for when you don't know the brand, **Flipper-IRDB** search, and any Pronto, raw, Flipper `.ir` or LIRC code you paste. The IR database also opens a **category browser** for projectors, soundbars, receivers, players, cable boxes and TVs, with tap-to-copy codes.
+- 📽️ **PJLink projectors (Beta)** connect over the local network on TCP `4352` with an optional password and offer power, mute and input switching. Tested against a fake projector only so far, so treat it as Beta until real hardware confirms it.
 - 💻 Pair it with your **Omarchy laptop** and the phone becomes its screen, trackpad, keyboard, speaker and microphone: live screen, multi-finger gestures, an air mouse, brightness, monitors, landscape fullscreen.
 - ➕ One **Add a device** drawer for all of it: what's found nearby, six categories, a search that understands brands, IP addresses and pasted IR codes, and a live check that tells you what answers on an address before you add it.
 
@@ -73,9 +74,10 @@ And it wears every **Omarchy theme** 🎨: Tokyo Night, Gruvbox, Rose Pine, Flex
 | 4 | *`Android TV`* / Google TV (Freebox Player, Chromecast with Google TV, Sony, TCL, Philips, Hisense, Xiaomi...) | Wi‑Fi · Android TV Remote v2 `:6467` pairing + `:6466` remote | type the 6-character code the TV shows, once | 🧪 0.3.0 |
 | 5 | *`Samsung`*, *`LG`*, *`Sony`* TVs | Infrared (the phone's IR blaster) | none | ✅ 0.1.0 |
 | 6 | *`Air conditioners`* (fixed & portable): Midea, Coolix, Gree, TCL112, Electra, LG, Samsung, Kelvinator, Haier and Daikin protocols (Comfee, Cecotec, Toshiba, Beko, AUX, De'Longhi...) | Infrared (state-based frames; timers on Midea, Gree, TCL and Haier) | the wizard (**Test** until it beeps), the NEC auto-test, Flipper-IRDB, or a pasted code | 🧪 0.2.2 |
-| 7 | *`Omarchy laptop`* | Wi‑Fi · mDNS `_omacontrol-host._tcp`, mutual TLS on `:8765` (pairing) / `:8766` (sessions) | approve the **Pair request** on the laptop once | 🧪 0.7.1 |
-| 8 | *`Other Linux`* laptop | same host | same | 🧪 beta: input, audio and mic; the screen view needs Hyprland |
-| 9 | *Windows, Mac, Fire TV, Panasonic, Vizio, VIDAA, smart home, media* | — | — | listed as *soon* in the drawer |
+| 7 | *`PJLink projector`* (Class 1) | Wi‑Fi · TCP `:4352` | none, or the projector's PJLink password | 🧪 0.14.6 · Beta (fake-server tests only) |
+| 8 | *`Omarchy laptop`* | Wi‑Fi · mDNS `_omacontrol-host._tcp`, mutual TLS on `:8765` (pairing) / `:8766` (sessions) | approve the **Pair request** on the laptop once | 🧪 0.7.1 |
+| 9 | *`Other Linux`* laptop | same host | same | 🧪 beta: input, audio and mic; the screen view needs Hyprland |
+| 10 | *Windows, Mac, Fire TV, Panasonic, Vizio, VIDAA, smart home, media* | — | — | listed as *soon* in the drawer |
 
 
 ## Install ⬇️
@@ -149,9 +151,9 @@ Versions as built on 2026-12-16:
 | No. | Piece | File | What it does |
 |:----|:------|:-----|:-------------|
 | 1 | *`Discovery`* | [crates/omacontrol-core/src/discovery.rs](./crates/omacontrol-core/src/discovery.rs) | SSDP `M-SEARCH` per brand and mDNS for `_androidtvremote2._tcp`; reads each TV's friendly name |
-| 2 | *`Add drawer`* | [catalog.rs](./crates/omacontrol-core/src/catalog.rs), [probe.rs](./crates/omacontrol-core/src/probe.rs), [app/ui/add.slint](./app/ui/add.slint), [app/src/add.rs](./app/src/add.rs) | What can be added (supported, beta or soon) and its grouped search; the smart input (address, IR code, `auto`); the live check that knocks on every supported port at once (`6466/6467`, `8001/8002`, `3000/3001`, `8060`, `8765`, `.local` names over mDNS) and picks the best match |
-| 3 | *`Protocols`* | [crates/omacontrol-core/src/tv/](./crates/omacontrol-core/src/tv) | One module per brand behind the same `Remote` trait (`press`, `type_text`, `launch`); Android TV speaks protobuf over TLS with its own certificate, tested against a fake TV |
-| 4 | *`Infrared`* | [ir.rs](./crates/omacontrol-core/src/ir.rs), [ir_import.rs](./crates/omacontrol-core/src/ir_import.rs), [ir_database.rs](./crates/omacontrol-core/src/ir_database.rs) | NEC, Samsung32, Sony SIRC & Pronto → pulse patterns and TV code sets; pasted Pronto, raw, Flipper `.ir` and LIRC codes; Flipper-IRDB's AC files (CC0-1.0, internet required) |
+| 2 | *`Add drawer`* | [catalog.rs](./crates/omacontrol-core/src/catalog.rs), [probe.rs](./crates/omacontrol-core/src/probe.rs), [app/ui/add.slint](./app/ui/add.slint), [app/src/add.rs](./app/src/add.rs) | What can be added (supported, beta or soon) and its grouped search; the smart input (address, IR code, `auto`); the live check that knocks on every supported port at once (`6466/6467`, `8001/8002`, `3000/3001`, `8060`, `8765`, `4352`, `.local` names over mDNS) and picks the best match |
+| 3 | *`Protocols`* | [crates/omacontrol-core/src/tv/](./crates/omacontrol-core/src/tv) | One module per brand behind the same `Remote` trait (`press`, `type_text`, `launch`): Samsung, LG, Roku, Android TV and Beta PJLink; Android TV speaks protobuf over TLS with its own certificate, tested against a fake TV |
+| 4 | *`Infrared`* | [ir.rs](./crates/omacontrol-core/src/ir.rs), [ir_import.rs](./crates/omacontrol-core/src/ir_import.rs), [ir_database.rs](./crates/omacontrol-core/src/ir_database.rs) | NEC, Samsung32, Sony SIRC & Pronto → pulse patterns and TV code sets; pasted Pronto, raw, Flipper `.ir` and LIRC codes; Flipper-IRDB's AC and AV category files (CC0-1.0, internet required) |
 | 5 | *`Air conditioners`* | [crates/omacontrol-core/src/ac.rs](./crates/omacontrol-core/src/ac.rs) | The 10 protocols' state frames, timers, imported codes, the NEC sweep, and the state the remote keeps (IR is one way) |
 | 6 | *`Laptop host`* | [crates/omacontrol-core/src/host/](./crates/omacontrol-core/src/host), [crates/omacontrol-host/](./crates/omacontrol-host) | Pairing with approval, mutual-TLS sessions, a 10 fps screen stream on its own connection, input through `ydotool`, audio both ways, brightness, monitors, a 500 ms heartbeat that shows a dropped link within ~2 s |
 | 7 | *`Gestures`* | [crates/omacontrol-gestures/](./crates/omacontrol-gestures) | One- through five-finger scroll, taps and swipes on the trackpad and in fullscreen ([docs/desktop-controls.md](./docs/desktop-controls.md)) |
