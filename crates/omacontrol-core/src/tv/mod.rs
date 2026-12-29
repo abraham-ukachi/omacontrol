@@ -14,6 +14,8 @@ pub mod androidtv;
 /// The voice error an Android TV gives when it won't take audio from the phone's mic: the app
 /// then turns speech into text on the phone and sends that ([`Remote::search_text`]).
 pub const VOICE_ON_PHONE: &str = "voice-on-phone";
+/// How long [`Remote::long_press`] holds a key down on the TV before releasing it.
+const LONG_PRESS_HOLD: Duration = Duration::from_millis(600);
 mod infrared;
 mod lg;
 pub mod pjlink;
@@ -24,6 +26,7 @@ mod tls;
 mod ws;
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
@@ -63,6 +66,14 @@ impl Brand {
 pub enum DeviceKind {
     #[default]
     Tv,
+    AirConditioner,
+}
+
+/// The section a device appears in on the Devices page, in display order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum DeviceSection {
+    Tv,
+    Projector,
     AirConditioner,
 }
 
@@ -187,6 +198,17 @@ impl Device {
         self.kind == DeviceKind::AirConditioner
     }
 
+    /// The section of the Devices list: TVs, projectors, then air conditioners.
+    pub fn section(&self) -> DeviceSection {
+        if self.is_ac() {
+            DeviceSection::AirConditioner
+        } else if self.brand == Brand::PjLink {
+            DeviceSection::Projector
+        } else {
+            DeviceSection::Tv
+        }
+    }
+
     /// Saves a channel by name. The same number again renames it; an empty name or number does nothing.
     /// Returns whether anything changed.
     pub fn save_channel(&mut self, number: &str, name: &str) -> bool {
@@ -220,6 +242,10 @@ impl Device {
 pub trait Remote: Send {
     /// Presses (and releases) one button.
     fn press(&mut self, key: Key) -> Result<()>;
+    /// Presses and holds one button, then releases it. Protocols without a hold send one press.
+    fn long_press(&mut self, key: Key) -> Result<()> {
+        self.press(key)
+    }
     /// Types text into the field the TV has focused.
     fn type_text(&mut self, text: &str) -> Result<()>;
     /// Opens a streaming app.

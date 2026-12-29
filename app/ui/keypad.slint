@@ -119,8 +119,15 @@ export component KeypadPage inherits Rectangle {
     in property <length> kb-height;
     // While typing, the "type to TV" row rides just above the keyboard.
     property <bool> lifted: text.has-focus && root.kb-height > 0;
-    property <length> bar-y: root.lifted ? min(slot.y, root.kb-top - root.absolute-position.y - 72px - 10px) : slot.y;
+    property <length> slot-y: slot.absolute-position.y - root.absolute-position.y;
+    property <length> bar-y: root.lifted ? min(root.slot-y, root.kb-top - root.absolute-position.y - 72px - 10px) : root.slot-y;
+    clip: true;
 
+    // The page scrolls when the keypad is taller than the space above the tabs.
+    Flickable {
+    width: root.width;
+    height: root.height;
+    content-width: root.width;
     VerticalLayout {
     spacing: Theme.gap;
     Header { title: root.tv-name; }
@@ -137,8 +144,69 @@ export component KeypadPage inherits Rectangle {
         }
         Text { text: root.channel == "" ? "_" : root.channel; color: Theme.fg; font-size: 64px; horizontal-alignment: right; overflow: elide; }
     }
-    // Saved channels, one tap away.
+    // Saved channels, one tap away. The chips are drawn over the scroll view (below) so their
+    // own drags (sideways scroll, swipe up to delete) never scroll the page.
+    chips-slot := Rectangle { height: 44px; }
+    Divider { }
+    HorizontalLayout {
+        spacing: Theme.gap;
+        height: 52px;
+        Key { label: root.apps[0]; font-size: 15px; clicked => { root.launch(root.apps[0]); } }
+        Key { label: root.apps[1]; font-size: 15px; clicked => { root.launch(root.apps[1]); } }
+        Key { label: root.apps[2]; font-size: 15px; clicked => { root.launch(root.apps[2]); } }
+    }
+    HorizontalLayout {
+        spacing: Theme.gap;
+        height: 52px;
+        Key { label: root.apps[3]; font-size: 15px; clicked => { root.launch(root.apps[3]); } }
+        Key { label: root.apps[4]; font-size: 15px; clicked => { root.launch(root.apps[4]); } }
+        Key { label: root.apps[5]; font-size: 15px; clicked => { root.launch(root.apps[5]); } }
+    }
+    GridLayout {
+        spacing: Theme.gap;
+        vertical-stretch: 1;
+        min-height: 4 * 48px + 3 * Theme.gap;
+        Row {
+            Key { label: "1"; font-size: 26px; clicked => { root.digit("1"); } }
+            Key { label: "2"; font-size: 26px; clicked => { root.digit("2"); } }
+            Key { label: "3"; font-size: 26px; clicked => { root.digit("3"); } }
+            Key { label: "CH+"; kind: KeyKind.operator; font-size: 16px; repeat: true; clicked => { root.press("ch+"); } repeated => { root.press("ch+"); } }
+        }
+        Row {
+            Key { label: "4"; font-size: 26px; clicked => { root.digit("4"); } }
+            Key { label: "5"; font-size: 26px; clicked => { root.digit("5"); } }
+            Key { label: "6"; font-size: 26px; clicked => { root.digit("6"); } }
+            Key { label: "CH−"; kind: KeyKind.operator; font-size: 16px; repeat: true; clicked => { root.press("ch-"); } repeated => { root.press("ch-"); } }
+        }
+        Row {
+            Key { label: "7"; font-size: 26px; clicked => { root.digit("7"); } }
+            Key { label: "8"; font-size: 26px; clicked => { root.digit("8"); } }
+            Key { label: "9"; font-size: 26px; clicked => { root.digit("9"); } }
+            Key { label: "VOL+"; kind: KeyKind.operator; font-size: 16px; repeat: true; clicked => { root.press("vol+"); } repeated => { root.press("vol+"); } }
+        }
+        Row {
+            Key { label: "—"; font-size: 26px; clicked => { root.digit("dash"); } }
+            Key { label: "0"; font-size: 26px; clicked => { root.digit("0"); } }
+            Key { has-icon: true; icon: @image-url("icons/bksp.svg"); icon-size: 28px; clicked => { root.channel = ""; } }
+            Key { label: "VOL−"; kind: KeyKind.operator; font-size: 16px; repeat: true; clicked => { root.press("vol-"); } repeated => { root.press("vol-"); } }
+        }
+    }
+    slot := Rectangle { height: 72px; }
+    }
+    }
+
+    // Saved channels, one tap away. Drawn outside the Flickable so chip gestures never scroll the page.
+    // Clipped to the page, so they slide out of view under the header when the page scrolls.
+    Rectangle {
+    x: 0px;
+    y: 0px;
+    width: root.width;
+    height: root.height;
+    clip: true;
     flick := Flickable {
+        x: chips-slot.absolute-position.x - root.absolute-position.x;
+        y: chips-slot.absolute-position.y - root.absolute-position.y;
+        width: chips-slot.width;
         height: 44px;
         // The chips handle their own drags (tap, long-press, swipe up, scroll), so the row doesn't flick by itself.
         interactive: false;
@@ -191,50 +259,6 @@ export component KeypadPage inherits Rectangle {
             }
         }
     }
-    Divider { }
-    HorizontalLayout {
-        spacing: Theme.gap;
-        height: 52px;
-        Key { label: root.apps[0]; font-size: 15px; clicked => { root.launch(root.apps[0]); } }
-        Key { label: root.apps[1]; font-size: 15px; clicked => { root.launch(root.apps[1]); } }
-        Key { label: root.apps[2]; font-size: 15px; clicked => { root.launch(root.apps[2]); } }
-    }
-    HorizontalLayout {
-        spacing: Theme.gap;
-        height: 52px;
-        Key { label: root.apps[3]; font-size: 15px; clicked => { root.launch(root.apps[3]); } }
-        Key { label: root.apps[4]; font-size: 15px; clicked => { root.launch(root.apps[4]); } }
-        Key { label: root.apps[5]; font-size: 15px; clicked => { root.launch(root.apps[5]); } }
-    }
-    GridLayout {
-        spacing: Theme.gap;
-        vertical-stretch: 1;
-        Row {
-            Key { label: "1"; font-size: 26px; clicked => { root.digit("1"); } }
-            Key { label: "2"; font-size: 26px; clicked => { root.digit("2"); } }
-            Key { label: "3"; font-size: 26px; clicked => { root.digit("3"); } }
-            Key { label: "CH+"; kind: KeyKind.operator; font-size: 16px; repeat: true; clicked => { root.press("ch+"); } repeated => { root.press("ch+"); } }
-        }
-        Row {
-            Key { label: "4"; font-size: 26px; clicked => { root.digit("4"); } }
-            Key { label: "5"; font-size: 26px; clicked => { root.digit("5"); } }
-            Key { label: "6"; font-size: 26px; clicked => { root.digit("6"); } }
-            Key { label: "CH−"; kind: KeyKind.operator; font-size: 16px; repeat: true; clicked => { root.press("ch-"); } repeated => { root.press("ch-"); } }
-        }
-        Row {
-            Key { label: "7"; font-size: 26px; clicked => { root.digit("7"); } }
-            Key { label: "8"; font-size: 26px; clicked => { root.digit("8"); } }
-            Key { label: "9"; font-size: 26px; clicked => { root.digit("9"); } }
-            Key { label: "VOL+"; kind: KeyKind.operator; font-size: 16px; repeat: true; clicked => { root.press("vol+"); } repeated => { root.press("vol+"); } }
-        }
-        Row {
-            Key { label: "—"; font-size: 26px; clicked => { root.digit("dash"); } }
-            Key { label: "0"; font-size: 26px; clicked => { root.digit("0"); } }
-            Key { has-icon: true; icon: @image-url("icons/bksp.svg"); icon-size: 28px; clicked => { root.channel = ""; } }
-            Key { label: "VOL−"; kind: KeyKind.operator; font-size: 16px; repeat: true; clicked => { root.press("vol-"); } repeated => { root.press("vol-"); } }
-        }
-    }
-    slot := Rectangle { height: 72px; }
     }
 
     // A clean strip of page color behind the lifted row, so the keypad doesn't show through.
@@ -247,7 +271,8 @@ export component KeypadPage inherits Rectangle {
     HorizontalLayout {
         y: root.bar-y;
         height: 72px;
-        animate y { duration: 160ms; easing: ease-out; }
+        // Only the move over the keyboard is animated; scrolling follows the finger at once.
+        animate y { duration: root.lifted ? 160ms : 0ms; easing: ease-out; }
         spacing: Theme.gap;
         Rectangle {
             horizontal-stretch: 3;

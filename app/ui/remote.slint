@@ -182,6 +182,7 @@ export component RemotePage inherits Rectangle {
     in property <string> voice-status-code;
     in property <string> voice-status-detail;
     callback press(string);
+    callback long-press(string);
     callback keypad;
     callback voice-start;
     callback voice-stop;
@@ -212,6 +213,7 @@ export component RemotePage inherits Rectangle {
     property <bool> lifted: text.has-focus && root.kb-height > 0;
     property <length> slot-y: slot.absolute-position.y - root.absolute-position.y;
     property <length> bar-y: root.lifted ? min(root.slot-y, root.kb-top - root.absolute-position.y - 56px - 10px) : root.slot-y;
+    clip: true;
 
     function localized-status() -> string {
         if root.tv-status-code == "pairing" { return @tr("Pairing…"); }
@@ -311,8 +313,13 @@ export component RemotePage inherits Rectangle {
     }
 
     // The remote stays laid out while pairing (hidden), so the typing row can find its slot.
-    VerticalLayout {
+    // The page scrolls when the remote is taller than the space above the tabs.
+    Flickable {
         visible: !root.pairing;
+        width: root.width;
+        height: root.height;
+        content-width: root.width;
+        VerticalLayout {
         spacing: Theme.gap;
         Header { title: root.tv-name; subtitle: root.localized-status(); online: root.online; }
         Divider { }
@@ -346,7 +353,14 @@ export component RemotePage inherits Rectangle {
             spacing: Theme.gap;
             Key { has-icon: true; icon: @image-url("icons/back.svg"); clicked => { root.press("back"); } }
             Key { has-icon: true; icon: @image-url("icons/home.svg"); clicked => { root.press("home"); } }
-            Key { has-icon: true; icon: @image-url("icons/menu.svg"); clicked => { root.press("menu"); } }
+            Key {
+                has-icon: true;
+                icon: @image-url("icons/menu.svg");
+                long-press-enabled: true;
+                long-press-delay: 500ms;
+                clicked => { root.press("menu"); }
+                long-pressed => { root.long-press("menu"); }
+            }
         }
 
         // The lower controls: volume, playback and channels.
@@ -470,10 +484,32 @@ export component RemotePage inherits Rectangle {
             }
         }
 
-        // The trackpad, in place of the lower controls.
-        if root.lower == 2: Rectangle {
-            min-height: 220px;
-            vertical-stretch: 1;
+        // The trackpad, in place of the lower controls. It is drawn over this scroll view
+        // (below), so its own drags move the TV pointer instead of scrolling the page.
+        trackpad-slot := Rectangle {
+            visible: root.lower == 2;
+            min-height: root.lower == 2 ? 220px : 0px;
+            vertical-stretch: root.lower == 2 ? 1 : 0;
+        }
+
+        // Where the "type to TV" row sits (number pad only) until the keyboard lifts it.
+        slot := Rectangle { height: root.lower == 1 ? 56px : 0px; }
+        }
+    }
+
+    // The trackpad sits outside the Flickable so its drags reach the trackpad, not the scroll view.
+    // Clipped to the page, so it slides out of view under the header when the page scrolls.
+    if root.lower == 2 && !root.pairing: Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        clip: true;
+        Rectangle {
+            x: trackpad-slot.absolute-position.x - root.absolute-position.x;
+            y: trackpad-slot.absolute-position.y - root.absolute-position.y;
+            width: trackpad-slot.width;
+            height: trackpad-slot.height;
             Trackpad {
                 press(k) => { root.press(k); }
             }
@@ -483,9 +519,6 @@ export component RemotePage inherits Rectangle {
                 clicked => { root.close-lower(); }
             }
         }
-
-        // Where the "type to TV" row sits (number pad only) until the keyboard lifts it.
-        slot := Rectangle { height: root.lower == 1 ? 56px : 0px; }
     }
 
     // A clean strip of page color behind the lifted row, so the keys don't show through.
@@ -499,7 +532,8 @@ export component RemotePage inherits Rectangle {
         y: root.bar-y;
         height: 56px;
         visible: root.lower == 1 && !root.pairing;
-        animate y { duration: 160ms; easing: ease-out; }
+        // Only the move over the keyboard is animated; scrolling follows the finger at once.
+        animate y { duration: root.lifted ? 160ms : 0ms; easing: ease-out; }
         spacing: Theme.gap;
         Rectangle {
             horizontal-stretch: 3;

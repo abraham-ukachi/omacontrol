@@ -321,6 +321,7 @@ export component AppWindow inherits Window {
     callback add-ip(string);
     callback add-ir(string);
     callback press(string);
+    callback long-press(string);
     callback launch(string);
     callback send-text(string);
     callback pick-theme(string);
@@ -450,6 +451,7 @@ export component AppWindow inherits Window {
             voice-status-code: root.voice-status-code;
             voice-status-detail: root.voice-status-detail;
             press(k) => { root.press(k); }
+            long-press(k) => { root.long-press(k); }
             keypad => { root.go-tab(2); }
             voice-start => { root.voice-start(); }
             voice-stop => { root.voice-stop(); }

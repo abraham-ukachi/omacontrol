@@ -53,6 +53,7 @@ export component Key inherits Rectangle {
     in property <length> font-size: 20px;
     in property <length> icon-size: 26px;
     in property <bool> long-press-enabled: false;
+    in property <duration> long-press-delay: 700ms;
     in property <bool> repeat: false;
     callback clicked;
     callback long-pressed;
@@ -121,7 +122,7 @@ export component Key inherits Rectangle {
         }
     }
     Timer {
-        interval: 700ms;
+        interval: root.long-press-delay;
         running: root.long-press-enabled && touch.pressed && !root.long-press-fired;
         triggered => {
             root.long-press-fired = true;

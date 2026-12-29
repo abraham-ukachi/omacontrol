@@ -194,11 +194,12 @@ impl Store {
             return false;
         };
         let archived = self.devices[source_index].archived;
+        let section = self.devices[source_index].section();
         let group: Vec<usize> = self
             .devices
             .iter()
             .enumerate()
-            .filter_map(|(i, d)| (d.archived == archived).then_some(i))
+            .filter_map(|(i, d)| (d.archived == archived && d.section() == section).then_some(i))
             .collect();
         let Some(group_position) = group.iter().position(|&i| i == source_index) else {
             return false;
@@ -214,7 +215,7 @@ impl Store {
             .devices
             .iter()
             .enumerate()
-            .filter_map(|(i, d)| (d.archived == archived).then_some(i))
+            .filter_map(|(i, d)| (d.archived == archived && d.section() == section).then_some(i))
             .collect();
         let insert_index = if new_position < remaining.len() {
             remaining[new_position]
@@ -312,6 +313,26 @@ mod tests {
         assert!(s.archive_device("b", false));
         assert!(s.remove_device("b"));
         assert!(!s.remove_device("b"));
+    }
+
+    #[test]
+    fn moving_a_device_keeps_it_in_its_section() {
+        let mut s = Store::default();
+        s.upsert(Device::new("TV A", "", Brand::Samsung, "tv-a"));
+        s.upsert(Device::new("TV B", "", Brand::Roku, "tv-b"));
+        let mut ac = Device::new("AC", "", Brand::Samsung, "ac");
+        ac.kind = crate::tv::DeviceKind::AirConditioner;
+        s.upsert(ac);
+        s.upsert(Device::new("Projector", "", Brand::PjLink, "pj"));
+
+        // TV B cannot move past the AC into the projector section.
+        assert!(!s.move_device("tv-b", 1));
+        // The AC cannot move into the projector section either.
+        assert!(!s.move_device("ac", 1));
+        // TVs still reorder among themselves.
+        assert!(s.move_device("tv-b", -1));
+        let order = s.devices.iter().map(|d| d.ip.as_str()).collect::<Vec<_>>();
+        assert_eq!(order, ["tv-b", "tv-a", "ac", "pj"]);
     }
 
     #[test]

@@ -32,6 +32,8 @@ use crate::{App, Error, Key, Result};
 const PAIRING_PORT: u16 = 6467;
 const REMOTE_PORT: u16 = 6466;
 const STATUS_OK: u64 = 200;
+const START_LONG: u64 = 1;
+const END_LONG: u64 = 2;
 const SHORT: u64 = 3;
 /// PING | KEY | IME | VOICE | POWER | VOLUME | APP_LINK.
 const FEATURE_IME: u64 = 4;
@@ -678,7 +680,12 @@ impl AndroidTv {
     }
 
     fn key(&mut self, code: u64) -> Result<()> {
-        self.send(Msg::new().msg(10, Msg::new().int(1, code).int(2, SHORT)))
+        self.key_direction(code, SHORT)
+    }
+
+    /// Sends a key down (`START_LONG`), key up (`END_LONG`), or a full tap (`SHORT`).
+    fn key_direction(&mut self, code: u64, direction: u64) -> Result<()> {
+        self.send(Msg::new().msg(10, Msg::new().int(1, code).int(2, direction)))
     }
 
     /// Types text as key presses, for TVs that never reported a focused field.
@@ -689,9 +696,9 @@ impl AndroidTv {
             };
             if shift {
                 // SHIFT_LEFT down, the letter, SHIFT_LEFT up.
-                self.send(Msg::new().msg(10, Msg::new().int(1, 59).int(2, 1)))?;
+                self.key_direction(59, START_LONG)?;
                 self.key(code)?;
-                self.send(Msg::new().msg(10, Msg::new().int(1, 59).int(2, 2)))?;
+                self.key_direction(59, END_LONG)?;
             } else {
                 self.key(code)?;
             }
@@ -769,6 +776,13 @@ pub(crate) fn app_link(app: App) -> &'static str {
 impl Remote for AndroidTv {
     fn press(&mut self, key: Key) -> Result<()> {
         self.key(keycode(key))
+    }
+
+    fn long_press(&mut self, key: Key) -> Result<()> {
+        let code = keycode(key);
+        self.key_direction(code, START_LONG)?;
+        thread::sleep(super::LONG_PRESS_HOLD);
+        self.key_direction(code, END_LONG)
     }
 
     fn type_text(&mut self, text: &str) -> Result<()> {

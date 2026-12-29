@@ -26,8 +26,8 @@ use omacontrol_core::ir::Pattern;
 use omacontrol_core::store::PairedHost;
 use omacontrol_core::tv::androidtv::{Identity, Pairing};
 use omacontrol_core::{
-    connect, connect_android_tv, discover, AcChange, AcProtocol, App, Brand, Device, Error,
-    IrTransmitter, Key, Remote, Store, Theme as OmaTheme, Transport,
+    connect, connect_android_tv, discover, AcChange, AcProtocol, App, Brand, Device, DeviceSection,
+    Error, IrTransmitter, Key, Remote, Store, Theme as OmaTheme, Transport,
 };
 use slint::{Color, ModelRc, SharedString, VecModel};
 
@@ -640,6 +640,7 @@ enum Job {
     Probe(String, Option<Brand>, Option<String>),
     Connect(Device),
     Press(Key),
+    LongPress(Key),
     Text(String),
     Launch(App),
     /// IR frames for the air conditioner, sent one after another.
@@ -1137,33 +1138,50 @@ fn channel_rows(store: &Store) -> ModelRc<ChannelRow> {
 }
 
 fn rows(store: &Store, archived: bool) -> ModelRc<DeviceRow> {
-    let rows: Vec<DeviceRow> = store
+    let mut devices: Vec<&Device> = store
         .devices
         .iter()
         .filter(|d| d.archived == archived)
-        .map(|d| DeviceRow {
-            id: d.ip.clone().into(),
-            name: d.name.clone().into(),
-            meta: if d.is_ac() {
-                match (&d.ac_protocol, d.ac_code.is_some()) {
-                    (_, true) => "code · IR".into(),
-                    (Some(p), false) => format!("{} · IR", p.label()).into(),
-                    (None, false) => "IR · tap to set up".into(),
-                }
-            } else if d.transport == Transport::Infrared {
-                format!("{} · IR", d.brand.label()).into()
-            } else if d.model.is_empty() {
-                d.brand.label().into()
-            } else {
-                format!("{} · {}", d.model, d.brand.label()).into()
-            },
-            ip: if d.transport == Transport::Infrared {
-                "IR".into()
-            } else {
-                d.ip.rsplit('.').next().unwrap_or_default().into()
-            },
-            current: store.current.as_deref() == Some(d.ip.as_str()),
-            ac: d.is_ac(),
+        .collect();
+    // TVs, then projectors, then air conditioners; the saved order holds inside each section.
+    devices.sort_by_key(|d| d.section());
+    let mut last_group = None;
+    let rows: Vec<DeviceRow> = devices
+        .into_iter()
+        .map(|d| {
+            let group = match d.section() {
+                DeviceSection::Tv => 0,
+                DeviceSection::Projector => 1,
+                DeviceSection::AirConditioner => 2,
+            };
+            let section_start = last_group != Some(group);
+            last_group = Some(group);
+            DeviceRow {
+                id: d.ip.clone().into(),
+                name: d.name.clone().into(),
+                meta: if d.is_ac() {
+                    match (&d.ac_protocol, d.ac_code.is_some()) {
+                        (_, true) => "code · IR".into(),
+                        (Some(p), false) => format!("{} · IR", p.label()).into(),
+                        (None, false) => "IR · tap to set up".into(),
+                    }
+                } else if d.transport == Transport::Infrared {
+                    format!("{} · IR", d.brand.label()).into()
+                } else if d.model.is_empty() {
+                    d.brand.label().into()
+                } else {
+                    format!("{} · {}", d.model, d.brand.label()).into()
+                },
+                ip: if d.transport == Transport::Infrared {
+                    "IR".into()
+                } else {
+                    d.ip.rsplit('.').next().unwrap_or_default().into()
+                },
+                current: store.current.as_deref() == Some(d.ip.as_str()),
+                ac: d.is_ac(),
+                group,
+                section_start,
+            }
         })
         .collect();
     ModelRc::from(Rc::new(VecModel::from(rows)))
@@ -2137,6 +2155,12 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
         }
     });
     let tx = jobs.clone();
+    ui.on_long_press(move |id| {
+        if let Some(k) = Key::from_id(&id) {
+            let _ = tx.send(Job::LongPress(k));
+        }
+    });
+    let tx = jobs.clone();
     ui.on_launch(move |label| {
         if let Some(a) = App::from_label(&label) {
             let _ = tx.send(Job::Launch(a));
@@ -3061,10 +3085,18 @@ fn spawn_worker(
                         ui.set_ac_scan_result(result.into());
                     });
                 }
-                Job::Press(_) | Job::Text(_) | Job::Launch(_) if remote.is_none() => {
+                Job::Press(_) | Job::LongPress(_) | Job::Text(_) | Job::Launch(_)
+                    if remote.is_none() =>
+                {
                     status(&weak, TvStatus::PickTv, false);
                 }
                 Job::Press(k) => report(&weak, &label, remote.as_mut().unwrap().press(k), &status),
+                Job::LongPress(k) => report(
+                    &weak,
+                    &label,
+                    remote.as_mut().unwrap().long_press(k),
+                    &status,
+                ),
                 Job::Text(t) => report(
                     &weak,
                     &label,

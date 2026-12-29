@@ -39,7 +39,9 @@ pub use store::Store;
 pub use theme::Theme;
 pub use ir::IrTransmitter;
 pub use ac::{AcChange, AcFan, AcMode, AcProtocol, AcState};
-pub use tv::{connect, connect_android_tv, Brand, Channel, Device, DeviceKind, Remote, Transport};
+pub use tv::{
+    connect, connect_android_tv, Brand, Channel, Device, DeviceKind, DeviceSection, Remote, Transport,
+};
 
 /// Everything that can go wrong while talking to a TV.
 #[derive(Debug, thiserror::Error)]

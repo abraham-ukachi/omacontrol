@@ -78,6 +78,13 @@ impl Remote for Roku {
         self.post(&format!("/keypress/{name}"))
     }
 
+    fn long_press(&mut self, key: Key) -> Result<()> {
+        let name = key_name(key).ok_or_else(|| Error::Unsupported(format!("{key:?}")))?;
+        self.post(&format!("/keydown/{name}"))?;
+        std::thread::sleep(super::LONG_PRESS_HOLD);
+        self.post(&format!("/keyup/{name}"))
+    }
+
     fn type_text(&mut self, text: &str) -> Result<()> {
         for c in text.chars() {
             self.post(&format!("/keypress/Lit_{}", encode(c)))?;

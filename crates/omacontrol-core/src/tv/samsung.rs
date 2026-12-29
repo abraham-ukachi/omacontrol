@@ -44,6 +44,19 @@ impl Samsung {
     fn remote(&mut self, params: serde_json::Value) -> Result<()> {
         ws::send_json(&mut self.socket, &json!({ "method": "ms.remote.control", "params": params }))
     }
+
+    fn key(&mut self, cmd: &str, name: &str) -> Result<()> {
+        self.remote(key_params(cmd, name))
+    }
+}
+
+fn key_params(cmd: &str, name: &str) -> serde_json::Value {
+    json!({
+        "Cmd": cmd,
+        "DataOfCmd": name,
+        "Option": "false",
+        "TypeOfRemote": "SendRemoteKey"
+    })
 }
 
 fn key_name(key: Key) -> Option<String> {
@@ -89,12 +102,14 @@ fn app_id(app: App) -> Option<&'static str> {
 impl Remote for Samsung {
     fn press(&mut self, key: Key) -> Result<()> {
         let name = key_name(key).ok_or_else(|| Error::Unsupported(format!("{key:?}")))?;
-        self.remote(json!({
-            "Cmd": "Click",
-            "DataOfCmd": name,
-            "Option": "false",
-            "TypeOfRemote": "SendRemoteKey"
-        }))
+        self.key("Click", &name)
+    }
+
+    fn long_press(&mut self, key: Key) -> Result<()> {
+        let name = key_name(key).ok_or_else(|| Error::Unsupported(format!("{key:?}")))?;
+        self.key("Press", &name)?;
+        std::thread::sleep(super::LONG_PRESS_HOLD);
+        self.key("Release", &name)
     }
 
     fn type_text(&mut self, text: &str) -> Result<()> {
@@ -134,5 +149,12 @@ mod tests {
     fn maps_keys() {
         assert_eq!(key_name(Key::Ok).as_deref(), Some("KEY_ENTER"));
         assert_eq!(key_name(Key::Digit(0)).as_deref(), Some("KEY_0"));
+    }
+
+    #[test]
+    fn builds_click_press_and_release_commands() {
+        assert_eq!(key_params("Click", "KEY_MENU")["Cmd"], "Click");
+        assert_eq!(key_params("Press", "KEY_MENU")["DataOfCmd"], "KEY_MENU");
+        assert_eq!(key_params("Release", "KEY_MENU")["Cmd"], "Release");
     }
 }

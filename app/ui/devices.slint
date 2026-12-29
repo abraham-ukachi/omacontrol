@@ -9,6 +9,10 @@ export struct DeviceRow {
     ip: string,
     current: bool,
     ac: bool,
+    // 0 = TVs, 1 = projectors, 2 = air conditioners.
+    group: int,
+    // True on the first row of a group: show its label above it.
+    section-start: bool,
 }
 
 export struct LaptopRow {
@@ -78,6 +82,9 @@ component DeviceItem inherits Rectangle {
     in property <length> slot: 72px + Theme.gap;
     in property <bool> archived-view;
     in property <bool> drag-mode;
+    // A section label above the row: the first device of TVs, projectors or air conditioners.
+    in property <bool> show-group-label: false;
+    in property <string> group-label;
     callback picked(string);
     callback long-pressed(string, string);
     callback swiped(string, string);
@@ -91,13 +98,26 @@ component DeviceItem inherits Rectangle {
     property <length> offset-x: root.gesture == 1 ? root.swipe-distance : 0px;
     property <length> offset-y: root.gesture == 2 ? touch.mouse-y - root.start-y : 0px;
     property <bool> armed: abs(root.swipe-distance) > 96px;
+    property <length> label-height: root.show-group-label ? 26px + Theme.gap : 0px;
     out property <bool> lifted: root.gesture == 2;
 
-    height: 72px;
+    height: 72px + root.label-height;
     z: root.lifted ? 10 : 0;
+
+    if root.show-group-label: Text {
+        x: 8px;
+        y: 0px;
+        height: 26px;
+        text: root.group-label;
+        color: Theme.muted;
+        font-size: 19px;
+        vertical-alignment: center;
+    }
 
     // Revealed behind the row as it slides away: past the threshold, letting go asks to remove it.
     if root.gesture == 1: Rectangle {
+        y: root.label-height;
+        height: 72px;
         border-radius: Theme.radius;
         background: root.armed ? Theme.fg : Theme.operator;
         Text {
@@ -112,7 +132,8 @@ component DeviceItem inherits Rectangle {
 
     row := Rectangle {
     x: root.offset-x;
-    y: root.offset-y;
+    y: root.label-height + root.offset-y;
+    height: 72px;
     animate x, y { duration: root.gesture == 0 ? 160ms : 0ms; easing: ease-out; }
     border-radius: Theme.radius;
     background: device.current ? Theme.operator : (touch.pressed || root.lifted ? Theme.key-pressed : Theme.key);
@@ -166,6 +187,8 @@ component DeviceItem inherits Rectangle {
     }
 
     touch := TouchArea {
+        y: root.label-height;
+        height: 72px;
         pointer-event(e) => {
             if e.kind == PointerEventKind.down {
                 root.gesture = 0;
@@ -332,6 +355,10 @@ export component DevicesPage inherits Rectangle {
                 }
                 for d in root.devices: DeviceItem {
                     device: d;
+                    show-group-label: d.section-start;
+                    group-label: d.group == 2 ? @tr("Air conditioners")
+                        : d.group == 1 ? @tr("Projectors")
+                        : @tr("TVs");
                     archived-view: root.archived-view;
                     drag-mode: root.drag-mode;
                     picked(id) => { root.pick(id); }
