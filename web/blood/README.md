@@ -37,9 +37,12 @@ blood build omacontrol_island.root -o target/omacontrol.wasm \
 
 blood build omacontrol_web.main -o target/omacontrol-web-build
 rm -rf dist && ./target/omacontrol-web-build dist
+cp vercel.json dist/
 ```
 
-The last command writes all 14 pages and the hashed assets to `dist/`.
+The last two commands write all 14 pages and the hashed assets to `dist/`, then copy
+`vercel.json` into it. `vercel.json` redirects trailing-slash URLs (for example
+`/pricing/` and `/app/devices/`) to the matching `.html` page.
 
 ## Run
 

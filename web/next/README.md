@@ -53,14 +53,8 @@ for example `python3 -m http.server 8080 --directory out`.
 
 ## Deploy to Vercel
 
-This project is a static export. Vercel builds it with `next build` and serves `out/`.
-With the Vercel CLI and a token in the `VERCEL_TOKEN` environment variable:
-
-```sh
-vercel deploy --prod --project omacontrol-next --create-if-missing
-```
-
-To deploy all three OmaControl sites (plain, Blood and Next.js), run
+This Next.js project is not deployed. The live site is the Blood version at
+<https://omacontrol.vercel.app>. To deploy that site, run
 [`../deploy-vercel.sh`](../deploy-vercel.sh) from `web/` with `VERCEL_TOKEN` set.
 
 ## Demo data

@@ -1,0 +1,30 @@
+{
+  "redirects": [
+    { "source": "/pricing", "destination": "/pricing.html", "permanent": true },
+    { "source": "/pricing/", "destination": "/pricing.html", "permanent": true },
+    { "source": "/download", "destination": "/download.html", "permanent": true },
+    { "source": "/download/", "destination": "/download.html", "permanent": true },
+    { "source": "/support", "destination": "/support.html", "permanent": true },
+    { "source": "/support/", "destination": "/support.html", "permanent": true },
+    { "source": "/legal", "destination": "/legal.html", "permanent": true },
+    { "source": "/legal/", "destination": "/legal.html", "permanent": true },
+    { "source": "/signin", "destination": "/signin.html", "permanent": true },
+    { "source": "/signin/", "destination": "/signin.html", "permanent": true },
+    { "source": "/checkout", "destination": "/checkout.html", "permanent": true },
+    { "source": "/checkout/", "destination": "/checkout.html", "permanent": true },
+    { "source": "/app/devices", "destination": "/app/devices.html", "permanent": true },
+    { "source": "/app/devices/", "destination": "/app/devices.html", "permanent": true },
+    { "source": "/app/remote", "destination": "/app/remote.html", "permanent": true },
+    { "source": "/app/remote/", "destination": "/app/remote.html", "permanent": true },
+    { "source": "/app/channels", "destination": "/app/channels.html", "permanent": true },
+    { "source": "/app/channels/", "destination": "/app/channels.html", "permanent": true },
+    { "source": "/app/ac", "destination": "/app/ac.html", "permanent": true },
+    { "source": "/app/ac/", "destination": "/app/ac.html", "permanent": true },
+    { "source": "/app/laptop", "destination": "/app/laptop.html", "permanent": true },
+    { "source": "/app/laptop/", "destination": "/app/laptop.html", "permanent": true },
+    { "source": "/app/account", "destination": "/app/account.html", "permanent": true },
+    { "source": "/app/account/", "destination": "/app/account.html", "permanent": true },
+    { "source": "/app/settings", "destination": "/app/settings.html", "permanent": true },
+    { "source": "/app/settings/", "destination": "/app/settings.html", "permanent": true }
+  ]
+}

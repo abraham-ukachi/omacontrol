@@ -1,8 +1,6 @@
 #!/usr/bin/env sh
-# Deploy the three OmaControl sites to Vercel (production):
-#   web/site        -> project omacontrol-site   (plain static site)
-#   web/blood/dist  -> project omacontrol-blood  (Blood static site)
-#   web/next        -> project omacontrol-next   (Next.js static export)
+# Deploy the OmaControl Blood site to Vercel (production):
+#   web/blood/dist  -> project omacontrol  (https://omacontrol.vercel.app)
 #
 # Needs VERCEL_TOKEN in the environment (Vercel account token).
 set -eu
@@ -12,12 +10,6 @@ cd "$(dirname "$0")"
 
 VERCEL="${VERCEL_BIN:-vercel}"
 
-deploy() { # <dir> <project>
-  echo "== Deploying $1 -> $2"
-  "$VERCEL" deploy "$1" --prod --yes --create-if-missing \
-    --project "$2" --token "$VERCEL_TOKEN"
-}
-
-deploy site omacontrol-site
-deploy blood/dist omacontrol-blood
-deploy next omacontrol-next
+echo "== Deploying blood/dist -> omacontrol"
+"$VERCEL" deploy blood/dist --prod --yes --create-if-missing \
+  --project omacontrol --token "$VERCEL_TOKEN"

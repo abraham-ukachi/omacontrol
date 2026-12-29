@@ -2,23 +2,21 @@
 
 Running log for comparing the three OmaControl website candidates and tracking the chosen one toward launch.
 
-## Preview links — 2026-12-29
+## Live site — 2026-12-29
 
-| Candidate | Stack | Source folder | Vercel project | Preview URL | Status |
+| Candidate | Stack | Source folder | Vercel project | URL | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Classic static | Plain HTML, CSS and JavaScript | `web/site` | `omacontrol-site` | <https://omacontrol-site.vercel.app> | Live; all 14 routes returned HTTP 200 |
-| Blood | Blood static site compiled to WASM islands | `web/blood/dist` | `omacontrol-blood` | <https://omacontrol-blood.vercel.app> | Live; all 14 routes returned HTTP 200 |
-| Next.js | Next.js 16 static export | `web/next` | `omacontrol-next` | <https://omacontrol-next.vercel.app> | Live; all 14 routes returned HTTP 200 |
+| Blood | Blood static site compiled to WASM islands | `web/blood/dist` | `omacontrol` | <https://omacontrol.vercel.app> | Live; main site |
+| Classic static | Plain HTML, CSS and JavaScript | `web/site` | removed | — | Vercel project deleted |
+| Next.js | Next.js 16 static export | `web/next` | removed | — | Vercel project deleted |
 
 ## Vercel wiring
 
-- All three Vercel projects are connected to GitHub `abraham-ukachi/omacontrol`, production branch `main`.
-- Root directories:
-  - `omacontrol-site`: `web/site`
-  - `omacontrol-blood`: `web/blood/dist`
-  - `omacontrol-next`: `web/next` (Next.js preset)
-- Pushes to `main` deploy all three projects automatically.
-- These are `.vercel.app` preview URLs; no custom domain has been attached yet.
+- The Vercel project `omacontrol` is connected to GitHub `abraham-ukachi/omacontrol`, production branch `main`.
+- Root directory: `web/blood/dist`.
+- Pushes to `main` deploy the Blood site automatically.
+- `web/blood/dist/vercel.json` redirects trailing-slash URLs (for example `/pricing/`, `/app/devices/`)
+  to the matching `.html` page. Copy `web/blood/vercel.json` into `dist/` after each Blood build.
 
 ## Initial QA notes
 
@@ -29,17 +27,20 @@ Running log for comparing the three OmaControl website candidates and tracking t
 
 ## Choice
 
-- Selected site: **pending** — waiting for owner to pick Classic, Blood or Next.js.
-- Chosen preview URL: pending.
+- Selected site: **Blood**.
+- Chosen URL: <https://omacontrol.vercel.app>.
+- The `omacontrol-site` and `omacontrol-next` Vercel projects were deleted.
+- The Blood project was renamed from `omacontrol-blood` to `omacontrol`.
 
 ## Analysis of the chosen site
 
-To be completed after a site is selected: look and feel, navigation, content, mobile behavior, performance, accessibility, SEO, analytics and demo flows.
+To be completed: look and feel, navigation, content, mobile behavior, performance, accessibility, SEO, analytics and demo flows.
 
 ## Before going live
 
-To be completed after a site is selected: launch blockers, content fixes, real links, legal pages, domain setup, analytics, monitoring and final cross-browser/mobile checks.
+To be completed: launch blockers, content fixes, real links, legal pages, domain setup, analytics, monitoring and final cross-browser/mobile checks.
 
 ## History
 
 - **2026-12-29** — Deployed Classic, Blood and Next.js previews to Vercel; verified all 14 routes on each; connected all three projects to the GitHub repo; created this log.
+- **2026-12-29** — Chose Blood as the main site; renamed its Vercel project to `omacontrol`; deleted the Classic and Next.js Vercel projects; added trailing-slash redirects to Blood.
