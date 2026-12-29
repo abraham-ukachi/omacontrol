@@ -1121,3 +1121,24 @@ msgstr "Gekoppelt · Desktop öffnen"
 
 msgid "Nearby · tap to pair"
 msgstr "In der Nähe · tippen zum Koppeln"
+
+msgid "Copied: {}"
+msgstr "Kopiert: {}"
+
+msgid "IR codes · CC0-1.0 · Internet required"
+msgstr "IR-Codes · CC0-1.0 · Internet erforderlich"
+
+msgid "No matching IR codes"
+msgstr "Keine passenden IR-Codes"
+
+msgid "PJLink projector"
+msgstr "PJLink-Projektor"
+
+msgid "Projector password (if set)"
+msgstr "Projektor-Passwort (falls festgelegt)"
+
+msgid "Projector · PJLink"
+msgstr "Projektor · PJLink"
+
+msgid "Select a category, brand, then code"
+msgstr "Kategorie, Marke und dann Code wählen"

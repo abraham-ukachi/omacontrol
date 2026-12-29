@@ -1121,3 +1121,24 @@ msgstr "ペアリング済み · デスクトップを開く"
 
 msgid "Nearby · tap to pair"
 msgstr "近く · タップしてペアリング"
+
+msgid "Copied: {}"
+msgstr "コピーしました: {}"
+
+msgid "IR codes · CC0-1.0 · Internet required"
+msgstr "IR コード · CC0-1.0 · インターネット接続が必要"
+
+msgid "No matching IR codes"
+msgstr "一致する IR コードがありません"
+
+msgid "PJLink projector"
+msgstr "PJLink プロジェクター"
+
+msgid "Projector password (if set)"
+msgstr "プロジェクターのパスワード（設定時）"
+
+msgid "Projector · PJLink"
+msgstr "プロジェクター · PJLink"
+
+msgid "Select a category, brand, then code"
+msgstr "カテゴリ、ブランド、コードの順に選択"

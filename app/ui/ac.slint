@@ -337,10 +337,24 @@ export component DatabaseSheet inherits Rectangle {
     in property <bool> can-back;
     in property <string> error;
     in-out property <string> query;
+    // True for the general AV IR browser: browse categories and copy a code.
+    in property <bool> browse;
+    in property <string> copied;
+    in property <string> copy-code;
+    in property <int> copy-tick;
     callback select(int);
     callback query-changed(string);
     callback back();
     callback close();
+
+    copy-field := TextInput { visible: false; text: ""; }
+    changed copy-tick => {
+        if root.copy-code != "" {
+            copy-field.text = root.copy-code;
+            copy-field.select-all();
+            copy-field.copy();
+        }
+    }
 
     background: Theme.bg.with-alpha(0.82);
     TouchArea { clicked => { root.close(); } }
@@ -369,7 +383,7 @@ export component DatabaseSheet inherits Rectangle {
                 Key { label: @tr("Done"); kind: KeyKind.operator; font-size: 14px; clicked => { root.close(); } }
             }
             Text {
-                text: @tr("AC codes · CC0-1.0 · Internet required");
+                text: root.browse ? @tr("IR codes · CC0-1.0 · Internet required") : @tr("AC codes · CC0-1.0 · Internet required");
                 color: Theme.muted;
                 font-size: 12px;
                 wrap: word-wrap;
@@ -404,8 +418,9 @@ export component DatabaseSheet inherits Rectangle {
             }
             if root.loading: Text { text: @tr("Loading database…"); color: Theme.muted; font-size: 14px; }
             if root.error != "": Text { text: @tr("Database error: {}", root.error); color: Theme.accent; font-size: 14px; wrap: word-wrap; }
+            if root.copied != "": Text { text: @tr("Copied: {}", root.copied); color: Theme.accent; font-size: 12px; overflow: elide; }
             if !root.loading && root.error == "" && root.items.length == 0: Text {
-                text: @tr("No matching AC codes");
+                text: root.browse ? @tr("No matching IR codes") : @tr("No matching AC codes");
                 color: Theme.muted;
                 font-size: 14px;
             }
@@ -432,7 +447,7 @@ export component DatabaseSheet inherits Rectangle {
                 }
                 Text {
                     horizontal-stretch: 2;
-                    text: root.loading ? "" : @tr("Select a brand, model, then signal");
+                    text: root.loading ? "" : root.browse ? @tr("Select a category, brand, then code") : @tr("Select a brand, model, then signal");
                     color: Theme.muted;
                     font-size: 12px;
                     vertical-alignment: center;

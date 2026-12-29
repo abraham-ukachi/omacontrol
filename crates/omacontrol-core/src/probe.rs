@@ -12,6 +12,7 @@
 //! | 3 | LG webOS | `3001`, `3000` |
 //! | 4 | Roku ECP | `8060` |
 //! | 5 | OmaControl host (Omarchy / Linux) | `8765` |
+//! | 6 | PJLink projector (Class 1, Beta / untested) | `4352` |
 
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpStream, ToSocketAddrs, UdpSocket};
 use std::time::{Duration, Instant};
@@ -33,13 +34,14 @@ pub enum Kind {
     Lg,
     Roku,
     Host,
+    PjLink,
 }
 
 impl Kind {
     /// In the order the check lists them.
-    pub const ALL: [Kind; 5] = [Kind::AndroidTv, Kind::Samsung, Kind::Lg, Kind::Roku, Kind::Host];
+    pub const ALL: [Kind; 6] = [Kind::AndroidTv, Kind::Samsung, Kind::Lg, Kind::Roku, Kind::Host, Kind::PjLink];
     /// Which answer wins when several types answer: the most specific service first.
-    const PRIORITY: [Kind; 5] = [Kind::Host, Kind::Roku, Kind::Samsung, Kind::Lg, Kind::AndroidTv];
+    const PRIORITY: [Kind; 6] = [Kind::Host, Kind::Roku, Kind::Samsung, Kind::Lg, Kind::PjLink, Kind::AndroidTv];
 
     /// The ports this type listens on, the one it is best known by first.
     pub fn ports(self) -> &'static [u16] {
@@ -49,10 +51,11 @@ impl Kind {
             Kind::Lg => &[3001, 3000],
             Kind::Roku => &[8060],
             Kind::Host => &[crate::host::DEFAULT_PORT],
+            Kind::PjLink => &[crate::tv::pjlink::DEFAULT_PORT],
         }
     }
 
-    /// The code the UI translates (`androidtv`, `samsung`, `lg`, `roku`, `host`).
+    /// The code the UI translates (`androidtv`, `samsung`, `lg`, `roku`, `host`, `pjlink`).
     pub fn code(self) -> &'static str {
         match self {
             Kind::AndroidTv => "androidtv",
@@ -60,6 +63,7 @@ impl Kind {
             Kind::Lg => "lg",
             Kind::Roku => "roku",
             Kind::Host => "host",
+            Kind::PjLink => "pjlink",
         }
     }
 
@@ -71,6 +75,7 @@ impl Kind {
             Kind::Lg => Some(Brand::Lg),
             Kind::Roku => Some(Brand::Roku),
             Kind::Host => None,
+            Kind::PjLink => Some(Brand::PjLink),
         }
     }
 
@@ -428,12 +433,12 @@ mod tests {
     #[test]
     fn plans_every_supported_port_and_a_custom_host_port() {
         let ports = plan(&target("10.0.0.2", None));
-        for (kind, port) in [(Kind::AndroidTv, 6466), (Kind::AndroidTv, 6467), (Kind::Samsung, 8001), (Kind::Samsung, 8002), (Kind::Lg, 3000), (Kind::Lg, 3001), (Kind::Roku, 8060), (Kind::Host, 8765)] {
+        for (kind, port) in [(Kind::AndroidTv, 6466), (Kind::AndroidTv, 6467), (Kind::Samsung, 8001), (Kind::Samsung, 8002), (Kind::Lg, 3000), (Kind::Lg, 3001), (Kind::Roku, 8060), (Kind::Host, 8765), (Kind::PjLink, 4352)] {
             assert!(ports.contains(&(kind, port)), "{kind:?} {port}");
         }
-        assert_eq!(ports.len(), 8);
+        assert_eq!(ports.len(), 9);
         assert!(plan(&target("10.0.0.2", Some(9000))).contains(&(Kind::Host, 9000)));
-        assert_eq!(plan(&target("10.0.0.2", Some(8060))).len(), 8);
+        assert_eq!(plan(&target("10.0.0.2", Some(8060))).len(), 9);
     }
 
     fn report(port: Option<u16>, open: &[(Kind, u16)]) -> Report {
@@ -456,6 +461,8 @@ mod tests {
         // A Roku also answering DIAL-style ports is still a Roku; a host wins outright.
         assert_eq!(report(None, &[(Kind::AndroidTv, 6466), (Kind::Roku, 8060)]).best(), Some(Kind::Roku));
         assert_eq!(report(None, &[(Kind::Lg, 3000), (Kind::Host, 8765)]).best(), Some(Kind::Host));
+        assert_eq!(report(None, &[(Kind::PjLink, 4352)]).best(), Some(Kind::PjLink));
+        assert_eq!(report(Some(4352), &[(Kind::PjLink, 4352), (Kind::Roku, 8060)]).best(), Some(Kind::PjLink));
         // The port the user typed decides when it answered.
         assert_eq!(report(Some(3001), &[(Kind::Lg, 3001), (Kind::Roku, 8060)]).best(), Some(Kind::Lg));
         let custom = report(Some(9000), &[(Kind::Host, 9000)]);

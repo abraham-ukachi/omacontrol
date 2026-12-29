@@ -56,6 +56,10 @@ pub enum Error {
     PairingRefused,
     #[error("this TV doesn't know OmaControl yet: pair it with the code it shows")]
     NotPaired,
+    #[error("this projector needs its PJLink password")]
+    PjLinkPasswordRequired,
+    #[error("the projector rejected the PJLink password")]
+    PjLinkPasswordRefused,
     #[error("{0} is not supported by this TV yet")]
     Unsupported(String),
     #[error("{0}")]

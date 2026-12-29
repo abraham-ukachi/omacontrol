@@ -1121,3 +1121,24 @@ msgstr "पेयर किया गया · डेस्कटॉप खो�
 
 msgid "Nearby · tap to pair"
 msgstr "आसपास · पेयर करने के लिए टैप करें"
+
+msgid "Copied: {}"
+msgstr "कॉपी किया गया: {}"
+
+msgid "IR codes · CC0-1.0 · Internet required"
+msgstr "IR कोड · CC0-1.0 · इंटरनेट आवश्यक"
+
+msgid "No matching IR codes"
+msgstr "कोई मिलते-जुलते IR कोड नहीं"
+
+msgid "PJLink projector"
+msgstr "PJLink प्रोजेक्टर"
+
+msgid "Projector password (if set)"
+msgstr "प्रोजेक्टर पासवर्ड (यदि सेट हो)"
+
+msgid "Projector · PJLink"
+msgstr "प्रोजेक्टर · PJLink"
+
+msgid "Select a category, brand, then code"
+msgstr "पहले श्रेणी, फिर ब्रांड और कोड चुनें"

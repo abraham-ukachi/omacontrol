@@ -74,6 +74,7 @@ fn brand_name(brand: Brand) -> &'static str {
         Brand::Roku => "Roku",
         Brand::AndroidTv => "Google TV",
         Brand::Sony => "Sony",
+        Brand::PjLink => "PJLink",
         Brand::Unknown => "TV",
     }
 }
@@ -85,7 +86,7 @@ fn nearby_code(brand: Brand) -> &'static str {
         Brand::Lg => "lg",
         Brand::Roku => "roku",
         Brand::AndroidTv | Brand::Sony => "androidtv",
-        Brand::Unknown => "",
+        Brand::PjLink | Brand::Unknown => "",
     }
 }
 
@@ -339,6 +340,7 @@ fn tv_brand(code: &str) -> Option<Brand> {
         "lg" => Some(Brand::Lg),
         "roku" => Some(Brand::Roku),
         "androidtv" => Some(Brand::AndroidTv),
+        "pjlink" => Some(Brand::PjLink),
         _ => None,
     }
 }
@@ -364,6 +366,7 @@ pub(crate) fn wire(ui: &AppWindow, jobs: Sender<Job>, setup_index: Rc<Cell<usize
         match view.as_str() {
             "" => {
                 ui.set_add_smart("".into());
+                ui.set_add_password("".into());
                 set_rows(&ui, Vec::new());
             }
             "manual" | "host" | "search" => {}
@@ -431,6 +434,9 @@ pub(crate) fn wire(ui: &AppWindow, jobs: Sender<Job>, setup_index: Rc<Cell<usize
         } else if action == "ac:irdb" {
             new_ac(&ui);
             ui.invoke_ac_database_open();
+        } else if action == "ir:irdb" {
+            ui.set_add_open(false);
+            ui.invoke_ir_database_open();
         } else if action == "ir:auto" {
             new_ac(&ui);
             ui.set_ac_setup_scan_warning(true);
@@ -467,7 +473,11 @@ pub(crate) fn wire(ui: &AppWindow, jobs: Sender<Job>, setup_index: Rc<Cell<usize
             };
             ui.set_add_open(false);
             ui.set_add_address("".into());
-            let _ = tx.send(Job::Probe(address, tv_brand(code)));
+            let password = (code == "pjlink")
+                .then(|| ui.get_add_password().to_string())
+                .filter(|password| !password.is_empty());
+            ui.set_add_password("".into());
+            let _ = tx.send(Job::Probe(address, tv_brand(code), password));
         } else if action == "nearby" {
             let is_host = NEARBY.lock().unwrap().hosts.iter().any(|h| host_key(h) == arg);
             if is_host {
@@ -525,6 +535,15 @@ mod tests {
     #[test]
     fn tv_codes_map_to_brands() {
         assert_eq!(tv_brand("androidtv"), Some(Brand::AndroidTv));
+        assert_eq!(tv_brand("pjlink"), Some(Brand::PjLink));
         assert_eq!(tv_brand("host"), None);
+    }
+
+    #[test]
+    fn pjlink_probe_row_lists_its_port() {
+        let target = Target { host: "10.0.0.2".into(), port: None };
+        let rows = probe_rows(None, &target);
+        let row = rows.iter().find(|r| r.kind == "pjlink").unwrap();
+        assert_eq!(row.ports, "4352");
     }
 }

@@ -1121,3 +1121,24 @@ msgstr "Сопряжено · открыть рабочий стол"
 
 msgid "Nearby · tap to pair"
 msgstr "Рядом · нажмите для сопряжения"
+
+msgid "Copied: {}"
+msgstr "Скопировано: {}"
+
+msgid "IR codes · CC0-1.0 · Internet required"
+msgstr "ИК-коды · CC0-1.0 · нужен интернет"
+
+msgid "No matching IR codes"
+msgstr "Подходящие ИК-коды не найдены"
+
+msgid "PJLink projector"
+msgstr "Проектор PJLink"
+
+msgid "Projector password (if set)"
+msgstr "Пароль проектора (если задан)"
+
+msgid "Projector · PJLink"
+msgstr "Проектор · PJLink"
+
+msgid "Select a category, brand, then code"
+msgstr "Выберите категорию, марку, затем код"

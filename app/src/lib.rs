@@ -635,8 +635,9 @@ enum Job {
     HostAddress(String, u16),
     /// A control for the paired host's desktop, handled on the desktop session thread.
     HostDesktop(DesktopJob),
-    /// A TV added by IP: find its brand (unless the drawer already knows it), then connect.
-    Probe(String, Option<Brand>),
+    /// A TV or projector added by IP: find its brand (unless the drawer already knows it),
+    /// optional PJLink password, then connect.
+    Probe(String, Option<Brand>, Option<String>),
     Connect(Device),
     Press(Key),
     Text(String),
@@ -730,16 +731,23 @@ static AIR_MOUSE_ON: AtomicBool = AtomicBool::new(false);
 #[derive(Clone)]
 enum IrDatabaseItem {
     Directory(omacontrol_core::ir_database::Entry),
-    File(omacontrol_core::ir_database::Entry),    Signal(omacontrol_core::ir_import::Imported),
+    File(omacontrol_core::ir_database::Entry),
+    Signal(omacontrol_core::ir_import::Imported),
 }
 
 #[derive(Default)]
 struct IrDatabaseBrowser {
     active: bool,
+    /// True for the general AV IR browser (browse categories and copy a code); false for
+    /// the AC picker, whose signals start AC setup/import.
+    browse: bool,
     loading: bool,
     location: String,
     query: String,
     error: String,
+    copied: String,
+    copy_code: String,
+    copy_tick: i32,
     items: Vec<IrDatabaseItem>,
     visible: Vec<usize>,
     history: Vec<(String, Vec<IrDatabaseItem>)>,
@@ -788,19 +796,27 @@ impl IrDatabaseBrowser {
 
 fn update_ir_database_ui(weak: &slint::Weak<AppWindow>, state: &IrDatabaseBrowser) {
     let active = state.active;
+    let browse = state.browse;
     let loading = state.loading;
     let can_back = !state.history.is_empty();
     let location = state.location.clone();
     let query = state.query.clone();
     let error = state.error.clone();
+    let copied = state.copied.clone();
+    let copy_code = state.copy_code.clone();
+    let copy_tick = state.copy_tick;
     let items = state.labels();
     let _ = weak.upgrade_in_event_loop(move |ui| {
         ui.set_ac_database_active(active);
+        ui.set_ac_database_browse(browse);
         ui.set_ac_database_loading(loading);
         ui.set_ac_database_can_back(can_back);
         ui.set_ac_database_location(location.into());
         ui.set_ac_database_query(query.into());
         ui.set_ac_database_error(error.into());
+        ui.set_ac_database_copied(copied.into());
+        ui.set_ac_database_copy_code(copy_code.into());
+        ui.set_ac_database_copy_tick(copy_tick);
         ui.set_ac_database_items(ModelRc::from(Rc::new(VecModel::from(items))));
     });
 }
@@ -1543,7 +1559,7 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
             return;
         }
         // The worker probes the brands (a few TCP connects) and connects, so the UI never waits.
-        let _ = tx.send(Job::Probe(ip, None));
+        let _ = tx.send(Job::Probe(ip, None, None));
     });
 
     let (tx, st, weak) = (jobs.clone(), store.clone(), ui.as_weak());
@@ -1878,21 +1894,28 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
 
     let database_browser = Arc::new(Mutex::new(IrDatabaseBrowser::default()));
     ui.set_ac_database_active(false);
+    ui.set_ac_database_browse(false);
     ui.set_ac_database_loading(false);
     ui.set_ac_database_can_back(false);
     ui.set_ac_database_location("AC brands".into());
     ui.set_ac_database_query("".into());
     ui.set_ac_database_error("".into());
+    ui.set_ac_database_copied("".into());
+    ui.set_ac_database_copy_code("".into());
+    ui.set_ac_database_copy_tick(0);
     ui.set_ac_database_items(ModelRc::default());
     let (browser, weak) = (database_browser.clone(), ui.as_weak());
     ui.on_ac_database_open(move || {
         let generation = {
             let mut state = browser.lock().unwrap();
             state.active = true;
+            state.browse = false;
             state.loading = true;
             state.location = "AC brands".into();
             state.query.clear();
             state.error.clear();
+            state.copied.clear();
+            state.copy_code.clear();
             state.items.clear();
             state.history.clear();
             state.generation = state.generation.wrapping_add(1);
@@ -1910,6 +1933,26 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
         });
     });
     let (browser, weak) = (database_browser.clone(), ui.as_weak());
+    ui.on_ir_database_open(move || {
+        let mut state = browser.lock().unwrap();
+        state.active = true;
+        state.browse = true;
+        state.loading = false;
+        state.location = "IR categories".into();
+        state.query.clear();
+        state.error.clear();
+        state.copied.clear();
+        state.copy_code.clear();
+        state.items = omacontrol_core::ir_database::categories()
+            .into_iter()
+            .map(IrDatabaseItem::Directory)
+            .collect();
+        state.history.clear();
+        state.generation = state.generation.wrapping_add(1);
+        state.refresh_visible();
+        update_ir_database_ui(&weak, &state);
+    });
+    let (browser, weak) = (database_browser.clone(), ui.as_weak());
     ui.on_ac_database_select(move |index| {
         let Ok(index) = usize::try_from(index) else { return };
         let item = {
@@ -1923,6 +1966,7 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
         };
         let (generation, request, signal) = {
             let mut state = browser.lock().unwrap();
+            let browse = state.browse;
             match item {
                 IrDatabaseItem::Directory(entry) => {
                     let old_location = std::mem::take(&mut state.location);
@@ -1931,6 +1975,7 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
                     state.location = entry.name.replace('_', " ");
                     state.query.clear();
                     state.error.clear();
+                    state.copied.clear();
                     state.loading = true;
                     state.generation = state.generation.wrapping_add(1);
                     state.refresh_visible();
@@ -1944,11 +1989,20 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
                     state.location = entry.name.clone();
                     state.query.clear();
                     state.error.clear();
+                    state.copied.clear();
                     state.loading = true;
                     state.generation = state.generation.wrapping_add(1);
                     state.refresh_visible();
                     update_ir_database_ui(&weak, &state);
                     (state.generation, Some((false, entry)), None)
+                }
+                IrDatabaseItem::Signal(signal) if browse => {
+                    // The AV browser has no device profile yet: copy the playable code.
+                    state.copy_code = signal.code.clone();
+                    state.copied = signal.code.clone();
+                    state.copy_tick = state.copy_tick.wrapping_add(1);
+                    update_ir_database_ui(&weak, &state);
+                    (state.generation, None, None)
                 }
                 IrDatabaseItem::Signal(signal) => {
                     state.active = false;
@@ -1981,10 +2035,14 @@ pub fn run(data_dir: PathBuf, inset_top: f32, inset_bottom: f32) {
         let weak = weak.clone();
         thread::spawn(move || {
             let result = if is_directory {
-                omacontrol_core::ir_database::ac_files(&entry.name)
-                    .map(|entries| entries.into_iter().map(IrDatabaseItem::File).collect())
+                match entry.path.split_once('/') {
+                    Some((category, brand)) => omacontrol_core::ir_database::files(category, brand)
+                        .map(|entries| entries.into_iter().map(IrDatabaseItem::File).collect()),
+                    None => omacontrol_core::ir_database::brands(&entry.path)
+                        .map(|entries| entries.into_iter().map(IrDatabaseItem::Directory).collect()),
+                }
             } else {
-                omacontrol_core::ir_database::ac_signals(&entry.path)
+                omacontrol_core::ir_database::signals(&entry.path)
                     .map(|signals| signals.into_iter().map(IrDatabaseItem::Signal).collect())
             }
             .map_err(|error| error.to_string());
@@ -2563,6 +2621,8 @@ fn probe_brand(ip: &str) -> Brand {
         Brand::Lg
     } else if open(6466) {
         Brand::AndroidTv
+    } else if open(4352) {
+        Brand::PjLink
     } else {
         Brand::Unknown
     }
@@ -2905,7 +2965,7 @@ fn spawn_worker(
                         }
                     });
                 }
-                Job::Probe(ip, known) => {
+                Job::Probe(ip, known, password) => {
                     // A TV added by hand: try the brands one by one, Roku first (it needs no pairing).
                     let name = format!("TV {ip}");
                     let shown = name.clone();
@@ -2917,7 +2977,10 @@ fn spawn_worker(
                         ui.set_page(1);
                     });
                     let brand = known.unwrap_or_else(|| probe_brand(&ip));
-                    let device = Device::new(&name, "", brand, &ip);
+                    let mut device = Device::new(&name, "", brand, &ip);
+                    if brand == Brand::PjLink {
+                        device.token = password;
+                    }
                     {
                         let mut s = store.lock().unwrap();
                         s.upsert(device.clone());

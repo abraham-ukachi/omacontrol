@@ -95,7 +95,7 @@ pub struct Item {
     pub status: Status,
     /// What a tap does, routed by the app:
     /// `host:omarchy`, `host:linux`, `tv:<brand>`, `irtv:<brand>`, `ac:wizard`,
-    /// `ac:protocol:<index>`, `ac:irdb`, `ir:paste`, `ir:auto`, `open:<view>`, `manual`, `soon`.
+    /// `ac:protocol:<index>`, `ac:irdb`, `ir:irdb`, `ir:paste`, `ir:auto`, `open:<view>`, `manual`, `soon`.
     pub action: String,
     /// The network brand found-nearby devices are matched on (`samsung`, `androidtv`…).
     pub nearby: String,
@@ -165,6 +165,7 @@ pub fn catalog() -> Vec<Item> {
         item("panasonic", Tvs, "Panasonic", "PAN", "@soon", &["viera"], Soon, "", ""),
         item("vizio", Tvs, "Vizio", "VIZ", "@soon", &["smartcast"], Soon, "", ""),
         item("vidaa", Tvs, "VIDAA", "VDA", "@hisense", &["hisense"], Soon, "", ""),
+        item("pjlink", Tvs, "PJLink", "PJL", "@pjlink", &["pjlink", "projector", "projectors", "beam", "jbmia"], Beta, "tv:pjlink", ""),
         item("othertv", Tvs, "@other", "#more", "@ip-or-code", &[], Supported, "manual", ""),
         // IR TVs: the codes built in.
         item("irtv-samsung", Tvs, "Samsung", "SAM", "@infrared", &["infrared", "ir"], Supported, "irtv:Samsung", ""),
@@ -192,7 +193,7 @@ pub fn catalog() -> Vec<Item> {
         item("ir-paste", Ir, "@ir-paste", "#paste", "@ir-paste-detail", &["pronto", "raw", "flipper", "lirc", "paste", "code"], Supported, "ir:paste", ""),
         item("ir-auto", Ir, "@ir-auto", "#magic", "@ir-auto-detail", &["auto", "nec", "scan"], Supported, "ir:auto", ""),
         item("ir-tv", Ir, "@irtv", "#ir", "@irtv-brands", &["tv"], Supported, "open:irtv", ""),
-        item("ir-irdb", Ir, "@irdb", "#search", "@irdb-detail", &["flipper", "irdb", "database"], Supported, "ac:irdb", ""),
+        item("ir-irdb", Ir, "@irdb", "#search", "@irdb-detail", &["flipper", "irdb", "database", "projector", "soundbar"], Beta, "ir:irdb", ""),
         // Not here yet.
         item("hue", SmartHome, "Philips Hue", "HUE", "@soon", &["hue", "lights"], Soon, "", ""),
         item("tuya", SmartHome, "Tuya", "TUYA", "@soon", &["smart life", "plugs"], Soon, "", ""),
@@ -312,7 +313,7 @@ mod tests {
     #[test]
     fn views_list_their_items() {
         assert_eq!(view("laptops").len(), 4);
-        assert_eq!(view("tvs").len(), 16);
+        assert_eq!(view("tvs").len(), 17);
         assert_eq!(view("irtv").iter().map(|i| i.id.as_str()).collect::<Vec<_>>(), ["irtv-samsung", "irtv-lg", "irtv-sony"]);
         let acs = view("acs");
         assert_eq!(acs.first().unwrap().id, "ac-wizard");
@@ -337,6 +338,12 @@ mod tests {
         // Translated titles are found in the user's language.
         let fr = search("autre", |code| (code == "@other-linux").then(|| "Autre Linux".to_string()));
         assert_eq!(titles(&fr), ["linux"]);
+        let projector = search("projector", |_| None);
+        assert_eq!(titles(&projector)[0], "pjlink");
+        let pjlink = catalog().into_iter().find(|i| i.id == "pjlink").unwrap();
+        assert_eq!((pjlink.status, pjlink.action.as_str()), (Status::Beta, "tv:pjlink"));
+        let irdb = catalog().into_iter().find(|i| i.id == "ir-irdb").unwrap();
+        assert_eq!((irdb.status, irdb.action.as_str()), (Status::Beta, "ir:irdb"));
     }
 
     #[test]

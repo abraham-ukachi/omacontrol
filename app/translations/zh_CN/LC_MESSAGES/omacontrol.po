@@ -1121,3 +1121,24 @@ msgstr "已配对 · 打开桌面"
 
 msgid "Nearby · tap to pair"
 msgstr "附近 · 点击配对"
+
+msgid "Copied: {}"
+msgstr "已复制：{}"
+
+msgid "IR codes · CC0-1.0 · Internet required"
+msgstr "红外代码 · CC0-1.0 · 需要互联网"
+
+msgid "No matching IR codes"
+msgstr "没有匹配的红外代码"
+
+msgid "PJLink projector"
+msgstr "PJLink 投影仪"
+
+msgid "Projector password (if set)"
+msgstr "投影仪密码（如已设置）"
+
+msgid "Projector · PJLink"
+msgstr "投影仪 · PJLink"
+
+msgid "Select a category, brand, then code"
+msgstr "依次选择类别、品牌和代码"

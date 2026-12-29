@@ -7,6 +7,7 @@
 //! | 3 | Roku / Roku TV | ECP over HTTP | `8060` | none |
 //! | 4 | Android TV / Google TV | Android TV Remote v2 | `6466` / `6467` | 6-character code shown on the TV |
 //! | 5 | Any TV with an IR receiver | infrared (phone's IR blaster) | - | none |
+//! | 6 | PJLink projectors (Class 1, Beta / untested) | PJLink over TCP | `4352` | none, or MD5 nonce + password |
 
 pub mod androidtv;
 
@@ -15,6 +16,7 @@ pub mod androidtv;
 pub const VOICE_ON_PHONE: &str = "voice-on-phone";
 mod infrared;
 mod lg;
+pub mod pjlink;
 mod proto;
 mod roku;
 mod samsung;
@@ -36,6 +38,8 @@ pub enum Brand {
     Roku,
     AndroidTv,
     Sony,
+    /// PJLink Class 1 projector (Beta / untested, TCP port 4352).
+    PjLink,
     Unknown,
 }
 
@@ -48,6 +52,7 @@ impl Brand {
             Brand::Roku => "Roku",
             Brand::AndroidTv => "Android TV",
             Brand::Sony => "Sony",
+            Brand::PjLink => "PJLink",
             Brand::Unknown => "Unknown",
         }
     }
@@ -265,6 +270,7 @@ pub fn connect(device: &Device, ir: Option<Arc<dyn IrTransmitter>>) -> Result<Bo
         Brand::Roku => Box::new(roku::Roku::new(&device.ip)),
         // Android TV pairs our certificate: see [`connect_android_tv`] and [`androidtv::Pairing`].
         Brand::AndroidTv => return Err(crate::Error::NotPaired),
+        Brand::PjLink => Box::new(pjlink::PjLink::connect(&device.ip, device.token.as_deref())?),
         Brand::Sony | Brand::Unknown => {
             return Err(crate::Error::Unsupported("this TV over Wi-Fi".into()))
         }

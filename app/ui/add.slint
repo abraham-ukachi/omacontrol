@@ -51,7 +51,7 @@ export struct AddChip {
 
 // One device type the live address check knocked on.
 export struct AddProbeRow {
-    // "androidtv", "samsung", "lg", "roku" or "host".
+    // "androidtv", "samsung", "lg", "roku", "host" or "pjlink".
     kind: string,
     ports: string,
     open: bool,
@@ -78,6 +78,7 @@ export global AddText {
         if code == "lg" { return "LG webOS"; }
         if code == "roku" { return "Roku"; }
         if code == "host" { return @tr("OmaControl host (laptop)"); }
+        if code == "pjlink" { return @tr("PJLink projector"); }
         return code;
     }
     // The short name of a device type (buttons, chips).
@@ -86,6 +87,7 @@ export global AddText {
         if code == "samsung" { return "Samsung"; }
         if code == "lg" { return "LG"; }
         if code == "roku" { return "Roku"; }
+        if code == "pjlink" { return "PJLink"; }
         if code == "acs" { return @tr("ACs"); }
         if code == "ir" { return @tr("IR"); }
         if code == "host" { return @tr("Laptops"); }
@@ -113,6 +115,7 @@ export global AddText {
         if code == "@soon" { return @tr("Coming soon"); }
         if code == "@irtv-brands" { return @tr("Samsung, LG, Sony codes built in"); }
         if code == "@ip-or-code" { return @tr("By IP address or IR code"); }
+        if code == "@pjlink" { return @tr("Projector · PJLink"); }
         if code == "@infrared" { return @tr("Infrared"); }
         if code == "@ac-wizard-detail" { return @tr("Try the built-in codes until it beeps"); }
         if code == "@protocol" { return @tr("Built-in protocol"); }
@@ -459,6 +462,7 @@ export component AddSheet inherits Rectangle {
     in-out property <string> query;
     in-out property <string> filter: "all";
     in-out property <string> address;
+    in-out property <string> password;
     in-out property <string> code-text;
 
     callback close();
@@ -483,6 +487,7 @@ export component AddSheet inherits Rectangle {
         else {
             root.query = "";
             root.manual-brand = "";
+            root.password = "";
             root.go("");
         }
     }
@@ -518,6 +523,7 @@ export component AddSheet inherits Rectangle {
             }
         } else if it.action.starts-with("tv:") {
             root.manual-brand = it.action;
+            root.password = "";
             root.open-manual("ip");
         } else if !root.has-ir && (it.action.starts-with("irtv:") || it.action.starts-with("ac:") || it.action == "ir:auto") {
             root.toast = @tr("This device has no IR blaster.");
@@ -980,7 +986,7 @@ export component AddSheet inherits Rectangle {
                     padding-bottom: 20px;
                     Section {
                         label: root.manual-brand != "" && root.view == "manual"
-                            ? @tr("{} · IP address", AddText.kind(root.manual-brand == "tv:androidtv" ? "androidtv" : root.manual-brand == "tv:samsung" ? "samsung" : root.manual-brand == "tv:lg" ? "lg" : "roku"))
+                            ? @tr("{} · IP address", AddText.kind(root.manual-brand == "tv:androidtv" ? "androidtv" : root.manual-brand == "tv:samsung" ? "samsung" : root.manual-brand == "tv:lg" ? "lg" : root.manual-brand == "tv:pjlink" ? "pjlink" : "roku"))
                             : @tr("IP, hostname or URL");
                     }
                     Rectangle {
@@ -1013,6 +1019,28 @@ export component AddSheet inherits Rectangle {
                         color: Theme.muted;
                         font-size: 11px;
                         overflow: elide;
+                    }
+                    if root.view == "manual" && (root.manual-brand == "tv:pjlink" || (root.manual-brand == "" && root.probe-best == "pjlink")): VerticalLayout {
+                        spacing: 6px;
+                        Text { text: @tr("Projector password (if set)"); color: Theme.muted; font-size: 12px; }
+                        Rectangle {
+                            height: 52px;
+                            border-radius: Theme.radius;
+                            background: Theme.key;
+                            border-width: 1px;
+                            border-color: password-field.has-focus ? Theme.accent : Theme.key-border;
+                            password-field := TextInput {
+                                x: 16px;
+                                width: parent.width - 32px;
+                                height: parent.height;
+                                text <=> root.password;
+                                color: Theme.fg;
+                                font-size: 16px;
+                                vertical-alignment: center;
+                                single-line: true;
+                                input-type: InputType.password;
+                            }
+                        }
                     }
                     // The live check: one line per device type.
                     if root.view == "manual" && root.probe-state != "": VerticalLayout {

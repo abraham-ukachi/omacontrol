@@ -1121,3 +1121,24 @@ msgstr "Eşleştirildi · masaüstünü aç"
 
 msgid "Nearby · tap to pair"
 msgstr "Yakında · eşleştirmek için dokun"
+
+msgid "Copied: {}"
+msgstr "Kopyalandı: {}"
+
+msgid "IR codes · CC0-1.0 · Internet required"
+msgstr "IR kodları · CC0-1.0 · İnternet gerekir"
+
+msgid "No matching IR codes"
+msgstr "Eşleşen IR kodu yok"
+
+msgid "PJLink projector"
+msgstr "PJLink projektör"
+
+msgid "Projector password (if set)"
+msgstr "Projektör parolası (ayarlıysa)"
+
+msgid "Projector · PJLink"
+msgstr "Projektör · PJLink"
+
+msgid "Select a category, brand, then code"
+msgstr "Önce kategori, sonra marka ve kod seçin"

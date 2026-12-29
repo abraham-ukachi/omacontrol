@@ -254,13 +254,18 @@ export component AppWindow inherits Window {
     in-out property <string> ac-import-error;
     callback ac-import(string, string);
     in property <bool> ac-database-active;
+    in property <bool> ac-database-browse;
     in property <bool> ac-database-loading;
     in property <bool> ac-database-can-back;
     in property <string> ac-database-location;
     in-out property <string> ac-database-query;
     in property <string> ac-database-error;
+    in property <string> ac-database-copied;
+    in property <string> ac-database-copy-code;
+    in property <int> ac-database-copy-tick;
     in property <[string]> ac-database-items;
     callback ac-database-open();
+    callback ir-database-open();
     callback ac-database-select(int);
     callback ac-database-query-changed(string);
     callback ac-database-back();
@@ -285,6 +290,7 @@ export component AppWindow inherits Window {
     in-out property <string> add-view;
     in-out property <string> add-query;
     in-out property <string> add-address;
+    in-out property <string> add-password;
     in-out property <string> add-code-text;
     in-out property <string> add-manual-brand;
     in-out property <string> add-notice;
@@ -567,16 +573,20 @@ export component AppWindow inherits Window {
             kb-top: root.virtual-keyboard-position.y;
             kb-height: root.virtual-keyboard-size.height;
         }
-        // Flipper-IRDB for an AC being set up: the code picked is tested, saved on "It works".
-        if root.page == 5 && root.ac-database-active: DatabaseSheet {
+        // Flipper-IRDB for an AC being set up (page 5) or the general AV IR browser.
+        if root.ac-database-active && (root.page == 5 || root.ac-database-browse): DatabaseSheet {
             width: parent.width;
             height: parent.height;
+            browse: root.ac-database-browse;
             location: root.ac-database-location;
             items: root.ac-database-items;
             loading: root.ac-database-loading;
             can-back: root.ac-database-can-back;
             query <=> root.ac-database-query;
             error: root.ac-database-error;
+            copied: root.ac-database-copied;
+            copy-code: root.ac-database-copy-code;
+            copy-tick: root.ac-database-copy-tick;
             select(index) => { root.ac-database-select(index); }
             query-changed(text) => { root.ac-database-query-changed(text); }
             back => { root.ac-database-back(); }
@@ -826,6 +836,7 @@ export component AppWindow inherits Window {
         view <=> root.add-view;
         query <=> root.add-query;
         address <=> root.add-address;
+        password <=> root.add-password;
         code-text <=> root.add-code-text;
         manual-brand <=> root.add-manual-brand;
         close => { root.add-open = false; }
