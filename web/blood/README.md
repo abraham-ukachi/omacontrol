@@ -19,7 +19,7 @@ AC, laptop, account and settings (theme, language, host, updates and about sheet
 | `public/` | — | Icon and fonts copied into `dist/assets/`. |
 | `fx/` | — | ASCII sky art (`far.txt`, `mid.txt`, `near.txt`) that `build/` puts into the marketing pages. |
 | `site-controls.js`, `site-controls.css` | — | Quick controls under the site header (or at the top of the sign-in page): account / sign in, 10 languages, 23 themes. Shared state with the demo app. `site-controls.js` also translates every marketing page, its title and meta description into the 10 languages. |
-| `app-i18n.js` | — | Translates all seven demo app screens (labels, dialogs, toasts, aria labels) into the same 10 languages. Language is shared with the quick bar. |
+| `app-i18n.js` | — | Translates all seven demo app screens (labels, dialogs, toasts, aria labels) into the same 10 languages. Language is shared with the quick bar. It also updates the demo About sheet to match the site About page and shows the current version (0.14.7). |
 | `dist/` | — | Built site. Serve this folder. |
 | `target/` | — | Local build output (ignored by git). |
 

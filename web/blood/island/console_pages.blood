@@ -795,6 +795,18 @@ fn lang_row(name: str, idx: u64, active: bool, mut v: web.View<Msg>) {
     }
 }
 
+fn about_row(href: str, label: str, value: str, ext: bool, mut v: web.View<Msg>) {
+    v.a(href, { v =>
+        v.class("about-sheet__row")
+        if ext {
+            v.attr("target", "_blank")
+            v.rel("noopener")
+        }
+        v.span { v => v.class("about-sheet__k"); v.text(label) }
+        v.span { v => v.class("about-sheet__v"); v.text(value) }
+    })
+}
+
 fn sheet_close(id: str, mut v: web.View<Msg>) {
     v.button { v =>
         v.class("round-btn")
@@ -831,7 +843,7 @@ fn body_settings(s: State, mut v: web.View<Msg>) {
             v.header { v =>
                 v.class("scr-head")
                 v.h1 { v => v.text("Settings") }
-                v.p { v => v.class("scr-sub"); v.text("v0.14.5") }
+                v.p { v => v.class("scr-sub"); v.text("v0.14.7") }
             }
             v.div { v =>
                 v.class("set-list")
@@ -878,7 +890,7 @@ fn body_settings(s: State, mut v: web.View<Msg>) {
                     v.id("openAbout")
                     v.data("bw-dialog-open", "aboutSheet")
                     v.span { v => v.text("About") }
-                    v.span { v => v.class("set-row__val"); v.text("v0.14.5") }
+                    v.span { v => v.class("set-row__val"); v.text("v0.14.7") }
                 }
                 v.a("account.html", { v =>
                     v.class("set-row")
@@ -886,7 +898,7 @@ fn body_settings(s: State, mut v: web.View<Msg>) {
                     v.span { v => v.class("set-row__val"); v.id("acctChip"); v.text(acct_name.clone()) }
                 })
             }
-            v.p { v => v.class("set-note"); v.text("OmaControl v0.14.5 (demo) · Ristretto is the default theme · 23 themes included") }
+            v.p { v => v.class("set-note"); v.text("OmaControl v0.14.7 (demo) · Ristretto is the default theme · 23 themes included") }
         }
     }
 
@@ -1038,9 +1050,30 @@ fn body_settings(s: State, mut v: web.View<Msg>) {
                 v.class("sheet__head")
                 v.div { v =>
                     v.h2 { v => v.id("aboutSheetTitle"); v.text("About") }
-                    v.p { v => v.text("OmaControl v0.14.5 (demo) · Ristretto default") }
+                    v.p { v => v.text("OmaControl v0.14.7 (demo) · Ristretto default") }
                 }
                 sheet_close("aboutSheet", mut v)
+            }
+            v.div { v =>
+                v.class("about-sheet")
+                v.p { v =>
+                    v.class("about-sheet__tag")
+                    v.text("One remote for your TVs and ACs — over Wi-Fi or IR, with Omarchy's look & feel")
+                }
+                v.div { v =>
+                    v.class("about-sheet__group")
+                    about_row("https://github.com/abraham-ukachi", "Made by", "Abraham Ukachi", true, mut v)
+                    about_row("https://github.com/abraham-ukachi", "GitHub", "@abraham-ukachi", true, mut v)
+                    about_row("https://x.com/abrahamukachi", "X", "@abrahamukachi", true, mut v)
+                    about_row("mailto:abrahamukachi@gmail.com?subject=OmaControl", "Email", "abrahamukachi@gmail.com", false, mut v)
+                }
+                v.div { v =>
+                    v.class("about-sheet__group")
+                    about_row("https://github.com/abraham-ukachi/omacontrol", "Source code", "github.com/abraham-ukachi/omacontrol", true, mut v)
+                    about_row("https://github.com/abraham-ukachi/omacontrol/blob/main/LICENSE", "License", "MIT", true, mut v)
+                    about_row("https://github.com/abraham-ukachi/omacontrol/releases", "Version", "0.14.7", true, mut v)
+                }
+                v.p { v => v.class("about-sheet__motto"); v.text("MOTTO: We'll always do more") }
             }
             v.p { v =>
                 v.class("set-row")
