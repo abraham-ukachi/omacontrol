@@ -953,5 +953,6 @@ pub fn console_page(mode: str, title: str, a: Assets) -> web.Document {
     let v = web.View.new<web.NoMsg>()
     main_island(mode, a, mut v)
     let h = page_head("$title — OmaControl", "", a, true)
+    h.module_script("/app-i18n.js")
     web.Document.from_view(move h, v)
 }

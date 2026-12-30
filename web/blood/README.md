@@ -18,6 +18,7 @@ AC, laptop, account and settings (theme, language, host, updates and about sheet
 | `public/` | — | Icon and fonts copied into `dist/assets/`. |
 | `fx/` | — | ASCII sky art (`far.txt`, `mid.txt`, `near.txt`) that `build/` puts into the marketing pages. |
 | `site-controls.js`, `site-controls.css` | — | Quick controls under the site header: account / sign in, 10 languages, 23 themes. Shared state with the demo app. |
+| `app-i18n.js` | — | Translates all seven demo app screens (labels, dialogs, toasts, aria labels) into the same 10 languages. Language is shared with the quick bar. |
 | `dist/` | — | Built site. Serve this folder. |
 | `target/` | — | Local build output (ignored by git). |
 
@@ -38,7 +39,7 @@ blood build omacontrol_island.root -o target/omacontrol.wasm \
 
 blood build omacontrol_web.main -o target/omacontrol-web-build
 rm -rf dist && ./target/omacontrol-web-build dist
-cp vercel.json site-controls.js site-controls.css dist/
+cp vercel.json site-controls.js site-controls.css app-i18n.js dist/
 ```
 
 The last two commands write all 14 pages and the hashed assets to `dist/`, then copy
