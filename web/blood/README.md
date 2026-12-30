@@ -17,7 +17,7 @@ AC, laptop, account and settings (theme, language, host, updates and about sheet
 | `js/blood-dom.min.js` | — | blood-web browser runtime. |
 | `public/` | — | Icon and fonts copied into `dist/assets/`. |
 | `fx/` | — | ASCII sky art (`far.txt`, `mid.txt`, `near.txt`) that `build/` puts into the marketing pages. |
-| `site-controls.js`, `site-controls.css` | — | Quick controls under the site header: account / sign in, 10 languages, 23 themes. Shared state with the demo app. |
+| `site-controls.js`, `site-controls.css` | — | Quick controls under the site header (or at the top of the sign-in page): account / sign in, 10 languages, 23 themes. Shared state with the demo app. `site-controls.js` also translates every marketing page, its title and meta description into the 10 languages. |
 | `app-i18n.js` | — | Translates all seven demo app screens (labels, dialogs, toasts, aria labels) into the same 10 languages. Language is shared with the quick bar. |
 | `dist/` | — | Built site. Serve this folder. |
 | `target/` | — | Local build output (ignored by git). |
@@ -61,6 +61,9 @@ Then open <http://localhost:8080>.
 - Marketing pages (`/`, `/pricing.html`, `/download.html`, `/support.html`, `/legal.html`,
   `/checkout.html`, `/signin.html`) include a small hidden theme island so the saved theme
   is restored from `localStorage`.
+- `site-controls.js` watches the page and re-translates it when an island re-renders, so
+  dynamic text (pricing slider summary, payment schedule, errors, checkout success) follows
+  the chosen language. Dates use `Intl.DateTimeFormat`.
 - The scroll effects are CSS only: scroll-driven animations (`animation-timeline`) move
   the ASCII sky and the home app showcase. Browsers without scroll timelines show the
   static layout. The plain site injects the same markup with `../site/fx.js`.
