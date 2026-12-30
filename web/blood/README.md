@@ -1,7 +1,8 @@
 # OmaControl — Blood version
 
 This folder holds the OmaControl site built with the [Blood](https://bloodlang.io) language.
-The plain HTML/CSS/JS site is in [`../site`](../site). Both sites have the same 14 pages,
+The plain HTML/CSS/JS site is in [`../site`](../site). The Blood site has 15 pages (home,
+pricing, download, support, about, legal, sign-in, checkout and seven demo app screens),
 the 23 Omarchy themes (Ristretto is the default), and the demo flows: pricing, checkout,
 sign in, devices (with archive/restore and the Add-a-device sheet), TV remote, channels,
 AC, laptop, account and settings (theme, language, host, updates and about sheets).
@@ -42,7 +43,7 @@ rm -rf dist && ./target/omacontrol-web-build dist
 cp vercel.json site-controls.js site-controls.css app-i18n.js dist/
 ```
 
-The last two commands write all 14 pages and the hashed assets to `dist/`, then copy
+The last two commands write all 15 pages and the hashed assets to `dist/`, then copy
 `vercel.json` and the quick controls into it. `vercel.json` redirects trailing-slash
 URLs (for example `/pricing/` and `/app/devices/`) to the matching `.html` page.
 
@@ -58,9 +59,9 @@ Then open <http://localhost:8080>.
 
 - The UI is written in Blood and compiled to one WASM module
   (`assets/omacontrol.*.wasm`). Interactive pages need JavaScript and WASM.
-- Marketing pages (`/`, `/pricing.html`, `/download.html`, `/support.html`, `/legal.html`,
-  `/checkout.html`, `/signin.html`) include a small hidden theme island so the saved theme
-  is restored from `localStorage`.
+- Marketing pages (`/`, `/pricing.html`, `/download.html`, `/support.html`, `/about.html`,
+  `/legal.html`, `/checkout.html`, `/signin.html`) include a small hidden theme island so the
+  saved theme is restored from `localStorage`.
 - `site-controls.js` watches the page and re-translates it when an island re-renders, so
   dynamic text (pricing slider summary, payment schedule, errors, checkout success) follows
   the chosen language. Dates use `Intl.DateTimeFormat`.

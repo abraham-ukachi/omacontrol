@@ -65,6 +65,7 @@ fn site_header(active: str, a: Assets, mut v: web.View<web.NoMsg>) {
                 nav_item("pricing", "pricing.html", "Pricing", active, mut v)
                 nav_item("download", "download.html", "Download", active, mut v)
                 nav_item("support", "support.html", "Support", active, mut v)
+                nav_item("about", "about.html", "About", active, mut v)
             }
             v.div { v =>
                 v.class("site-header__actions")
@@ -117,6 +118,7 @@ fn site_footer(a: Assets, mut v: web.View<web.NoMsg>) {
                     v.a("pricing.html", { v => v.text("Pricing") })
                     v.a("download.html", { v => v.text("Download") })
                     v.a("support.html", { v => v.text("Support") })
+                    v.a("about.html", { v => v.text("About") })
                     v.a("legal.html", { v => v.text("Legal") })
                     v.a("https://github.com/abraham-ukachi/omacontrol", { v =>
                         v.attr("target", "_blank")
@@ -854,6 +856,76 @@ pub fn support_page(a: Assets) -> web.Document {
     site_footer(a, mut v)
     theme_island(a, mut v)
     let h = page_head("Support — OmaControl", "Help for OmaControl: trial and pricing, TVs, air conditioners, the Omarchy laptop, updates and feedback.", a, false)
+    web.Document.from_view(move h, v)
+}
+
+// ── About ──────────────────────────────────────────────────────────────────
+
+fn about_row(href: str, label: str, value: str, ext: bool, mut v: web.View<web.NoMsg>) {
+    v.a(href, { v =>
+        v.class("about__row")
+        if ext {
+            v.attr("target", "_blank")
+            v.rel("noopener")
+        }
+        v.span { v => v.class("about__label"); v.text(label) }
+        v.span { v => v.class("about__value"); v.text(value) }
+    })
+}
+
+pub fn about_page(a: Assets) -> web.Document {
+    let v = web.View.new<web.NoMsg>()
+    skip_link(mut v)
+    site_header("about", a, mut v)
+    ascii_sky(a, mut v)
+    v.main_el { v =>
+        v.id("main")
+        v.section { v =>
+            v.class("section")
+            v.aria("labelledby", "about-title")
+            v.div { v =>
+                v.class("container")
+                v.div { v =>
+                    v.class("about")
+                    v.div { v =>
+                        v.class("section__head")
+                        v.style_attr("margin-bottom: 1.5rem;")
+                        v.p { v => v.class("eyebrow"); v.text("About") }
+                        v.h1 { v =>
+                            v.id("about-title")
+                            v.style_attr("font-size: clamp(2rem, 4vw, 2.8rem); letter-spacing: -0.032em; margin-top: 0.7rem;")
+                            v.text("OmaControl")
+                        }
+                        v.p { v => v.class("about__version"); v.text("v0.14.7") }
+                        v.p { v =>
+                            v.class("section__desc")
+                            v.text("One remote for your TVs and ACs — over Wi-Fi or IR, with Omarchy's look & feel")
+                        }
+                    }
+                    v.div { v =>
+                        v.class("about__card")
+                        v.div { v =>
+                            v.class("about__group")
+                            about_row("https://github.com/abraham-ukachi", "Made by", "Abraham Ukachi", true, mut v)
+                            about_row("https://github.com/abraham-ukachi", "GitHub", "@abraham-ukachi", true, mut v)
+                            about_row("https://x.com/abrahamukachi", "X", "@abrahamukachi", true, mut v)
+                            about_row("mailto:abrahamukachi@gmail.com?subject=OmaControl", "Email", "abrahamukachi@gmail.com", false, mut v)
+                        }
+                        v.div { v =>
+                            v.class("about__group")
+                            about_row("https://github.com/abraham-ukachi/omacontrol", "Source code", "github.com/abraham-ukachi/omacontrol", true, mut v)
+                            about_row("https://github.com/abraham-ukachi/omacontrol/blob/main/LICENSE", "License", "MIT", true, mut v)
+                            about_row("https://github.com/abraham-ukachi/omacontrol/releases", "Version", "0.14.7", true, mut v)
+                        }
+                    }
+                    v.p { v => v.class("about__motto"); v.text("MOTTO: We'll always do more") }
+                }
+            }
+        }
+    }
+    site_footer(a, mut v)
+    theme_island(a, mut v)
+    let h = page_head("About — OmaControl", "About OmaControl: the author, the GitHub and X links, the source code, the MIT license and the app version.", a, false)
     web.Document.from_view(move h, v)
 }
 

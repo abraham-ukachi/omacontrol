@@ -6,6 +6,8 @@
     { "source": "/download/", "destination": "/download.html", "permanent": true },
     { "source": "/support", "destination": "/support.html", "permanent": true },
     { "source": "/support/", "destination": "/support.html", "permanent": true },
+    { "source": "/about", "destination": "/about.html", "permanent": true },
+    { "source": "/about/", "destination": "/about.html", "permanent": true },
     { "source": "/legal", "destination": "/legal.html", "permanent": true },
     { "source": "/legal/", "destination": "/legal.html", "permanent": true },
     { "source": "/signin", "destination": "/signin.html", "permanent": true },

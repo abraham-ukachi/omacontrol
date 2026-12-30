@@ -314,6 +314,7 @@ input {
   color: var(--t-text-secondary);
   font-size: 13px;
   text-decoration: none;
+  white-space: nowrap;
   transition: color var(--ease);
 }
 
@@ -1322,7 +1323,7 @@ input {
   }
 }
 
-@media (max-width: 45rem) {
+@media (max-width: 54rem) {
   .site-nav {
     display: none;
   }
@@ -1330,7 +1331,9 @@ input {
   .site-header__actions {
     margin-left: auto;
   }
+}
 
+@media (max-width: 45rem) {
   .hero {
     padding-top: 2.25rem;
   }
@@ -2456,6 +2459,78 @@ code {
 .prose strong {
   color: var(--t-text);
   font-weight: 500;
+}
+
+/* ---------- About ---------- */
+
+.about {
+  max-width: 48rem;
+}
+
+.about__version {
+  margin-top: 0.35rem;
+  color: var(--t-text-muted);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
+.about__card {
+  margin-top: 1.75rem;
+  background: var(--t-surface);
+  border: 1px solid var(--t-border-subtle);
+  box-shadow: var(--ring);
+}
+
+.about__group + .about__group {
+  border-top: 1px solid var(--t-border-strong);
+}
+
+.about__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.2rem 1rem;
+  padding: 0.8rem 1.15rem;
+  color: var(--t-text);
+  text-decoration: none;
+  transition: background var(--ease);
+}
+
+.about__row + .about__row {
+  border-top: 1px solid var(--t-border-subtle);
+}
+
+.about__row:hover {
+  background: var(--t-surface-2);
+}
+
+.about__row:focus-visible {
+  outline: 2px solid var(--t-brand);
+  outline-offset: -2px;
+}
+
+.about__label {
+  color: var(--t-text-muted);
+  font-size: 13px;
+}
+
+.about__value {
+  color: var(--t-text);
+  font-size: 14px;
+  text-align: right;
+  overflow-wrap: anywhere;
+  transition: color var(--ease);
+}
+
+.about__row:hover .about__value {
+  color: var(--t-brand-text);
+}
+
+.about__motto {
+  margin-top: 1.25rem;
+  color: var(--t-text-muted);
+  font-size: 12.5px;
 }
 
 /* ---------- Sign in ---------- */

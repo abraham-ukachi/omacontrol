@@ -67,6 +67,7 @@ priv fn run_build() -> bool needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } fai
     site.add_page("/pricing.html", pricing_page(a))
     site.add_page("/download.html", download_page(a))
     site.add_page("/support.html", support_page(a))
+    site.add_page("/about.html", about_page(a))
     site.add_page("/legal.html", legal_page(a))
     site.add_page("/signin.html", signin_page(a))
     site.add_page("/checkout.html", checkout_page(a))
