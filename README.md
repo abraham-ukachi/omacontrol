@@ -58,13 +58,13 @@ The OmaControl website is live at <https://omacontrol.vercel.app>. It is the Blo
 
 ## Screens 📱
 
-Real screenshots from the live demo app at <https://omacontrol.vercel.app> (phone width 390×844, Ristretto theme):
+Real screenshots from the Android app (Ristretto theme). They are subject to change: we will keep them up to date until version 1.0.
 
-| Devices | TV remote | Channels |
-|:---:|:---:|:---:|
-| ![Devices — network scan and device list](./docs/screenshots/devices.png) | ![TV remote — D-pad, volume and channel keys](./docs/screenshots/remote.png) | ![Channels and apps — number pad and typing](./docs/screenshots/channels.png) |
-| **Air conditioner** | **Omarchy laptop** | **Settings** |
-| ![Air conditioner — power, mode, fan and temperature](./docs/screenshots/ac.png) | ![Omarchy laptop — live screen, toggles and trackpad](./docs/screenshots/laptop.png) | ![Settings — theme, language, updates and about](./docs/screenshots/settings.png) |
+| Devices | TV remote | Channels | Settings |
+|:---:|:---:|:---:|:---:|
+| ![Devices — network scan and device list](./docs/screenshots/devices.png) | ![TV remote — D-pad, volume and channel keys](./docs/screenshots/remote.png) | ![Channels and apps — number pad and typing](./docs/screenshots/channels.png) | ![Settings — theme, language, updates and about](./docs/screenshots/settings.png) |
+| **Add a device** | **Air conditioner** | **Omarchy laptop** | **Theme picker** |
+| ![Add a device — nearby devices and category grid](./docs/screenshots/add-device.png) | ![Air conditioner — power, mode, fan and temperature](./docs/screenshots/ac.png) | ![Omarchy laptop — live screen, toggles and trackpad](./docs/screenshots/laptop.png) | ![Theme picker — Ristretto, Catppuccin, Gruvbox and more](./docs/screenshots/themes.png) |
 
 ### Reference mockups
 
