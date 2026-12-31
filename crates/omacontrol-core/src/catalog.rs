@@ -49,7 +49,7 @@ impl Category {
 
     /// Whole categories that are not here yet.
     pub fn soon(self) -> bool {
-        matches!(self, Category::SmartHome | Category::Media)
+        matches!(self, Category::SmartHome)
     }
 
     /// Words that find every item of the category (`tv`, `ac`, `clim`…).
@@ -204,7 +204,8 @@ pub fn catalog() -> Vec<Item> {
         item("hue", SmartHome, "Philips Hue", "HUE", "@soon", &["hue", "lights"], Soon, "", ""),
         item("tuya", SmartHome, "Tuya", "TUYA", "@soon", &["smart life", "plugs"], Soon, "", ""),
         item("matter", SmartHome, "Matter", "MAT", "@soon", &["thread"], Soon, "", ""),
-        item("sonos", Media, "Sonos", "SON", "@soon", &["speaker"], Soon, "", ""),
+        // Media: a Sonos soundbar or speaker on the local network (Beta / untested).
+        item("sonos", Media, "Sonos", "SON", "@sonos", &["speaker", "speakers", "soundbar", "music"], Beta, "tv:sonos", "sonos"),
         item("kodi", Media, "Kodi", "KODI", "@soon", &["xbmc"], Soon, "", ""),
         item("cast", Media, "Google Cast", "CAST", "@soon", &["chromecast audio", "cast"], Soon, "", ""),
     ]);
@@ -311,9 +312,12 @@ mod tests {
             let item = catalog().into_iter().find(|i| i.id == id).unwrap();
             assert_eq!((item.status, item.action.as_str()), (Status::Supported, "tv:androidtv"), "{id}");
         }
-        for id in ["firetv", "panasonic", "vizio", "vidaa", "windows", "mac", "hue", "sonos"] {
+        for id in ["firetv", "panasonic", "vizio", "vidaa", "windows", "mac", "hue"] {
             assert_eq!(catalog().into_iter().find(|i| i.id == id).unwrap().status, Status::Soon, "{id}");
         }
+        let sonos = catalog().into_iter().find(|i| i.id == "sonos").unwrap();
+        assert_eq!((sonos.category, sonos.status, sonos.action.as_str()), (Category::Media, Status::Beta, "tv:sonos"));
+        assert_eq!(view("media").len(), 3);
         assert_eq!(catalog().into_iter().find(|i| i.id == "linux").unwrap().status, Status::Beta);
     }
 
@@ -365,6 +369,6 @@ mod tests {
         assert_eq!(cats, sorted);
         assert_eq!(Category::from_code("acs"), Some(Category::Acs));
         assert_eq!(Category::from_code("projectors"), Some(Category::Projectors));
-        assert!(Category::Media.soon() && !Category::Tvs.soon() && !Category::Projectors.soon());
+        assert!(Category::SmartHome.soon() && !Category::Media.soon() && !Category::Tvs.soon() && !Category::Projectors.soon());
     }
 }
