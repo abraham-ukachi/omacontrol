@@ -1160,3 +1160,9 @@ msgstr "回音壁 · Sonos"
 
 msgid "Soundbars"
 msgstr "回音壁"
+
+msgid "MusicCast soundbar"
+msgstr "MusicCast 回音壁"
+
+msgid "Soundbar · MusicCast"
+msgstr "回音壁 · MusicCast"

@@ -81,6 +81,7 @@ export global AddText {
         if code == "host" { return @tr("OmaControl host (laptop)"); }
         if code == "pjlink" { return @tr("PJLink projector"); }
         if code == "sonos" { return @tr("Sonos soundbar"); }
+        if code == "musiccast" { return @tr("MusicCast soundbar"); }
         return code;
     }
     // The short name of a device type (buttons, chips).
@@ -91,6 +92,7 @@ export global AddText {
         if code == "roku" { return "Roku"; }
         if code == "pjlink" { return "PJLink"; }
         if code == "sonos" { return "Sonos"; }
+        if code == "musiccast" { return "MusicCast"; }
         if code == "acs" { return @tr("ACs"); }
         if code == "ir" { return @tr("IR"); }
         if code == "host" { return @tr("Laptops"); }
@@ -120,6 +122,7 @@ export global AddText {
         if code == "@ip-or-code" { return @tr("By IP address or IR code"); }
         if code == "@pjlink" { return @tr("Projector · PJLink"); }
         if code == "@sonos" { return @tr("Soundbar · Sonos"); }
+        if code == "@musiccast" { return @tr("Soundbar · MusicCast"); }
         if code == "@infrared" { return @tr("Infrared"); }
         if code == "@ac-wizard-detail" { return @tr("Try the built-in codes until it beeps"); }
         if code == "@protocol" { return @tr("Built-in protocol"); }
@@ -780,7 +783,7 @@ export component AddSheet inherits Rectangle {
                         spacing: 10px;
                         CategoryTile {
                             code: "media";
-                            line1: "Sonos";
+                            line1: "Sonos · MusicCast";
                             line2: "Cast · Kodi soon";
                             tapped(c) => { root.go(c); }
                         }
@@ -1001,7 +1004,7 @@ export component AddSheet inherits Rectangle {
                     padding-bottom: 20px;
                     Section {
                         label: root.manual-brand != "" && root.view == "manual"
-                            ? @tr("{} · IP address", AddText.kind(root.manual-brand == "tv:androidtv" ? "androidtv" : root.manual-brand == "tv:samsung" ? "samsung" : root.manual-brand == "tv:lg" ? "lg" : root.manual-brand == "tv:pjlink" ? "pjlink" : root.manual-brand == "tv:sonos" ? "sonos" : "roku"))
+                            ? @tr("{} · IP address", AddText.kind(root.manual-brand == "tv:androidtv" ? "androidtv" : root.manual-brand == "tv:samsung" ? "samsung" : root.manual-brand == "tv:lg" ? "lg" : root.manual-brand == "tv:pjlink" ? "pjlink" : root.manual-brand == "tv:sonos" ? "sonos" : root.manual-brand == "tv:musiccast" ? "musiccast" : "roku"))
                             : @tr("IP, hostname or URL");
                     }
                     Rectangle {

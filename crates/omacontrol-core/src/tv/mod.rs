@@ -9,6 +9,7 @@
 //! | 5 | Any TV with an IR receiver | infrared (phone's IR blaster) | - | none |
 //! | 6 | PJLink projectors (Class 1, Beta / untested) | PJLink over TCP | `4352` | none, or MD5 nonce + password |
 //! | 7 | Sonos soundbars and speakers (Beta / untested) | UPnP/SOAP over HTTP | `1400` | none |
+//! | 8 | Yamaha MusicCast soundbars and speakers (Beta / untested) | Yamaha Extended Control over HTTP | `80` | none |
 
 pub mod androidtv;
 
@@ -19,6 +20,7 @@ pub const VOICE_ON_PHONE: &str = "voice-on-phone";
 const LONG_PRESS_HOLD: Duration = Duration::from_millis(600);
 mod infrared;
 mod lg;
+pub mod musiccast;
 pub mod pjlink;
 mod proto;
 mod roku;
@@ -47,6 +49,8 @@ pub enum Brand {
     PjLink,
     /// Sonos soundbar or speaker (Beta / untested, HTTP port 1400).
     Sonos,
+    /// Yamaha MusicCast soundbar or speaker (Beta / untested, HTTP port 80).
+    MusicCast,
     Unknown,
 }
 
@@ -61,6 +65,7 @@ impl Brand {
             Brand::Sony => "Sony",
             Brand::PjLink => "PJLink",
             Brand::Sonos => "Sonos",
+            Brand::MusicCast => "Yamaha · MusicCast",
             Brand::Unknown => "Unknown",
         }
     }
@@ -210,7 +215,7 @@ impl Device {
             DeviceSection::AirConditioner
         } else if self.brand == Brand::PjLink {
             DeviceSection::Projector
-        } else if self.brand == Brand::Sonos {
+        } else if matches!(self.brand, Brand::Sonos | Brand::MusicCast) {
             DeviceSection::Soundbar
         } else {
             DeviceSection::Tv
@@ -314,6 +319,7 @@ pub fn connect(device: &Device, ir: Option<Arc<dyn IrTransmitter>>) -> Result<Bo
         Brand::AndroidTv => return Err(crate::Error::NotPaired),
         Brand::PjLink => Box::new(pjlink::PjLink::connect(&device.ip, device.token.as_deref())?),
         Brand::Sonos => Box::new(sonos::Sonos::connect(&device.ip)?),
+        Brand::MusicCast => Box::new(musiccast::MusicCast::connect(&device.ip)?),
         Brand::Sony | Brand::Unknown => {
             return Err(crate::Error::Unsupported("this TV over Wi-Fi".into()))
         }
@@ -360,8 +366,10 @@ mod tests {
     fn projectors_and_sonos_have_their_own_sections() {
         let projector = Device::new("Living Room", "", Brand::PjLink, "192.168.1.30");
         let soundbar = Device::new("Kitchen", "Sonos Arc", Brand::Sonos, "192.168.1.40");
+        let musiccast = Device::new("Salon", "YAS-209", Brand::MusicCast, "192.168.1.41");
         assert_eq!(projector.section(), DeviceSection::Projector);
         assert_eq!(soundbar.section(), DeviceSection::Soundbar);
+        assert_eq!(musiccast.section(), DeviceSection::Soundbar);
         assert!(DeviceSection::Tv < DeviceSection::Projector);
         assert!(DeviceSection::Projector < DeviceSection::Soundbar);
         assert!(DeviceSection::Soundbar < DeviceSection::AirConditioner);
