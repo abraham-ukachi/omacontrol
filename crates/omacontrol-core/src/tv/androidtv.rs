@@ -55,6 +55,9 @@ const VOICE_END_DELAY: Duration = Duration::from_millis(2500);
 const SEARCH_FIELD_TIMEOUT: Duration = Duration::from_millis(2500);
 const KEYCODE_ENTER: u64 = 66;
 const KEYCODE_SEARCH: u64 = 84;
+/// How long a held key stays down on the TV. Google TV opens its settings drawer (Quick
+/// Settings, sliding in from the right over any app) with a held Home key.
+const HOLD: Duration = Duration::from_millis(1200);
 
 type Tls = StreamOwned<ClientConnection, TcpStream>;
 
@@ -707,6 +710,16 @@ impl AndroidTv {
     }
 }
 
+/// The Android key a hold sends. On Android TV and Google TV, a held Menu key does nothing
+/// on most TVs, while a held Home key opens the TV's settings drawer (Quick Settings) from
+/// the right, over any app. So holding Menu asks the TV for its settings drawer.
+pub(crate) fn hold_keycode(key: Key) -> u64 {
+    match key {
+        Key::Menu => keycode(Key::Home),
+        _ => keycode(key),
+    }
+}
+
 /// Android `KeyEvent` codes for the remote's buttons.
 pub(crate) fn keycode(key: Key) -> u64 {
     match key {
@@ -779,9 +792,9 @@ impl Remote for AndroidTv {
     }
 
     fn long_press(&mut self, key: Key) -> Result<()> {
-        let code = keycode(key);
+        let code = hold_keycode(key);
         self.key_direction(code, START_LONG)?;
-        thread::sleep(super::LONG_PRESS_HOLD);
+        thread::sleep(HOLD);
         self.key_direction(code, END_LONG)
     }
 
@@ -961,6 +974,15 @@ mod tests {
         assert_eq!(char_keycode('Z'), Some((54, true)));
         assert_eq!(char_keycode('5'), Some((12, false)));
         assert_eq!(char_keycode('é'), None);
+    }
+
+    #[test]
+    fn holding_menu_asks_for_the_tv_settings_drawer() {
+        // A held Menu is a held Home: the drawer gesture on Google TV and Android TV.
+        assert_eq!(keycode(Key::Home), 3);
+        assert_eq!(hold_keycode(Key::Menu), 3);
+        assert_eq!(hold_keycode(Key::Back), keycode(Key::Back));
+        assert_eq!(hold_keycode(Key::Ok), keycode(Key::Ok));
     }
 
     #[test]
@@ -1360,19 +1382,29 @@ mod fake_tv {
             assert!(proto::sub(&active, 2).is_some());
             write(&mut s, Msg::new().msg(40, Msg::new().int(1, 1)));
             write(&mut s, Msg::new().msg(8, Msg::new().int(1, 7).int(2, 1)));
-            let mut keys = Vec::new();
+            let mut keys: Vec<(u64, u64)> = Vec::new();
+            let mut launch = 0usize;
             let mut pong = None;
-            while keys.len() < 3 || pong.is_none() {
+            let mut down_at: Option<Instant> = None;
+            let mut hold: Option<Duration> = None;
+            while keys.len() < 4 || launch == 0 || pong.is_none() {
                 let m = read(&mut s, &mut buf);
                 if let Some(p) = proto::sub(&m, 9) {
                     pong = proto::int(p, 1);
                 } else if let Some(k) = proto::sub(&m, 10) {
-                    keys.push(proto::int(k, 1).unwrap());
+                    let code = proto::int(k, 1).unwrap();
+                    let direction = proto::int(k, 2).unwrap_or(0);
+                    if direction == START_LONG {
+                        down_at = Some(Instant::now());
+                    } else if direction == END_LONG {
+                        hold = down_at.take().map(|at| at.elapsed());
+                    }
+                    keys.push((code, direction));
                 } else if let Some(l) = proto::sub(&m, 90) {
-                    keys.push(proto::sub(l, 1).unwrap().len() as u64);
+                    launch = proto::sub(l, 1).unwrap().len();
                 }
             }
-            (keys, pong)
+            (keys, launch, pong, hold)
         });
 
         let pairing = Pairing::start_on("127.0.0.1", pp, &phone, "OmaControl test").unwrap();
@@ -1385,8 +1417,16 @@ mod fake_tv {
         remote.press(Key::Ok).unwrap();
         remote.press(Key::Digit(4)).unwrap();
         remote.launch(App::YouTube).unwrap();
-        let (keys, pong) = server.join().unwrap();
-        assert_eq!(keys, vec![23, 11, app_link(App::YouTube).len() as u64]);
+        // Holding Menu sends a held Home key: the TV's settings drawer gesture.
+        remote.long_press(Key::Menu).unwrap();
+        let (keys, launch, pong, hold) = server.join().unwrap();
+        assert_eq!(
+            keys,
+            vec![(23, SHORT), (11, SHORT), (3, START_LONG), (3, END_LONG)]
+        );
+        assert_eq!(launch, app_link(App::YouTube).len());
         assert_eq!(pong, Some(7));
+        let hold = hold.expect("the held key must end");
+        assert!(hold >= HOLD - Duration::from_millis(100), "{hold:?}");
     }
 }
