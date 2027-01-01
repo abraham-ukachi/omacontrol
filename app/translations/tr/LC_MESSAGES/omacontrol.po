@@ -1160,3 +1160,9 @@ msgstr "Soundbar · Sonos"
 
 msgid "Soundbars"
 msgstr "Soundbar'lar"
+
+msgid "MusicCast soundbar"
+msgstr "MusicCast soundbar"
+
+msgid "Soundbar · MusicCast"
+msgstr "Soundbar · MusicCast"

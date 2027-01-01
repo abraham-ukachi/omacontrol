@@ -204,8 +204,9 @@ pub fn catalog() -> Vec<Item> {
         item("hue", SmartHome, "Philips Hue", "HUE", "@soon", &["hue", "lights"], Soon, "", ""),
         item("tuya", SmartHome, "Tuya", "TUYA", "@soon", &["smart life", "plugs"], Soon, "", ""),
         item("matter", SmartHome, "Matter", "MAT", "@soon", &["thread"], Soon, "", ""),
-        // Media: a Sonos soundbar or speaker on the local network (Beta / untested).
+        // Media: soundbars and speakers on the local network (Beta / untested).
         item("sonos", Media, "Sonos", "SON", "@sonos", &["speaker", "speakers", "soundbar", "music"], Beta, "tv:sonos", "sonos"),
+        item("musiccast", Media, "MusicCast", "YAM", "@musiccast", &["yamaha", "speaker", "speakers", "soundbar", "music"], Beta, "tv:musiccast", ""),
         item("kodi", Media, "Kodi", "KODI", "@soon", &["xbmc"], Soon, "", ""),
         item("cast", Media, "Google Cast", "CAST", "@soon", &["chromecast audio", "cast"], Soon, "", ""),
     ]);
@@ -317,7 +318,9 @@ mod tests {
         }
         let sonos = catalog().into_iter().find(|i| i.id == "sonos").unwrap();
         assert_eq!((sonos.category, sonos.status, sonos.action.as_str()), (Category::Media, Status::Beta, "tv:sonos"));
-        assert_eq!(view("media").len(), 3);
+        let musiccast = catalog().into_iter().find(|i| i.id == "musiccast").unwrap();
+        assert_eq!((musiccast.category, musiccast.status, musiccast.action.as_str()), (Category::Media, Status::Beta, "tv:musiccast"));
+        assert_eq!(view("media").len(), 4);
         assert_eq!(catalog().into_iter().find(|i| i.id == "linux").unwrap().status, Status::Beta);
     }
 
@@ -354,6 +357,9 @@ mod tests {
         assert_eq!(titles(&projector)[0], "pjlink");
         let pjlink = catalog().into_iter().find(|i| i.id == "pjlink").unwrap();
         assert_eq!((pjlink.category, pjlink.status, pjlink.action.as_str()), (Category::Projectors, Status::Beta, "tv:pjlink"));
+        let yamaha = search("yamaha", |_| None);
+        assert_eq!(titles(&yamaha), ["musiccast"]);
+        assert_eq!(yamaha[0].via, "yamaha");
         let projector_irdb = catalog().into_iter().find(|i| i.id == "projector-irdb").unwrap();
         assert_eq!((projector_irdb.category, projector_irdb.status, projector_irdb.action.as_str()), (Category::Projectors, Status::Beta, "ir:irdb"));
         let irdb = catalog().into_iter().find(|i| i.id == "ir-irdb").unwrap();

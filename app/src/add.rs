@@ -76,6 +76,7 @@ fn brand_name(brand: Brand) -> &'static str {
         Brand::Sony => "Sony",
         Brand::PjLink => "PJLink",
         Brand::Sonos => "Sonos",
+        Brand::MusicCast => "MusicCast",
         Brand::Unknown => "TV",
     }
 }
@@ -88,7 +89,7 @@ fn nearby_code(brand: Brand) -> &'static str {
         Brand::Roku => "roku",
         Brand::AndroidTv | Brand::Sony => "androidtv",
         Brand::Sonos => "sonos",
-        Brand::PjLink | Brand::Unknown => "",
+        Brand::MusicCast | Brand::PjLink | Brand::Unknown => "",
     }
 }
 
@@ -344,6 +345,7 @@ fn tv_brand(code: &str) -> Option<Brand> {
         "androidtv" => Some(Brand::AndroidTv),
         "pjlink" => Some(Brand::PjLink),
         "sonos" => Some(Brand::Sonos),
+        "musiccast" => Some(Brand::MusicCast),
         _ => None,
     }
 }
@@ -544,6 +546,7 @@ mod tests {
         assert_eq!(tv_brand("androidtv"), Some(Brand::AndroidTv));
         assert_eq!(tv_brand("pjlink"), Some(Brand::PjLink));
         assert_eq!(tv_brand("sonos"), Some(Brand::Sonos));
+        assert_eq!(tv_brand("musiccast"), Some(Brand::MusicCast));
         assert_eq!(tv_brand("host"), None);
     }
 

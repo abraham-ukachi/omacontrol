@@ -2995,7 +2995,11 @@ fn spawn_worker(
                 Job::Probe(ip, known, password) => {
                     // A TV or soundbar added by hand: try the brands one by one, Roku first (it needs no pairing).
                     let brand = known.unwrap_or_else(|| probe_brand(&ip));
-                    let name = if brand == Brand::Sonos { format!("Sonos {ip}") } else { format!("TV {ip}") };
+                    let name = match brand {
+                        Brand::Sonos => format!("Sonos {ip}"),
+                        Brand::MusicCast => format!("MusicCast {ip}"),
+                        _ => format!("TV {ip}"),
+                    };
                     let shown = name.clone();
                     status(&weak, TvStatus::Looking, false);
                     let _ = weak.upgrade_in_event_loop(move |ui| {
@@ -3167,7 +3171,7 @@ fn connect_device(
             let mut s = store.lock().unwrap();
             let mut d = device.clone();
             d.token = r.token().or(d.token);
-            if d.name == format!("TV {}", d.ip) || d.name == format!("Sonos {}", d.ip) {
+            if d.name == format!("TV {}", d.ip) || d.name == format!("Sonos {}", d.ip) || d.name == format!("MusicCast {}", d.ip) {
                 if let Some(name) = r.device_name() {
                     d.name = name;
                 }
