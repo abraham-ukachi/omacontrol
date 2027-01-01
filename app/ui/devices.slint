@@ -82,7 +82,7 @@ component DeviceItem inherits Rectangle {
     in property <length> slot: 72px + Theme.gap;
     in property <bool> archived-view;
     in property <bool> drag-mode;
-    // A section label above the row: the first device of TVs, projectors or air conditioners.
+    // A section label above the row: the first device of TVs, projectors, soundbars or air conditioners.
     in property <bool> show-group-label: false;
     in property <string> group-label;
     callback picked(string);
@@ -356,7 +356,8 @@ export component DevicesPage inherits Rectangle {
                 for d in root.devices: DeviceItem {
                     device: d;
                     show-group-label: d.section-start;
-                    group-label: d.group == 2 ? @tr("Air conditioners")
+                    group-label: d.group == 3 ? @tr("Air conditioners")
+                        : d.group == 2 ? @tr("Soundbars")
                         : d.group == 1 ? @tr("Projectors")
                         : @tr("TVs");
                     archived-view: root.archived-view;

@@ -1151,3 +1151,12 @@ msgstr "WLAN oder Infrarot"
 
 msgid "On your network with PJLink, or over infrared"
 msgstr "Im Netzwerk mit PJLink oder per Infrarot"
+
+msgid "Sonos soundbar"
+msgstr "Sonos-Soundbar"
+
+msgid "Soundbar · Sonos"
+msgstr "Soundbar · Sonos"
+
+msgid "Soundbars"
+msgstr "Soundbars"

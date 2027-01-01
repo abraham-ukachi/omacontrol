@@ -75,6 +75,7 @@ fn brand_name(brand: Brand) -> &'static str {
         Brand::AndroidTv => "Google TV",
         Brand::Sony => "Sony",
         Brand::PjLink => "PJLink",
+        Brand::Sonos => "Sonos",
         Brand::Unknown => "TV",
     }
 }
@@ -86,6 +87,7 @@ fn nearby_code(brand: Brand) -> &'static str {
         Brand::Lg => "lg",
         Brand::Roku => "roku",
         Brand::AndroidTv | Brand::Sony => "androidtv",
+        Brand::Sonos => "sonos",
         Brand::PjLink | Brand::Unknown => "",
     }
 }
@@ -341,6 +343,7 @@ fn tv_brand(code: &str) -> Option<Brand> {
         "roku" => Some(Brand::Roku),
         "androidtv" => Some(Brand::AndroidTv),
         "pjlink" => Some(Brand::PjLink),
+        "sonos" => Some(Brand::Sonos),
         _ => None,
     }
 }
@@ -540,6 +543,7 @@ mod tests {
     fn tv_codes_map_to_brands() {
         assert_eq!(tv_brand("androidtv"), Some(Brand::AndroidTv));
         assert_eq!(tv_brand("pjlink"), Some(Brand::PjLink));
+        assert_eq!(tv_brand("sonos"), Some(Brand::Sonos));
         assert_eq!(tv_brand("host"), None);
     }
 

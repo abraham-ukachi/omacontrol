@@ -635,7 +635,7 @@ enum Job {
     HostAddress(String, u16),
     /// A control for the paired host's desktop, handled on the desktop session thread.
     HostDesktop(DesktopJob),
-    /// A TV or projector added by IP: find its brand (unless the drawer already knows it),
+    /// A TV, projector or speaker added by IP: find its brand (unless the drawer already knows it),
     /// optional PJLink password, then connect.
     Probe(String, Option<Brand>, Option<String>),
     Connect(Device),
@@ -1143,7 +1143,7 @@ fn rows(store: &Store, archived: bool) -> ModelRc<DeviceRow> {
         .iter()
         .filter(|d| d.archived == archived)
         .collect();
-    // TVs, then projectors, then air conditioners; the saved order holds inside each section.
+    // TVs, then projectors, soundbars, then air conditioners; the saved order holds inside each section.
     devices.sort_by_key(|d| d.section());
     let mut last_group = None;
     let rows: Vec<DeviceRow> = devices
@@ -1152,7 +1152,8 @@ fn rows(store: &Store, archived: bool) -> ModelRc<DeviceRow> {
             let group = match d.section() {
                 DeviceSection::Tv => 0,
                 DeviceSection::Projector => 1,
-                DeviceSection::AirConditioner => 2,
+                DeviceSection::Soundbar => 2,
+                DeviceSection::AirConditioner => 3,
             };
             let section_start = last_group != Some(group);
             last_group = Some(group);
@@ -2647,6 +2648,8 @@ fn probe_brand(ip: &str) -> Brand {
         Brand::AndroidTv
     } else if open(4352) {
         Brand::PjLink
+    } else if open(1400) {
+        Brand::Sonos
     } else {
         Brand::Unknown
     }
@@ -2990,8 +2993,9 @@ fn spawn_worker(
                     });
                 }
                 Job::Probe(ip, known, password) => {
-                    // A TV added by hand: try the brands one by one, Roku first (it needs no pairing).
-                    let name = format!("TV {ip}");
+                    // A TV or soundbar added by hand: try the brands one by one, Roku first (it needs no pairing).
+                    let brand = known.unwrap_or_else(|| probe_brand(&ip));
+                    let name = if brand == Brand::Sonos { format!("Sonos {ip}") } else { format!("TV {ip}") };
                     let shown = name.clone();
                     status(&weak, TvStatus::Looking, false);
                     let _ = weak.upgrade_in_event_loop(move |ui| {
@@ -3000,7 +3004,6 @@ fn spawn_worker(
                         ui.set_online(false);
                         ui.set_page(1);
                     });
-                    let brand = known.unwrap_or_else(|| probe_brand(&ip));
                     let mut device = Device::new(&name, "", brand, &ip);
                     if brand == Brand::PjLink {
                         device.token = password;
@@ -3164,6 +3167,16 @@ fn connect_device(
             let mut s = store.lock().unwrap();
             let mut d = device.clone();
             d.token = r.token().or(d.token);
+            if d.name == format!("TV {}", d.ip) || d.name == format!("Sonos {}", d.ip) {
+                if let Some(name) = r.device_name() {
+                    d.name = name;
+                }
+            }
+            if d.model.is_empty() {
+                if let Some(model) = r.device_model() {
+                    d.model = model;
+                }
+            }
             s.upsert(d);
             s.current = Some(device.ip.clone());
             let _ = s.save();

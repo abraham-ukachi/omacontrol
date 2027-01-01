@@ -62,6 +62,7 @@ Check off each row on real hardware before tagging `v1.0.0`:
 - [ ] **Android → IR:** TV IR blaster (Samsung/LG/Sony) and AC wizard/state control + Flipper-IRDB import
 - [ ] **Android → IR AV browser (Beta):** browse a Flipper-IRDB AV category (for example Projectors or SoundBars), copy a playable code, and paste/play it on real IR hardware
 - [ ] **PJLink projector (Beta):** add a real PJLink Class 1 projector by IP with and without a password, and verify power, mute, and input switching; keep the row Beta in release notes if no projector is available
+- [ ] **Sonos soundbar (Beta):** add a real Sonos speaker or soundbar by IP and verify play/pause, volume up/down, mute, and the room name; keep the row Beta in release notes if no Sonos device is available
 - [ ] **Persistence:** devices, tokens, saved channels, theme, language, and pairings survive app restart and update
 - [ ] **Updates:** Linux `omacontrol-update` and Android in-app updater upgrade cleanly and verify `SHA256SUMS`
 - [ ] **iOS smoke test:** install unsigned `.ipa` on real iPhone/iPad via AltStore/SideStore, allow Local Network, control a network TV
