@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file. Versions fo
 
 ## [Unreleased]
 
+## [0.14.8] - 2027-01-01
+
+### Fixed
+- :tv: **Android TV and Google TV settings drawer on a held Menu key.** Holding Menu on the remote now sends a held Home key for 1.2 s, which opens the TV's Quick Settings drawer from the right, also over an app. A held Menu key did nothing on most Android TVs. Not tested on a real Android TV yet.
+
 ## [0.14.7] - 2026-12-29
 
 ### Fixed

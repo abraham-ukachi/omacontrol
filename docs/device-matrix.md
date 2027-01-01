@@ -2,7 +2,7 @@
 
 This matrix tracks every device family OmaControl supports today or plans for issue [#5](https://github.com/abraham-ukachi/omacontrol/issues/5). It separates **official, documented, or open-standard interfaces** from proprietary or reverse-engineered protocols, and marks nothing validated until tested on real hardware.
 
-## Current baseline (v0.14.7)
+## Current baseline (v0.14.8)
 
 | Family | Status | Discovery / setup | Pairing | Transport & ports | Supported commands | Limitations |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
